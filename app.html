@@ -241,6 +241,10 @@ const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate()
 const POSITIONS = [['Zuspiel', 'Z', '#a78bfa'], ['Außen', 'A', '#60a5fa'], ['Mitte', 'M', '#34d399'], ['Diagonal', 'D', '#fb923c'], ['Libero', 'L', '#f472b6']];
 const byName = (a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' });
 const sortedPlayers = () => [...data.players].sort(byName);
+// Spieler können mehrere Positionen haben (p.pos = Array; alte Daten: String)
+const posList = p => Array.isArray(p.pos) ? p.pos : (p.pos ? [p.pos] : []);
+const posText = p => posList(p).join(' · ');
+const posBadge = p => { const l = posList(p); return [l.map(x => posInfo(x)[1]).join('') || '?', posInfo(l[0])[2]]; };
 const posInfo = p => POSITIONS.find(x => x[0] === p) || ['—', '?', '#6b7280'];
 const icon = {
   cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -507,7 +511,7 @@ function eventSheet(id) {
     ${e.rep && e.rep.length ? '<p class="tiny muted">Einzelner Termin fällt aus? Oben „✗ Ausgefallen“ wählen.</p>' : ''}` : ''}`);
 }
 function attRow(eid, p, v) {
-  const [, short, col] = posInfo(p.pos);
+  const [short, col] = posBadge(p);
   return `<div class="row"><div class="pos" style="background:${col}">${p.num ? esc(p.num) : short}</div><div class="grow ell">${esc(p.name)}</div>
     <div class="pm"><button class="${v === 1 ? 'yes' : ''}" data-a="att" data-e="${esc(eid)}" data-p="${p.id}" data-v="1" aria-label="anwesend">+</button><button class="${v === 0 ? 'no' : ''}" data-a="att" data-e="${esc(eid)}" data-p="${p.id}" data-v="0" aria-label="nicht anwesend">−</button></div></div>`;
 }
@@ -604,10 +608,10 @@ VIEWS.team = function () {
       <div style="font-weight:650">${esc(ev.title)} <span class="tag ${ev.type}">${ev.type === 'match' ? 'Match' : 'Training'}</span></div><div class="small muted">${dstr(d)}${ev.allDay ? '' : ', ' + hm(d)}</div></div><span class="muted">Ändern ›</span></button>`;
   } else html += `<p class="small muted">Sobald Termine da sind, kannst du hier mit + und − die Anwesenheit eintragen.</p>`;
   html += players.length ? `<div class="card">${players.map(p => {
-    const s = playerStats(p.id), [, short, col] = posInfo(p.pos), v = a[p.id];
+    const s = playerStats(p.id), [short, col] = posBadge(p), v = a[p.id];
     return `<div class="row"><button class="pos" style="background:${col}" data-a="editPlayer" data-id="${p.id}">${p.num ? esc(p.num) : short}</button>
       <button class="grow" data-a="editPlayer" data-id="${p.id}"><div class="ell" style="font-weight:650">${esc(p.name)}</div>
-      <div class="tiny muted">${esc(p.pos || '—')} · ✓ ${s.yes} · ✗ ${s.no}${s.pct != null ? ` · ${s.pct} %` : ''}</div>${s.pct != null ? `<div class="bar"><i style="width:${s.pct}%"></i></div>` : ''}</button>
+      <div class="tiny muted">${esc(posText(p) || '—')} · ✓ ${s.yes} · ✗ ${s.no}${s.pct != null ? ` · ${s.pct} %` : ''}</div>${s.pct != null ? `<div class="bar"><i style="width:${s.pct}%"></i></div>` : ''}</button>
       ${ev ? `<div class="pm"><button class="${v === 1 ? 'yes' : ''}" data-a="att" data-e="${esc(ev.id)}" data-p="${p.id}" data-v="1">+</button><button class="${v === 0 ? 'no' : ''}" data-a="att" data-e="${esc(ev.id)}" data-p="${p.id}" data-v="0">−</button></div>` : ''}</div>`;
   }).join('')}</div>` : `<div class="empty">Noch keine Spieler. Tippe auf +.</div>`;
   html += `</div><button class="fab" data-a="editPlayer" aria-label="Spieler hinzufügen">+</button>`;
@@ -619,20 +623,20 @@ ACTIONS.pickAttEvent = () => {
 };
 ACTIONS.setAttEvent = el => { ui.attEvent = el.dataset.id; closeSheet(); render(); };
 ACTIONS.editPlayer = el => {
-  const p = data.players.find(x => x.id === el.dataset.id) || { id: '', name: '', num: '', pos: 'Außen' };
+  const p = data.players.find(x => x.id === el.dataset.id) || { id: '', name: '', num: '', pos: [] };
   const s = p.id ? playerStats(p.id) : null;
   sheet(`${sheetHead(p.id ? p.name : 'Neuer Spieler')}
     <label class="f">Name<input class="in-f" id="pl-n" value="${esc(p.name)}"></label>
     <label class="f">Trikotnummer (optional)<input class="in-f" id="pl-u" value="${esc(p.num)}" inputmode="numeric"></label>
-    <label class="f">Position</label><div class="chips" style="margin-top:6px" id="pl-p">${POSITIONS.map(([n]) => `<button class="chip ${p.pos === n ? 'on' : ''}" data-a="plPos" data-v="${n}">${n}</button>`).join('')}</div>
+    <label class="f">Positionen <span style="font-weight:500">(mehrere möglich)</span></label><div class="chips" style="margin-top:6px" id="pl-p">${POSITIONS.map(([n]) => `<button class="chip ${posList(p).includes(n) ? 'on' : ''}" data-a="plPos" data-v="${n}">${n}</button>`).join('')}</div>
     ${s ? `<h3>Anwesenheit</h3><p style="margin:0">✓ ${s.yes} da · ✗ ${s.no} nicht da${s.pct != null ? ` · <b>${s.pct} %</b>` : ''}</p>` : ''}
     <div style="height:14px"></div><button class="btn primary block" data-a="plSave" data-id="${p.id}">Speichern</button>
     ${p.id ? `<button class="btn block danger" data-a="plDel" data-id="${p.id}">Spieler entfernen</button>` : ''}`);
 };
-ACTIONS.plPos = el => el.parentNode.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === el));
+ACTIONS.plPos = el => el.classList.toggle('on');
 ACTIONS.plSave = el => {
   const name = $('pl-n').value.trim(); if (!name) return toast('Name fehlt');
-  const pos = ($('pl-p').querySelector('.on') || {}).dataset?.v || '';
+  const pos = [...$('pl-p').querySelectorAll('.on')].map(b => b.dataset.v);
   let p = data.players.find(x => x.id === el.dataset.id);
   if (!p) { p = { id: uid() }; data.players.push(p); }
   Object.assign(p, { name, num: $('pl-u').value.trim(), pos });
@@ -901,12 +905,12 @@ ACTIONS.itWho = el => {
     <div class="chips"><button class="chip ${!sel.size ? 'on' : ''}" data-a="whoAll" data-i="${i}">Für alle</button>
     ${POSITIONS.map(([p]) => `<button class="chip ${sug && sug.includes(p) ? 'on' : ''}" style="${sug && sug.includes(p) ? '' : ''}" data-a="whoPos" data-i="${i}" data-p="${p}">Alle ${p}</button>`).join('')}</div>
     ${sug ? `<p class="tiny muted">Vorschlag für diese Übung: ${sug.join(', ')}</p>` : ''}
-    ${players.length ? `<div class="card" style="margin-top:10px">${players.map(p => { const [, s, c] = posInfo(p.pos); return `<button class="row" data-a="whoToggle" data-i="${i}" data-p="${p.id}"><div class="pos" style="background:${c}">${p.num ? esc(p.num) : s}</div><div class="grow">${esc(p.name)}<div class="tiny muted">${esc(p.pos || '')}</div></div><span style="font-size:22px;color:${sel.has(p.id) ? 'var(--ok)' : 'var(--muted)'}">${sel.has(p.id) ? '●' : '○'}</span></button>`; }).join('')}</div>` : '<p class="small muted">Noch keine Spieler angelegt.</p>'}
+    ${players.length ? `<div class="card" style="margin-top:10px">${players.map(p => { const [s, c] = posBadge(p); return `<button class="row" data-a="whoToggle" data-i="${i}" data-p="${p.id}"><div class="pos" style="background:${c}">${p.num ? esc(p.num) : s}</div><div class="grow">${esc(p.name)}<div class="tiny muted">${esc(posText(p))}</div></div><span style="font-size:22px;color:${sel.has(p.id) ? 'var(--ok)' : 'var(--muted)'}">${sel.has(p.id) ? '●' : '○'}</span></button>`; }).join('')}</div>` : '<p class="small muted">Noch keine Spieler angelegt.</p>'}
     <div style="height:12px"></div><button class="btn primary block" data-close="1">Fertig</button>`);
 };
 function setWho(i, ids) { const t = data.trainings.find(x => x.id === ui.trainId); t.items[i].who = ids.length ? ids : 'all'; save(); render(); ACTIONS.itWho({ dataset: { i } }); }
 ACTIONS.whoAll = el => setWho(+el.dataset.i, []);
-ACTIONS.whoPos = el => setWho(+el.dataset.i, data.players.filter(p => p.pos === el.dataset.p).map(p => p.id));
+ACTIONS.whoPos = el => setWho(+el.dataset.i, data.players.filter(p => posList(p).includes(el.dataset.p)).map(p => p.id));
 ACTIONS.whoToggle = el => {
   const t = data.trainings.find(x => x.id === ui.trainId), it = t.items[+el.dataset.i];
   const s = new Set(Array.isArray(it.who) ? it.who : []); s.has(el.dataset.p) ? s.delete(el.dataset.p) : s.add(el.dataset.p);
@@ -1117,7 +1121,7 @@ ACTIONS.pbStep = el => {
 };
 ACTIONS.lineup = () => {
   const lu = data.settings.lineup || (data.settings.lineup = {});
-  const opt = key => { const pos = ROLE_INFO[key][3]; const ps = sortedPlayers(); return `<option value="">— offen —</option>${ps.map(p => `<option value="${p.id}" ${lu[key] === p.id ? 'selected' : ''}>${p.pos === pos ? '★ ' : ''}${esc(p.name)}${p.pos ? ' (' + esc(p.pos) + ')' : ''}</option>`).join('')}`; };
+  const opt = key => { const pos = ROLE_INFO[key][3]; const ps = sortedPlayers(); return `<option value="">— offen —</option>${ps.map(p => `<option value="${p.id}" ${lu[key] === p.id ? 'selected' : ''}>${posList(p).includes(pos) ? '★ ' : ''}${esc(p.name)}${posList(p).length ? ' (' + esc(posList(p).join(', ')) + ')' : ''}</option>`).join('')}`; };
   sheet(`${sheetHead('Aufstellung (5-1)')}<p class="small muted" style="margin-top:0">Startaufstellung in Rotation 1: Zuspieler auf Pos. 1, Außen 1 auf 2, Mitte 1 auf 3, Diagonal auf 4, Außen 2 auf 5, Mitte 2 auf 6. Die Namen erscheinen dann in allen Rotationen.</p>
     ${[...ROLES, 'L'].map(key => `<label class="f">${ROLE_INFO[key][1]}<select class="in-f" data-ch="luSet" data-r="${key}">${opt(key)}</select></label>`).join('')}
     <div style="height:14px"></div><button class="btn primary block" data-close="1">Fertig</button>`);
