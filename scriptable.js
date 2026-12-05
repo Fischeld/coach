@@ -1,105 +1,28 @@
 // Volleyball Coach – Scriptable
-// Lädt nur den App-Code von GitHub Pages. Deine Daten bleiben in deinem iCloud Drive
-// (Scriptable/VolleyCoach/data.json), Videos nur lokal auf dem jeweiligen Gerät.
-// icon-color: deep-blue; icon-glyph: volleyball-ball;
-
-const APP_URL = 'https://fischeld.github.io/coach/app.html';
-
-// ---- Speicherorte ----
-let fmData, storage = 'icloud';
-try { fmData = FileManager.iCloud(); fmData.documentsDirectory(); }
-catch (e) { fmData = FileManager.local(); storage = 'local'; }
-const fmLocal = FileManager.local();
-const dataDir = fmData.joinPath(fmData.documentsDirectory(), 'VolleyCoach');
-const localDir = fmLocal.joinPath(fmLocal.documentsDirectory(), 'VolleyCoachLocal');
-const videoDir = fmLocal.joinPath(localDir, 'videos');
-for (const [fm, d] of [[fmData, dataDir], [fmLocal, localDir], [fmLocal, videoDir]]) if (!fm.fileExists(d)) fm.createDirectory(d, true);
-const dataPath = fmData.joinPath(dataDir, 'data.json');
-const codeCache = fmLocal.joinPath(localDir, 'app.html');
-
-async function readData() {
-  if (!fmData.fileExists(dataPath)) return { data: null, mtime: 0 };
-  if (storage === 'icloud' && !fmData.isFileDownloaded(dataPath)) await fmData.downloadFileFromiCloud(dataPath);
-  try { return { data: JSON.parse(fmData.readString(dataPath)), mtime: fmData.modificationDate(dataPath).getTime() }; }
-  catch (e) { return { data: null, mtime: 0 }; }
+// Lädt die App-Logik von GitHub (nur Code, keine Daten). Offline: letzte Version.
+// Deine Daten liegen in iCloud Drive → Scriptable → VolleyCoach.
+const SRC = "https://fischeld.github.io/coach/host.js";
+const lfm = FileManager.local();
+const hostCache = lfm.joinPath(lfm.documentsDirectory(), "volleycoach-host-cache.js");
+let hostCode = null;
+try {
+  const r = new Request(SRC + "?t=" + Date.now());
+  r.timeoutInterval = 10;
+  hostCode = await r.loadString();
+  if (!hostCode.includes("VolleyCoach")) throw new Error("ungültig");
+  lfm.writeString(hostCache, hostCode);
+} catch (e) {
+  if (lfm.fileExists(hostCache)) hostCode = lfm.readString(hostCache);
 }
-
-// ---- App-Code laden (mit Offline-Cache) ----
-async function loadCode() {
-  try {
-    const r = new Request(APP_URL + '?v=' + Date.now());
-    r.timeoutInterval = 10;
-    const html = await r.loadString();
-    if (r.response.statusCode === 200 && html.includes('Volleyball Coach')) { fmLocal.writeString(codeCache, html); return html; }
-  } catch (e) {}
-  if (fmLocal.fileExists(codeCache)) return fmLocal.readString(codeCache);
-  throw new Error('App konnte nicht geladen werden. Bitte einmal mit Internet öffnen.');
+try {
+  if (!hostCode) throw new Error("Kein Internet und keine gespeicherte Version.");
+  const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+  await new AsyncFunction(hostCode)();
+} catch (e) {
+  const a = new Alert();
+  a.title = "Volleyball Coach – Fehler";
+  a.message = "Schritt: " + (globalThis.__vcStage || "Start") + "\n\n" + String(e && e.message || e);
+  a.addAction("OK");
+  await a.presentAlert();
 }
-
-// ---- Nachrichten der App beantworten ----
-const chunks = {};
-const safeName = n => String(n).replace(/[^a-zA-Z0-9._-]/g, '');
-async function handle(m) {
-  switch (m.type) {
-    case 'save': {
-      fmData.writeString(dataPath, JSON.stringify(m.data));
-      return { mtime: fmData.modificationDate(dataPath).getTime() };
-    }
-    case 'check': {
-      if (!fmData.fileExists(dataPath)) return {};
-      if (storage === 'icloud' && !fmData.isFileDownloaded(dataPath)) await fmData.downloadFileFromiCloud(dataPath);
-      const mt = fmData.modificationDate(dataPath).getTime();
-      if (mt > m.mtime + 1) return await readData();
-      return {};
-    }
-    case 'ics': {
-      const r = new Request(m.url.replace(/^webcal:/, 'https:'));
-      r.timeoutInterval = 15;
-      return { text: await r.loadString() };
-    }
-    case 'videoChunk': {
-      const n = safeName(m.name);
-      (chunks[n] = chunks[n] || [])[m.i] = m.b64;
-      if (m.last) { fmLocal.write(fmLocal.joinPath(videoDir, n), Data.fromBase64String(chunks[n].join(''))); delete chunks[n]; }
-      return { ok: true };
-    }
-    case 'videoGet': {
-      const p = fmLocal.joinPath(videoDir, safeName(m.name));
-      if (!fmLocal.fileExists(p)) return { missing: true };
-      return { b64: fmLocal.read(p).toBase64String() };
-    }
-    case 'videoDel': {
-      const p = fmLocal.joinPath(videoDir, safeName(m.name));
-      if (fmLocal.fileExists(p)) fmLocal.remove(p);
-      return { ok: true };
-    }
-    case 'exportFile': {
-      fmData.writeString(fmData.joinPath(dataDir, safeName(m.name)), m.text);
-      return { ok: true };
-    }
-    case 'openUrl': { Safari.open(m.url); return { ok: true }; }
-  }
-  return { error: 'unbekannt' };
-}
-
-// ---- Start ----
-const html = await loadCode();
-const boot = await readData();
-boot.storage = storage;
-const json = JSON.stringify(boot).replace(/</g, '\\u003c').replace(/ /g, '\\u2028').replace(/ /g, '\\u2029');
-const page = html.replace('<body>', `<body><script>window.__BOOT=${json}</script>`);
-
-const wv = new WebView();
-await wv.loadHTML(page, APP_URL);
-let open = true;
-const presented = wv.present(true).then(() => { open = false; return null; });
-while (open) {
-  const msg = await Promise.race([wv.evaluateJavaScript('__host.wait(completion)', true), presented]);
-  if (!msg || !open) break;
-  let res;
-  try { res = await handle(msg); } catch (e) { res = { error: String(e) }; }
-  try { await wv.evaluateJavaScript(`__host.reply(${msg.id}, ${JSON.stringify(res)})`); } catch (e) {}
-}
-// Letzte, noch nicht gespeicherte Änderung sichern
-try { const last = await wv.evaluateJavaScript('window.__pendingData()'); if (last) fmData.writeString(dataPath, last); } catch (e) {}
 Script.complete();
