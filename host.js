@@ -102,15 +102,43 @@ const page = html.replace('<head>', '<head>' + DIAG_HEAD).replace('<body>', `<bo
 globalThis.__vcStage = 'Fenster öffnen';
 const wv = new WebView();
 await wv.loadHTML(page, APP_URL);
+const sleep = ms => new Promise(r => Timer.schedule(ms, false, () => r()));
+
+// Selbsttest, bevor das Fenster aufgeht: Läuft die App in der WebView?
+globalThis.__vcStage = 'Selbsttest';
+let check = null;
+for (let i = 0; i < 6; i++) {
+  await sleep(400);
+  try { check = await wv.evaluateJavaScript(`JSON.stringify({ok: !!document.querySelector('.tabs'), ready: document.readyState, len: document.documentElement.innerHTML.length, boot: typeof window.__boot, host: typeof window.__host, errs: window.__errs || []})`); }
+  catch (e) { check = 'evaluateJavaScript-Fehler: ' + e; }
+  if (String(check).includes('"ok":true')) break;
+}
+if (!String(check).includes('"ok":true')) {
+  const a = new Alert();
+  a.title = 'Volleyball Coach – Diagnose';
+  a.message = 'Bitte Screenshot an Claude schicken:\n\n' + String(check).slice(0, 900);
+  a.addAction('Trotzdem öffnen');
+  a.addCancelAction('Abbrechen');
+  if (await a.presentAlert() === -1) return;
+}
+
 globalThis.__vcStage = 'App läuft';
 let open = true;
 const presented = wv.present(true).then(() => { open = false; return null; });
+// Nachrichten der App abholen (kurzes Abfragen statt dauerhaft wartendem Aufruf)
+const POLL = '(function(){var h=window.__host;if(!h)return "[]";var q=h.queue.splice(0);return JSON.stringify(q);})()';
 while (open) {
-  const msg = await Promise.race([wv.evaluateJavaScript('__host.wait(completion)', true), presented]);
-  if (!msg || !open) break;
-  let res;
-  try { res = await handle(msg); } catch (e) { res = { error: String(e) }; }
-  try { await wv.evaluateJavaScript(`__host.reply(${msg.id}, ${JSON.stringify(res)})`); } catch (e) {}
+  let raw = null;
+  try { raw = await Promise.race([wv.evaluateJavaScript(POLL), presented]); } catch (e) { raw = null; }
+  if (!open) break;
+  let msgs = [];
+  try { msgs = JSON.parse(raw || '[]'); } catch (e) {}
+  for (const msg of msgs) {
+    let res;
+    try { res = await handle(msg); } catch (e) { res = { error: String(e) }; }
+    try { await wv.evaluateJavaScript(`__host.reply(${msg.id}, ${JSON.stringify(res)})`); } catch (e) {}
+  }
+  if (!msgs.length) await Promise.race([sleep(250), presented]);
 }
 // Letzte, noch nicht gespeicherte Änderung sichern
 try { const last = await Promise.race([wv.evaluateJavaScript('window.__pendingData()'), new Promise(r => Timer.schedule(1500, false, () => r(null)))]); if (last) fmData.writeString(dataPath, last); } catch (e) {}
