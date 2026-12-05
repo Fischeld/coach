@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Volleyball Coach</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Coach">
 <style>:root {
   --bg: #0d0f12; --card: #171a1f; --card2: #21252c; --text: #f1f3f6; --muted: #8a919d; --line: #262a31;
   --accent: #60a5fa; --on-accent: #06192e; --train: #60a5fa; --match: #fb923c; --ok: #34d399; --no: #f87171;
@@ -142,7 +145,7 @@ function emptyData() {
   return {
     v: 1, settings: { icsUrl: '', lineup: {} }, events: {}, manualEvents: [], icsCache: [],
     players: [], att: {}, exercises: SEED_EXERCISES.map(e => ({ ...e })), trainings: [],
-    boards: [defaultBoard('Board 1')],
+    boards: [defaultBoard('Board 1')], stamps: {}, gone: {},
   };
 }
 function normalize(d) {
@@ -160,6 +163,7 @@ async function flush() {
   clearTimeout(saveTimer);
   if (!dirty) return;
   dirty = false;
+  try { stamp(); } catch (e) {}
   if (Host.inScriptable) {
     syncState = 'saving';
     const r = await Host.call('save', { data });
@@ -184,7 +188,7 @@ window.__boot = function (payload) {
 async function checkRemote() {
   if (!Host.inScriptable || dirty) return;
   const r = await Host.call('check', { mtime: dataMtime });
-  if (r && r.data && !dirty) { data = normalize(r.data); dataMtime = r.mtime; render(); toast('Daten vom anderen Gerät aktualisiert'); }
+  if (r && r.data && !dirty) { data = normalize(r.data); dataMtime = r.mtime; snapInit(); render(); toast('Daten vom anderen Gerät aktualisiert'); }
 }
 
 /* ================= Hilfen ================= */
@@ -245,11 +249,15 @@ document.addEventListener('click', ev => {
 document.addEventListener('change', ev => { const a = ev.target.closest('[data-ch]'); if (a && ACTIONS[a.dataset.ch]) ACTIONS[a.dataset.ch](a, ev); });
 document.addEventListener('input', ev => { const a = ev.target.closest('[data-in]'); if (a && ACTIONS[a.dataset.in]) ACTIONS[a.dataset.in](a, ev); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else checkRemote(); });
+window.addEventListener('pagehide', () => flush());
 window.addEventListener('resize', () => { if (ui.tab === 'board') render(); });
 
 function start() {
   if (start.done) return; start.done = true;
+  snapInit();
   render();
+  if (!Host.inScriptable && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!Host.inScriptable && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   refreshCalendar(false);
   setInterval(checkRemote, 20000);
 }
@@ -337,10 +345,25 @@ async function refreshCalendar(manual) {
   if (manual) toast(`${data.icsCache.length} Termine geladen`);
 }
 
+// Eigene Termine: einzeln oder als Serie (rep = Wochentage 0–6, until = letztes Datum)
+function expandManual(e) {
+  if (!e.rep || !e.rep.length) return [{ ...e, sid: e.id }];
+  const out = [], first = new Date(e.start), dur = e.end - e.start;
+  const now = Date.now(), from = Math.max(first.getTime(), now - 400 * 864e5), to = now + 150 * 864e5;
+  const until = e.until ? new Date(e.until + 'T23:59').getTime() : Infinity;
+  const d = new Date(from); d.setHours(first.getHours(), first.getMinutes(), 0, 0);
+  if (d.getTime() < from) d.setDate(d.getDate() + 1);
+  for (; d.getTime() <= Math.min(to, until); d.setDate(d.getDate() + 1)) {
+    if (!e.rep.includes(d.getDay())) continue;
+    const st = d.getTime();
+    out.push({ ...e, id: e.id + '@' + dkey(d), sid: e.id, start: st, end: st + dur });
+  }
+  return out;
+}
 function allEvents() {
-  const list = [...(data.icsCache || []), ...data.manualEvents].map(e => {
+  const list = [...(data.icsCache || []).map(e => ({ ...e })), ...data.manualEvents.flatMap(expandManual)].map(e => {
     const o = data.events[e.id] || {};
-    return { ...e, type: o.type || e.type || guessType(e.title), off: o.status === 'off', manual: data.manualEvents.includes(e) };
+    return { ...e, type: o.type || e.type || guessType(e.title), off: o.status === 'off', manual: !!e.sid };
   });
   return list.sort((a, b) => a.start - b.start);
 }
@@ -370,11 +393,11 @@ VIEWS.cal = function () {
   const evs = allEvents(), now = Date.now();
   const list = ui.calMode === 'next' ? evs.filter(e => e.end >= now - 3 * 3600e3) : evs.filter(e => e.start < now).reverse();
   let html = `<div class="wrap"><div class="top"><h1>Termine</h1>
-    <button class="ib" data-a="calRefresh" aria-label="Aktualisieren">${icon.sync}</button>
+    <button class="ib" data-a="${Host.inScriptable ? 'calRefresh' : 'syncSheet'}" aria-label="Abgleich" style="position:relative">${icon.sync}${!Host.inScriptable && unsyncedChanges() ? '<span style="position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--match)"></span>' : ''}</button>
     <button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button></div>
     <div class="seg"><button data-a="calMode" data-m="next" class="${ui.calMode === 'next' ? 'on' : ''}">Kommend</button><button data-a="calMode" data-m="past" class="${ui.calMode === 'past' ? 'on' : ''}">Vergangen</button></div>`;
   if (!data.settings.icsUrl && !data.manualEvents.length) {
-    html += `<div class="empty"><p>Noch kein Kalender verbunden.</p><button class="btn primary" data-a="settings">Google-Kalender verbinden</button><p class="small">oder unten mit + einen Termin anlegen</p></div>`;
+    html += `<div class="empty"><p>Noch keine Termine.</p><button class="btn primary" data-a="newEvent">Training anlegen</button><p class="small">Tipp: Wochentage auswählen, dann wiederholt sich das Training jede Woche.</p></div>`;
   }
   let lastMonth = '';
   const items = list.slice(0, 120).map(e => {
@@ -410,7 +433,9 @@ function eventSheet(id) {
     <h3>Trainingsplan</h3>
     ${plans.map(t => `<button class="btn block" data-a="openPlan" data-id="${t.id}">📋 ${esc(t.title)}</button>`).join('')}
     <button class="btn block" data-a="planForEvent" data-id="${esc(id)}">+ Plan für diesen Termin</button>
-    ${e.manual ? `<button class="btn block danger" data-a="delEvent" data-id="${esc(id)}">Termin löschen</button>` : ''}`);
+    ${e.manual ? `<h3>${e.rep && e.rep.length ? 'Serie' : 'Termin'}</h3><button class="btn block" data-a="newEvent" data-id="${esc(e.sid)}">✏️ ${e.rep && e.rep.length ? 'Serie bearbeiten' : 'Termin bearbeiten'}</button>
+    <button class="btn block danger" data-a="delEvent" data-id="${esc(e.sid)}">${e.rep && e.rep.length ? 'Ganze Serie löschen' : 'Termin löschen'}</button>
+    ${e.rep && e.rep.length ? '<p class="tiny muted">Einzelner Termin fällt aus? Oben „✗ Ausgefallen“ wählen.</p>' : ''}` : ''}`);
 }
 function attRow(eid, p, v) {
   const [, short, col] = posInfo(p.pos);
@@ -423,42 +448,59 @@ ACTIONS.evOff = el => { const o = evOverride(el.dataset.id); if (el.dataset.v ==
 ACTIONS.att = el => { setAtt(el.dataset.e, el.dataset.p, +el.dataset.v); render(); if ($('layer').innerHTML) { if (ui.tab === 'team') return; eventSheet(el.dataset.e); } };
 ACTIONS.attAll = el => { const a = data.att[el.dataset.id] = {}; data.players.forEach(p => a[p.id] = 1); save(); render(); eventSheet(el.dataset.id); };
 ACTIONS.attClear = el => { delete data.att[el.dataset.id]; save(); render(); eventSheet(el.dataset.id); };
-ACTIONS.delEvent = el => { data.manualEvents = data.manualEvents.filter(e => e.id !== el.dataset.id); delete data.att[el.dataset.id]; save(); closeSheet(); render(); };
+ACTIONS.delEvent = el => sheet(`${sheetHead('Löschen?')}<p>Die eingetragene Anwesenheit dieser Termine zählt danach nicht mehr.</p><button class="btn block danger" data-a="delEventYes" data-id="${esc(el.dataset.id)}">Löschen</button><button class="btn block" data-close="1">Abbrechen</button>`);
+ACTIONS.delEventYes = el => { data.manualEvents = data.manualEvents.filter(e => e.id !== el.dataset.id); save(); closeSheet(); render(); };
 
-ACTIONS.newEvent = () => {
-  const d = new Date(); d.setDate(d.getDate() + 1);
-  sheet(`${sheetHead('Neuer Termin')}
-    <label class="f">Titel<input class="in-f" id="ne-t" placeholder="z. B. Training oder Spiel gegen …"></label>
-    <label class="f">Art</label><div class="seg" style="margin-top:5px"><button data-a="neType" data-v="training" class="on">Training</button><button data-a="neType" data-v="match">Match</button></div>
-    <label class="f">Datum<input class="in-f" id="ne-d" type="date" value="${dkey(d)}"></label>
-    <label class="f">Beginn<input class="in-f" id="ne-s" type="time" value="18:00"></label>
-    <label class="f">Dauer (Minuten)<input class="in-f" id="ne-l" type="number" value="90" inputmode="numeric"></label>
-    <label class="f">Ort (optional)<input class="in-f" id="ne-o"></label>
-    <div style="height:14px"></div><button class="btn primary block" data-a="neSave">Speichern</button>`);
+ACTIONS.newEvent = el => {
+  const ex = el && el.dataset && el.dataset.id ? data.manualEvents.find(e => e.id === el.dataset.id) : null;
+  const d0 = new Date(); d0.setDate(d0.getDate() + 1); d0.setHours(18, 0, 0, 0);
+  const e = ex || { title: '', type: 'training', loc: '', start: d0.getTime(), end: d0.getTime() + 90 * 60000, rep: [], until: '' };
+  const st = new Date(e.start), rep = e.rep || [];
+  const days = [1, 2, 3, 4, 5, 6, 0];
+  sheet(`${sheetHead(ex ? 'Termin bearbeiten' : 'Neuer Termin')}
+    <label class="f">Titel<input class="in-f" id="ne-t" value="${esc(e.title)}" placeholder="z. B. Training oder Spiel gegen …"></label>
+    <label class="f">Art</label><div class="seg" id="ne-type" style="margin-top:5px"><button data-a="neType" data-v="training" class="${e.type !== 'match' ? 'on' : ''}">Training</button><button data-a="neType" data-v="match" class="${e.type === 'match' ? 'on' : ''}">Match</button></div>
+    <label class="f">Wiederholen jeden …</label><div class="chips" id="ne-rep" style="margin-top:6px">${days.map(n => `<button class="chip ${rep.includes(n) ? 'on' : ''}" data-a="neDay" data-v="${n}">${WD[n]}</button>`).join('')}</div>
+    <p class="tiny muted" style="margin:6px 0 0">Keinen Tag gewählt = einmaliger Termin.</p>
+    <label class="f" id="ne-dl">${rep.length ? 'Ab (erster Termin)' : 'Datum'}<input class="in-f" id="ne-d" type="date" value="${dkey(st)}"></label>
+    <label class="f" id="ne-ul" style="${rep.length ? '' : 'display:none'}">Bis (optional, z. B. Saisonende)<input class="in-f" id="ne-u" type="date" value="${esc(e.until || '')}"></label>
+    <label class="f">Beginn<input class="in-f" id="ne-s" type="time" value="${hm(st)}"></label>
+    <label class="f">Dauer (Minuten)<input class="in-f" id="ne-l" type="number" value="${Math.round((e.end - e.start) / 60000)}" inputmode="numeric"></label>
+    <label class="f">Ort (optional)<input class="in-f" id="ne-o" value="${esc(e.loc || '')}"></label>
+    <div style="height:14px"></div><button class="btn primary block" data-a="neSave" data-id="${ex ? esc(ex.id) : ''}">Speichern</button>`);
 };
 ACTIONS.neType = el => { el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
-ACTIONS.neSave = () => {
+ACTIONS.neDay = el => {
+  el.classList.toggle('on');
+  const any = !!document.querySelector('#ne-rep .on');
+  $('ne-ul').style.display = any ? '' : 'none';
+  $('ne-dl').firstChild.textContent = any ? 'Ab (erster Termin)' : 'Datum';
+};
+ACTIONS.neSave = el => {
   const [y, m, d] = $('ne-d').value.split('-').map(Number), [h, mi] = ($('ne-s').value || '18:00').split(':').map(Number);
   if (!y) return toast('Datum fehlt');
-  const st = new Date(y, m - 1, d, h, mi).getTime();
-  const type = document.querySelector('.sheet .seg .on').dataset.v;
-  data.manualEvents.push({ id: 'm-' + uid(), title: $('ne-t').value.trim() || (type === 'match' ? 'Match' : 'Training'), type, loc: $('ne-o').value.trim(), start: st, end: st + (+$('ne-l').value || 90) * 60000 });
+  const st = new Date(y, m - 1, d, h || 0, mi || 0).getTime();
+  const type = $('ne-type').querySelector('.on').dataset.v;
+  const rep = [...document.querySelectorAll('#ne-rep .on')].map(b => +b.dataset.v);
+  const vals = { title: $('ne-t').value.trim() || (type === 'match' ? 'Match' : 'Training'), type, loc: $('ne-o').value.trim(), start: st, end: st + (+$('ne-l').value || 90) * 60000, rep, until: rep.length ? $('ne-u').value : '' };
+  let e = data.manualEvents.find(x => x.id === el.dataset.id);
+  if (e) Object.assign(e, vals); else data.manualEvents.push(e = { id: 'm-' + uid(), ...vals });
   save(); closeSheet(); render();
+  toast(rep.length ? `Jeden ${rep.map(n => WD[n]).join(', ')} eingetragen` : 'Termin gespeichert');
 };
 
 /* ---------- Einstellungen ---------- */
 ACTIONS.settings = () => {
   sheet(`${sheetHead('Einstellungen')}
-    <h3>Google-Kalender</h3>
+    ${Host.inScriptable ? `<h3>Google-Kalender</h3>
     <p class="small muted" style="margin:0">Google Kalender (am Computer) → Einstellungen des Kalenders → „Privatadresse im iCal-Format“ kopieren und hier einfügen.</p>
     <label class="f">iCal-Link<input class="in-f" id="set-ics" value="${esc(data.settings.icsUrl)}" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"></label>
-    <div style="height:10px"></div><button class="btn primary block" data-a="setIcs">Speichern & laden</button>
-    ${!Host.inScriptable ? '<p class="small muted">Hinweis: Den Kalender kann nur die Scriptable-Version laden.</p>' : ''}
-    <h3>Synchronisierung</h3>
-    <p class="small" style="margin:0">${Host.inScriptable ? `${Host.storage === 'local' ? '⚠️ iCloud Drive ist für Scriptable nicht verfügbar. Daten liegen nur auf diesem Gerät.' : '✓ Gespeichert in deinem iCloud Drive (Ordner Scriptable/VolleyCoach). iPhone und iPad gleichen sich automatisch ab.'}${data.icsFetched ? '<br><span class="muted">Kalender zuletzt geladen: ' + dstr(new Date(data.icsFetched)) + ', ' + hm(new Date(data.icsFetched)) + '</span>' : ''}` : 'Nur auf diesem Gerät gespeichert (Browser). Für Sync die App über Scriptable öffnen.'}</p>
-    <h3>Backup</h3>
-    <button class="btn block" data-a="exportData">Backup exportieren</button>
-    <label class="btn block" for="imp" style="margin-top:8px">Backup importieren</label><input type="file" id="imp" data-ch="importData" accept=".json,application/json" hidden>`);
+    <div style="height:10px"></div><button class="btn primary block" data-a="setIcs">Speichern & laden</button>` : ''}
+    <h3>Abgleich & Backup</h3>
+    <p class="small" style="margin:0">Die Daten liegen auf diesem Gerät. Mit „Abgleich“ bringst du iPhone und iPad über eine Datei in deiner iCloud Drive auf denselben Stand. Die Datei ist gleichzeitig dein Backup.</p>
+    <div style="height:10px"></div><button class="btn primary block" data-a="syncSheet">🔄 Abgleich iPhone ↔ iPad</button>
+    <h3>Installieren</h3>
+    <p class="small" style="margin:0">Safari → Teilen → „Zum Home-Bildschirm“. Dann startet die App im Vollbild, funktioniert offline und Safari löscht die Daten nicht automatisch.</p>`);
 };
 ACTIONS.setIcs = () => { data.settings.icsUrl = $('set-ics').value.trim(); save(); closeSheet(); refreshCalendar(true); };
 ACTIONS.exportData = async () => {
@@ -1149,6 +1191,106 @@ function simplify(pts, eps = .12) {
   if (md <= eps) return [pts[0], pts[pts.length - 1]];
   return [...simplify(pts.slice(0, mi + 1), eps).slice(0, -1), ...simplify(pts.slice(mi), eps)];
 }
+
+/* ================= Abgleich iPhone ↔ iPad über eine Datei in iCloud Drive =================
+   Jeder Eintrag (Spieler, Übung, Plan, Board, Termin, Anwesenheit je Termin …) bekommt einen
+   Änderungszeitstempel. Beim Laden einer Sync-Datei gewinnt pro Eintrag die neuere Version,
+   Löschungen werden als „gone“ mitgeführt. So gehen Änderungen beider Geräte nicht verloren. */
+const SYNC_FILE = 'VolleyCoach-Sync.json';
+function syncMap(d) {
+  const m = {};
+  for (const x of d.players || []) m['p:' + x.id] = x;
+  for (const x of d.exercises || []) m['x:' + x.id] = x;
+  for (const x of d.trainings || []) m['t:' + x.id] = x;
+  for (const x of d.boards || []) m['b:' + x.id] = x;
+  for (const x of d.manualEvents || []) m['m:' + x.id] = x;
+  for (const k in d.events || {}) m['e:' + k] = d.events[k];
+  for (const k in d.att || {}) m['a:' + k] = d.att[k];
+  m['s:lineup'] = (d.settings && d.settings.lineup) || {};
+  return m;
+}
+let snap = null, snapFor = null;
+function snapInit() { snap = {}; const m = syncMap(data); for (const k in m) snap[k] = JSON.stringify(m[k]); snapFor = data; }
+function stamp() {
+  if (snapFor !== data) return snapInit();
+  const now = Date.now(), m = syncMap(data);
+  const st = data.stamps || (data.stamps = {}), gone = data.gone || (data.gone = {});
+  for (const k in m) { const j = JSON.stringify(m[k]); if (snap[k] !== j) { st[k] = now; delete gone[k]; snap[k] = j; } }
+  for (const k in snap) if (!(k in m)) { st[k] = now; gone[k] = now; delete snap[k]; }
+}
+function mergeData(a, b) {
+  const ma = syncMap(a), mb = syncMap(b), sa = a.stamps || {}, sb = b.stamps || {}, ga = a.gone || {}, gb = b.gone || {};
+  const keys = new Set([...Object.keys(ma), ...Object.keys(mb), ...Object.keys(ga), ...Object.keys(gb)]);
+  const out = JSON.parse(JSON.stringify(a));
+  Object.assign(out, { players: [], exercises: [], trainings: [], boards: [], manualEvents: [], events: {}, att: {}, stamps: {}, gone: {} });
+  out.settings = Object.assign({}, a.settings, { lineup: {} });
+  const stat = { neu: 0, geändert: 0, gelöscht: 0 };
+  const lists = { p: 'players', x: 'exercises', t: 'trainings', b: 'boards', m: 'manualEvents' };
+  for (const k of keys) {
+    const ta = sa[k] || 0, tb = sb[k] || 0;
+    let src, t;
+    if (tb > ta) { src = mb[k]; t = tb; } else if (ta > tb) { src = ma[k]; t = ta; } else { src = k in ma ? ma[k] : mb[k]; t = ta; }
+    if (t) out.stamps[k] = t;
+    if (src === undefined) { out.gone[k] = t || Date.now(); if (k in ma) stat.gelöscht++; continue; }
+    if (!(k in ma)) stat.neu++; else if (JSON.stringify(ma[k]) !== JSON.stringify(src)) stat.geändert++;
+    const val = JSON.parse(JSON.stringify(src)), [pre, ...rest] = k.split(':'), id = rest.join(':');
+    if (lists[pre]) out[lists[pre]].push(val);
+    else if (pre === 'e') out.events[id] = val;
+    else if (pre === 'a') out.att[id] = val;
+    else if (k === 's:lineup') out.settings.lineup = val;
+  }
+  return { merged: out, stat };
+}
+
+// Gerätebezogene Infos (nicht synchronisiert)
+const SKEY = 'vbcoach.syncinfo';
+const syncInfo = () => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } };
+const setSyncInfo = o => { try { localStorage.setItem(SKEY, JSON.stringify(Object.assign(syncInfo(), o))); } catch (e) {} };
+function unsyncedChanges() {
+  const last = syncInfo().saved || 0;
+  return Object.values(data.stamps || {}).some(t => t > last);
+}
+const fmtTime = t => t ? `${dstr(new Date(t))}, ${hm(new Date(t))}` : 'noch nie';
+
+ACTIONS.syncSheet = () => {
+  const i = syncInfo(), pending = unsyncedChanges();
+  sheet(`${sheetHead('Abgleich iPhone ↔ iPad')}
+    <p class="small" style="margin-top:0">Deine Daten bleiben auf deinen Geräten und in deiner iCloud Drive. Es gibt keinen Server.</p>
+    <div class="card" style="padding:12px 14px"><div class="small">
+      <b>1.</b> Auf dem Gerät mit den neuen Änderungen: <b>Stand speichern</b> → „In Dateien sichern“ → <b>iCloud Drive</b> → Sichern (bei Nachfrage „Ersetzen“).<br><br>
+      <b>2.</b> Auf dem anderen Gerät: <b>Stand laden</b> → dieselbe Datei <b>${SYNC_FILE}</b> wählen.<br><br>
+      Änderungen von beiden Geräten werden zusammengeführt, nichts wird einfach überschrieben.</div></div>
+    ${pending ? '<p class="small" style="color:var(--match);font-weight:650">● Es gibt Änderungen, die noch nicht gespeichert wurden.</p>' : '<p class="small muted">✓ Keine ungespeicherten Änderungen.</p>'}
+    <button class="btn primary block" data-a="syncSave">📤 Stand speichern</button>
+    <label class="btn block" for="sync-in" style="margin-top:8px">📥 Stand laden</label><input type="file" id="sync-in" data-ch="syncLoad" accept=".json,application/json" hidden>
+    <p class="tiny muted">Zuletzt gespeichert: ${fmtTime(i.saved)}<br>Zuletzt geladen: ${fmtTime(i.loaded)}</p>`);
+};
+ACTIONS.syncSave = async () => {
+  await flush();
+  const json = JSON.stringify(data), f = new File([json], SYNC_FILE, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); setSyncInfo({ saved: Date.now() }); closeSheet(); render(); return toast('Gespeichert'); }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = SYNC_FILE; a.click();
+  setSyncInfo({ saved: Date.now() }); closeSheet(); render();
+};
+ACTIONS.syncLoad = el => {
+  const f = el.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let remote; try { remote = JSON.parse(r.result); if (!remote.v) throw 0; } catch (e) { return toast('Das ist keine Volleyball-Coach-Datei'); }
+    stamp();
+    const pendingBefore = unsyncedChanges();
+    const { merged, stat } = mergeData(data, normalize(remote));
+    data = normalize(merged); snapInit();
+    dirty = true; flush();
+    setSyncInfo(pendingBefore ? { loaded: Date.now() } : { loaded: Date.now(), saved: Date.now() });
+    closeSheet(); render();
+    const parts = Object.entries(stat).filter(([, n]) => n).map(([k, n]) => `${n} ${k}`);
+    toast(parts.length ? 'Abgeglichen: ' + parts.join(', ') : 'Schon auf dem neuesten Stand');
+  };
+  r.readAsText(f);
+};
 </script>
 </body>
 </html>
