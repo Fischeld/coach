@@ -86,7 +86,18 @@ globalThis.__vcStage = 'Daten lesen';
 const boot = await readData();
 boot.storage = storage;
 const json = JSON.stringify(boot).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-const page = html.replace('<body>', `<body><script>window.__BOOT=${json}</script>`);
+const DIAG_HEAD = `<script>window.__errs=[];window.addEventListener('error',function(e){__errs.push((e.message||'Fehler')+' (Zeile '+(e.lineno||'?')+':'+(e.colno||'?')+')')});window.addEventListener('unhandledrejection',function(e){__errs.push('Promise: '+(e.reason&&e.reason.message||e.reason))});</script>`;
+const DIAG_END = `<script>setTimeout(function(){
+  if(document.querySelector('.tabs'))return;
+  try{ if(window.__BOOT&&typeof window.__boot==='function'&&(typeof data==='undefined'||data===null)) window.__boot(window.__BOOT); }catch(e){__errs.push('boot: '+e.message+'\\n'+(e.stack||''))}
+  try{ if(typeof render==='function') render(); }catch(e){__errs.push('render: '+e.message+'\\n'+(e.stack||''))}
+  if(document.querySelector('.tabs'))return;
+  var d=document.createElement('pre');
+  d.style.cssText='position:fixed;left:12px;right:12px;top:70px;color:#fca5a5;background:#1f2937;padding:14px;border-radius:12px;white-space:pre-wrap;z-index:999;font:13px/1.4 Menlo,monospace;max-height:80vh;overflow:auto';
+  d.textContent='Diagnose (bitte Screenshot schicken)\\n\\nBOOT: '+(typeof window.__BOOT)+'  __boot: '+(typeof window.__boot)+'  render: '+(typeof render)+'  host: '+(typeof window.__host)+'\\nreadyState: '+document.readyState+'  HTML: '+document.documentElement.innerHTML.length+'\\nUA: '+navigator.userAgent+'\\n\\nFehler:\\n'+(__errs.length?__errs.join('\\n\\n'):'keine');
+  document.body.appendChild(d);
+},2500);</script>`;
+const page = html.replace('<head>', '<head>' + DIAG_HEAD).replace('<body>', `<body><script>window.__BOOT=${json}</script>`).replace(/<\/body>(?![\s\S]*<\/body>)/, DIAG_END + '</body>');
 
 globalThis.__vcStage = 'Fenster öffnen';
 const wv = new WebView();
