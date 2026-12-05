@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#0d0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Volleyball Coach</title>
+<style>:root {
+  --bg: #0d0f12; --card: #171a1f; --card2: #21252c; --text: #f1f3f6; --muted: #8a919d; --line: #262a31;
+  --accent: #60a5fa; --on-accent: #06192e; --train: #60a5fa; --match: #fb923c; --ok: #34d399; --no: #f87171;
+  --court: #c7834a; --court2: #b87640; --courtline: #fff;
+}
+@media (prefers-color-scheme: light) {
+  :root { --bg: #f4f5f8; --card: #fff; --card2: #eceef2; --text: #111317; --muted: #6b7280; --line: #e3e6ea; --accent: #2563eb; --on-accent: #fff; --train: #2563eb; --match: #ea580c; --ok: #10b981; --no: #dc2626; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, select { -webkit-user-select: text; user-select: text; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; text-align: inherit; }
+.wrap { max-width: 900px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px); }
+h1 { font-size: 28px; margin: 0; letter-spacing: -.4px; }
+h2 { font-size: 21px; margin: 0 0 8px; }
+h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--muted); margin: 18px 0 8px; }
+.muted { color: var(--muted); } .small { font-size: 14px; } .tiny { font-size: 12px; }
+.top { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 12px; }
+.top h1 { flex: 1; }
+.ib { width: 40px; height: 40px; border-radius: 50%; background: var(--card); display: grid; place-items: center; flex: none; font-size: 18px; }
+.ib svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.card { background: var(--card); border-radius: 18px; padding: 4px 14px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); width: 100%; }
+.card > .row:first-child, .card > :first-child .row { border-top: 0; }
+.grow { flex: 1; min-width: 0; }
+.ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 16px; border-radius: 14px; background: var(--card2); font-weight: 650; font-size: 15px; }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.block { display: flex; width: 100%; padding: 15px; font-size: 16px; }
+.btn.danger { color: var(--no); }
+.btn + .btn.block, .btn.block + .btn.block { margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 99px; background: var(--card2); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.chip.on { background: var(--accent); color: var(--on-accent); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.seg { display: flex; background: var(--card); border-radius: 12px; padding: 3px; gap: 2px; }
+.seg button { flex: 1; text-align: center; padding: 8px 6px; border-radius: 10px; font-weight: 650; font-size: 14px; color: var(--muted); }
+.seg button.on { background: var(--card2); color: var(--text); }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+.tag.training { background: color-mix(in srgb, var(--train) 20%, transparent); color: var(--train); }
+.tag.match { background: color-mix(in srgb, var(--match) 22%, transparent); color: var(--match); }
+.tag.off { background: color-mix(in srgb, var(--no) 18%, transparent); color: var(--no); }
+.date { width: 46px; flex: none; text-align: center; }
+.date b { display: block; font-size: 20px; line-height: 1.1; }
+.date span { font-size: 12px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+.pm { display: flex; gap: 6px; flex: none; }
+.pm button { width: 42px; height: 38px; border-radius: 11px; background: var(--card2); font-size: 20px; font-weight: 800; color: var(--muted); }
+.pm button.yes { background: var(--ok); color: #05261a; }
+.pm button.no { background: var(--no); color: #2b0505; }
+.bar { height: 5px; border-radius: 3px; background: var(--card2); overflow: hidden; margin-top: 5px; }
+.bar i { display: block; height: 100%; background: var(--ok); }
+.pos { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; color: #fff; }
+.empty { text-align: center; color: var(--muted); padding: 34px 10px; }
+.fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 84px); width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 30px; font-weight: 500; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 6; }
+.search { width: 100%; font: inherit; color: var(--text); background: var(--card); border: 0; border-radius: 12px; padding: 11px 14px; outline: none; }
+details.cat { background: var(--card); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
+details.cat summary { list-style: none; padding: 14px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+details.cat summary::-webkit-details-marker { display: none; }
+details.cat summary .n { margin-left: auto; color: var(--muted); font-weight: 600; font-size: 14px; }
+details.cat .sub { padding: 0 14px 6px; }
+details.cat .sub h4 { margin: 8px 0 2px; font-size: 13px; color: var(--accent); }
+.ex { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); width: 100%; }
+
+/* Tabs */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--line); padding: 5px 6px calc(env(safe-area-inset-bottom) + 5px); }
+.tabs .in { display: flex; max-width: 900px; margin: 0 auto; }
+.tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0; font-size: 11px; font-weight: 600; color: var(--muted); }
+.tabs button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tabs button.on { color: var(--accent); }
+
+/* Sheet */
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 640px; max-height: 92dvh; overflow-y: auto; background: var(--bg); border-radius: 22px 22px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); }
+@media (min-width: 700px) { .overlay { align-items: center; } .sheet { border-radius: 22px; } }
+.sheet .head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.sheet .head h2 { flex: 1; margin: 0; }
+label.f { display: block; margin: 12px 0 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+.in-f { display: block; width: 100%; margin-top: 5px; font: inherit; font-size: 16px; color: var(--text); background: var(--card); border: 1.5px solid transparent; border-radius: 12px; padding: 11px 12px; outline: none; }
+.in-f:focus { border-color: var(--accent); }
+textarea.in-f { min-height: 90px; resize: vertical; }
+video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; max-height: 60dvh; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 86px); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 11px 16px; border-radius: 14px; font-weight: 600; font-size: 14px; z-index: 30; white-space: nowrap; }
+
+/* Training-Editor */
+.item { background: var(--card); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.item .t { display: flex; align-items: center; gap: 10px; }
+.item .n { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; }
+.mini-b { width: 32px; height: 32px; border-radius: 9px; background: var(--card2); display: grid; place-items: center; font-weight: 800; color: var(--muted); flex: none; }
+.who { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Playbook */
+.pb { position: fixed; inset: 0; bottom: calc(env(safe-area-inset-bottom) + 62px); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 8px) 10px 6px; gap: 8px; }
+.pb-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.pb-main { flex: 1; min-height: 0; display: flex; gap: 10px; }
+.pb-court { flex: 1; min-width: 0; min-height: 0; display: grid; place-items: center; }
+.pb-court svg { width: 100%; height: 100%; touch-action: none; }
+.pb-side { overflow-y: auto; font-size: 15px; }
+.pb-side p { margin: 6px 0; }
+@media (orientation: portrait) { .pb-main { flex-direction: column; gap: 6px; } .pb-side { max-height: 42dvh; overflow-y: auto; flex: none; } }
+.pb-bar.rots { flex-wrap: nowrap; gap: 4px; }
+.pb-bar.rots .tool { flex: 1; text-align: center; padding: 5px 0; line-height: 1.15; font-weight: 800; }
+.pb-bar.rots small { display: block; font-size: 10px; font-weight: 600; opacity: .75; }
+@media (orientation: landscape) { .pb-side { width: 34%; max-width: 360px; } }
+.tool { padding: 7px 11px; border-radius: 10px; background: var(--card); font-size: 13.5px; font-weight: 650; }
+.tool.on { background: var(--accent); color: var(--on-accent); }
+.tok text { font-weight: 800; pointer-events: none; }
+.route { fill: none; stroke-width: .09; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .25 .18; }
+.route-hit { fill: none; stroke: transparent; stroke-width: .6; }
+</style>
+</head>
+<body>
+<div id="app"></div><div id="tabbox"></div><div id="layer"></div><div id="toastbox"></div>
+<script>'use strict';
+/* ================= Host-Bridge (Scriptable) =================
+   In Scriptable: Daten liegen in iCloud Drive, Scriptable ruft __host.wait(completion) in einer Schleife auf.
+   Im normalen Browser: Fallback auf localStorage (nur dieses Gerät). */
+const Host = {
+  inScriptable: false, queue: [], waiter: null, pending: {}, seq: 0,
+  wait(cb) { if (this.queue.length) cb(this.queue.shift()); else this.waiter = cb; },
+  send(msg) { if (this.waiter) { const w = this.waiter; this.waiter = null; w(msg); } else this.queue.push(msg); },
+  call(type, payload = {}) {
+    if (!this.inScriptable) return Promise.resolve(null);
+    return new Promise(res => { const id = ++this.seq; this.pending[id] = res; this.send({ id, type, ...payload }); });
+  },
+  reply(id, result) { const r = this.pending[id]; delete this.pending[id]; if (r) r(result); },
+};
+window.__host = Host;
+
+const LKEY = 'vbcoach.v1';
+let data = null, dataMtime = 0, dirty = false, saveTimer = null, syncState = 'local';
+
+function emptyData() {
+  return {
+    v: 1, settings: { icsUrl: '', lineup: {} }, events: {}, manualEvents: [], icsCache: [],
+    players: [], att: {}, exercises: SEED_EXERCISES.map(e => ({ ...e })), trainings: [],
+    boards: [defaultBoard('Board 1')],
+  };
+}
+function normalize(d) {
+  const e = emptyData();
+  for (const k of Object.keys(e)) if (d[k] == null) d[k] = e[k];
+  d.settings = Object.assign({ icsUrl: '', lineup: {} }, d.settings);
+  return d;
+}
+function save() {
+  dirty = true;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 400);
+}
+async function flush() {
+  clearTimeout(saveTimer);
+  if (!dirty) return;
+  dirty = false;
+  if (Host.inScriptable) {
+    syncState = 'saving';
+    const r = await Host.call('save', { data });
+    if (r && r.mtime) { dataMtime = r.mtime; syncState = 'ok'; } else syncState = 'error';
+  } else {
+    try { localStorage.setItem(LKEY, JSON.stringify(data)); } catch (e) {}
+  }
+}
+// Scriptable holt beim Schließen noch nicht gespeicherte Änderungen ab
+window.__pendingData = () => (dirty ? JSON.stringify(data) : null);
+// Von Scriptable beim Start aufgerufen
+window.__boot = function (payload) {
+  Host.inScriptable = true;
+  data = normalize(payload && payload.data ? payload.data : emptyData());
+  dataMtime = payload && payload.mtime || 0;
+  Host.storage = payload && payload.storage || 'icloud';
+  syncState = 'ok';
+  if (!payload || !payload.data) save();
+  start();
+};
+// Regelmäßig prüfen, ob das andere Gerät neuere Daten gespeichert hat
+async function checkRemote() {
+  if (!Host.inScriptable || dirty) return;
+  const r = await Host.call('check', { mtime: dataMtime });
+  if (r && r.data && !dirty) { data = normalize(r.data); dataMtime = r.mtime; render(); toast('Daten vom anderen Gerät aktualisiert'); }
+}
+
+/* ================= Hilfen ================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const MON = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
+const MONL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dstr = d => `${WD[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const POSITIONS = [['Zuspiel', 'Z', '#a78bfa'], ['Außen', 'A', '#60a5fa'], ['Mitte', 'M', '#34d399'], ['Diagonal', 'D', '#fb923c'], ['Libero', 'L', '#f472b6']];
+const posInfo = p => POSITIONS.find(x => x[0] === p) || ['—', '?', '#6b7280'];
+const icon = {
+  cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  team: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6.1 4.6 1.8 5.4 5"/></svg>',
+  drill: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3c2.5 3 2.5 15 0 18M3.5 9.5c5 1.5 12 1.5 17 0M4 15c5-1.2 11-1.2 16 0"/></svg>',
+  plan: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+  board: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><circle cx="8" cy="7.5" r="1.4"/><circle cx="15" cy="16" r="1.4"/><path d="M9.5 8.5l4 6"/></svg>',
+  gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 20.9 10H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  back: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+  sync: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M5 3v5h5M19 21v-5h-5"/></svg>',
+};
+
+/* ================= Navigation & Overlays ================= */
+const ui = { tab: 'cal', calMode: 'next', trainId: null, exSearch: '', attEvent: null };
+const TABS = [['cal', 'Termine', 'cal'], ['team', 'Spieler', 'team'], ['drill', 'Übungen', 'drill'], ['plan', 'Training', 'plan'], ['board', 'Playbook', 'board']];
+const VIEWS = {};
+function render() {
+  if (!data) return;
+  (VIEWS[ui.tab] || VIEWS.cal)();
+  $('tabbox').innerHTML = `<nav class="tabs"><div class="in">${TABS.map(([k, n, ic]) =>
+    `<button data-tab="${k}" class="${ui.tab === k ? 'on' : ''}">${icon[ic]}${n}</button>`).join('')}</div></nav>`;
+}
+function sheet(html, onMount) {
+  $('layer').innerHTML = `<div class="overlay" data-close="1"><div class="sheet">${html}</div></div>`;
+  if (onMount) onMount($('layer').querySelector('.sheet'));
+}
+function closeSheet() { $('layer').innerHTML = ''; }
+const sheetHead = title => `<div class="head"><h2>${esc(title)}</h2><button class="ib" data-close="1" aria-label="Schließen">${icon.close}</button></div>`;
+let toastT = null;
+function toast(t) { $('toastbox').innerHTML = `<div class="toast">${esc(t)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => $('toastbox').innerHTML = '', 2400); }
+
+// Klick-Verteiler: data-a="aktion" → ACTIONS[aktion](element, event)
+const ACTIONS = {};
+document.addEventListener('click', ev => {
+  const c = ev.target.closest('[data-close]');
+  if (c && (c.classList.contains('ib') || ev.target === c)) { closeSheet(); return; }
+  const t = ev.target.closest('[data-tab]');
+  if (t) { ui.tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  const a = ev.target.closest('[data-a]');
+  if (a && ACTIONS[a.dataset.a]) ACTIONS[a.dataset.a](a, ev);
+});
+document.addEventListener('change', ev => { const a = ev.target.closest('[data-ch]'); if (a && ACTIONS[a.dataset.ch]) ACTIONS[a.dataset.ch](a, ev); });
+document.addEventListener('input', ev => { const a = ev.target.closest('[data-in]'); if (a && ACTIONS[a.dataset.in]) ACTIONS[a.dataset.in](a, ev); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else checkRemote(); });
+window.addEventListener('resize', () => { if (ui.tab === 'board') render(); });
+
+function start() {
+  if (start.done) return; start.done = true;
+  render();
+  refreshCalendar(false);
+  setInterval(checkRemote, 20000);
+}
+// Start: Scriptable bettet die Daten als window.__BOOT ein; im normalen Browser wird localStorage verwendet
+window.addEventListener('DOMContentLoaded', () => {
+  if (window.__BOOT) return window.__boot(window.__BOOT);
+  try { const d = JSON.parse(localStorage.getItem(LKEY)); data = normalize(d && d.v ? d : emptyData()); } catch (e) { data = emptyData(); }
+  start();
+});
+
+/* ================= Kalender (iCal / Google) ================= */
+function icsDate(v) {
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z?))?$/.exec(v.trim());
+  if (!m) return null;
+  const [, y, mo, d, h, mi, s, z] = m;
+  if (h == null) return new Date(+y, +mo - 1, +d);
+  return z ? new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +s)) : new Date(+y, +mo - 1, +d, +h, +mi, +s);
+}
+const icsText = v => v.replace(/\\n/gi, '\n').replace(/\\([,;\\])/g, '$1');
+function parseICS(text) {
+  const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+  const out = []; let cur = null;
+  for (const line of lines) {
+    if (line === 'BEGIN:VEVENT') { cur = { ex: [] }; continue; }
+    if (line === 'END:VEVENT') { if (cur && cur.start) out.push(cur); cur = null; continue; }
+    if (!cur) continue;
+    const i = line.indexOf(':'); if (i < 0) continue;
+    const [name, ...params] = line.slice(0, i).split(';');
+    const val = line.slice(i + 1);
+    const p = Object.fromEntries(params.map(x => x.split('=')));
+    switch (name) {
+      case 'UID': cur.uid = val; break;
+      case 'SUMMARY': cur.title = icsText(val); break;
+      case 'LOCATION': cur.loc = icsText(val); break;
+      case 'DTSTART': cur.start = icsDate(val); cur.allDay = p.VALUE === 'DATE' || /^\d{8}$/.test(val); break;
+      case 'DTEND': cur.end = icsDate(val); break;
+      case 'RRULE': cur.rrule = Object.fromEntries(val.split(';').map(x => x.split('='))); break;
+      case 'EXDATE': val.split(',').forEach(x => { const d = icsDate(x); if (d) cur.ex.push(d.getTime()); }); break;
+      case 'RECURRENCE-ID': { const d = icsDate(val); if (d) cur.rid = d.getTime(); break; }
+      case 'STATUS': cur.status = val; break;
+    }
+  }
+  return out;
+}
+function expandICS(evs) {
+  const now = Date.now(), from = now - 200 * 864e5, to = now + 150 * 864e5;
+  const res = [], overridden = new Set(evs.filter(e => e.rid).map(e => e.uid + '|' + e.rid));
+  const push = (e, st) => {
+    const dur = e.end ? e.end - e.start : 90 * 60000;
+    if (st.getTime() < from || st.getTime() > to) return;
+    res.push({ id: (e.uid || e.title) + '@' + st.getTime(), title: e.title || 'Termin', loc: e.loc || '', start: st.getTime(), end: st.getTime() + dur, allDay: !!e.allDay });
+  };
+  for (const e of evs) {
+    if (e.status === 'CANCELLED') continue;
+    if (!e.rrule || e.rid) { push(e, e.start); continue; }
+    const r = e.rrule, iv = +(r.INTERVAL || 1), count = r.COUNT ? +r.COUNT : Infinity;
+    const until = r.UNTIL ? icsDate(r.UNTIL).getTime() : Infinity;
+    const days = r.BYDAY ? r.BYDAY.split(',').map(s => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].indexOf(s.slice(-2))) : [e.start.getDay()];
+    let n = 0;
+    const ok = d => { const t = d.getTime(); if (t < e.start.getTime()) return true; if (t > until || n >= count || t > to) return false; n++; if (!e.ex.includes(t) && !overridden.has(e.uid + '|' + t)) push(e, d); return true; };
+    const at = (base, addDays) => { const d = new Date(base); d.setDate(d.getDate() + addDays); return d; };
+    if (r.FREQ === 'WEEKLY') {
+      const wk0 = at(e.start, -e.start.getDay());
+      outer: for (let w = 0; w < 2000; w += iv) for (const wd of days.sort()) { if (!ok(at(wk0, w * 7 + wd))) break outer; }
+    } else if (r.FREQ === 'DAILY') {
+      for (let k = 0; k < 5000; k += iv) if (!ok(at(e.start, k))) break;
+    } else if (r.FREQ === 'MONTHLY') {
+      for (let k = 0; k < 500; k += iv) { const d = new Date(e.start); d.setMonth(d.getMonth() + k); if (!ok(d)) break; }
+    } else push(e, e.start);
+  }
+  return res;
+}
+const guessType = t => /spiel|match|turnier|meisterschaft|cup|liga|vs\.?\s|gegen|heim|auswärts/i.test(t) ? 'match' : 'training';
+
+async function refreshCalendar(manual) {
+  const url = data.settings.icsUrl;
+  if (!url) { if (manual) toast('Kein Kalender-Link eingetragen'); return; }
+  let text = null;
+  if (Host.inScriptable) { const r = await Host.call('ics', { url }); text = r && r.text; }
+  else { try { text = await (await fetch(url)).text(); } catch (e) { text = null; } }
+  if (!text || !text.includes('BEGIN:VCALENDAR')) { if (manual) toast('Kalender konnte nicht geladen werden'); return; }
+  data.icsCache = expandICS(parseICS(text));
+  data.icsFetched = Date.now();
+  save(); render();
+  if (manual) toast(`${data.icsCache.length} Termine geladen`);
+}
+
+function allEvents() {
+  const list = [...(data.icsCache || []), ...data.manualEvents].map(e => {
+    const o = data.events[e.id] || {};
+    return { ...e, type: o.type || e.type || guessType(e.title), off: o.status === 'off', manual: data.manualEvents.includes(e) };
+  });
+  return list.sort((a, b) => a.start - b.start);
+}
+const findEvent = id => allEvents().find(e => e.id === id);
+const isPast = e => e.start < Date.now();
+function evOverride(id) { return data.events[id] || (data.events[id] = {}); }
+
+/* Anwesenheit: data.att[eventId][playerId] = 1 (da) | 0 (nicht da). Ausgefallene Termine zählen nicht. */
+function playerStats(pid) {
+  let yes = 0, no = 0;
+  for (const e of allEvents()) {
+    if (e.off) continue;
+    const v = (data.att[e.id] || {})[pid];
+    if (v === 1) yes++; else if (v === 0) no++;
+  }
+  return { yes, no, pct: yes + no ? Math.round(yes / (yes + no) * 100) : null };
+}
+function setAtt(eid, pid, v) {
+  const a = data.att[eid] || (data.att[eid] = {});
+  if (a[pid] === v) delete a[pid]; else a[pid] = v;
+  save();
+}
+const attCount = eid => { const a = data.att[eid] || {}; return { yes: Object.values(a).filter(v => v === 1).length, no: Object.values(a).filter(v => v === 0).length }; };
+
+/* ---------- Seite: Termine ---------- */
+VIEWS.cal = function () {
+  const evs = allEvents(), now = Date.now();
+  const list = ui.calMode === 'next' ? evs.filter(e => e.end >= now - 3 * 3600e3) : evs.filter(e => e.start < now).reverse();
+  let html = `<div class="wrap"><div class="top"><h1>Termine</h1>
+    <button class="ib" data-a="calRefresh" aria-label="Aktualisieren">${icon.sync}</button>
+    <button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button></div>
+    <div class="seg"><button data-a="calMode" data-m="next" class="${ui.calMode === 'next' ? 'on' : ''}">Kommend</button><button data-a="calMode" data-m="past" class="${ui.calMode === 'past' ? 'on' : ''}">Vergangen</button></div>`;
+  if (!data.settings.icsUrl && !data.manualEvents.length) {
+    html += `<div class="empty"><p>Noch kein Kalender verbunden.</p><button class="btn primary" data-a="settings">Google-Kalender verbinden</button><p class="small">oder unten mit + einen Termin anlegen</p></div>`;
+  }
+  let lastMonth = '';
+  const items = list.slice(0, 120).map(e => {
+    const d = new Date(e.start), mk = MONL[d.getMonth()] + ' ' + d.getFullYear();
+    const head = mk !== lastMonth ? `<h3>${mk}</h3>` : ''; lastMonth = mk;
+    const c = attCount(e.id), past = isPast(e);
+    const status = e.off ? '<span class="tag off">Ausgefallen</span>' : past && (c.yes || c.no) ? `<span class="tiny muted">✓ ${c.yes} · ✗ ${c.no}</span>` : '';
+    return `${head}<div class="card" style="margin-bottom:8px"><button class="row" data-a="openEvent" data-id="${esc(e.id)}" style="${e.off ? 'opacity:.55' : ''}">
+      <div class="date"><span>${WD[d.getDay()]}</span><b>${d.getDate()}</b></div>
+      <div class="grow"><div class="ell" style="font-weight:650">${esc(e.title)}</div><div class="small muted ell">${e.allDay ? 'Ganztägig' : hm(d)}${e.loc ? ' · ' + esc(e.loc) : ''}</div></div>
+      <div style="text-align:right"><span class="tag ${e.type}">${e.type === 'match' ? 'Match' : 'Training'}</span><div>${status}</div></div></button></div>`;
+  }).join('');
+  html += items || (data.settings.icsUrl || data.manualEvents.length ? `<div class="empty">Keine ${ui.calMode === 'next' ? 'kommenden' : 'vergangenen'} Termine.</div>` : '');
+  html += `</div><button class="fab" data-a="newEvent" aria-label="Termin hinzufügen">+</button>`;
+  $('app').innerHTML = html;
+};
+ACTIONS.calMode = el => { ui.calMode = el.dataset.m; render(); };
+ACTIONS.calRefresh = () => refreshCalendar(true);
+
+function eventSheet(id) {
+  const e = findEvent(id); if (!e) return closeSheet();
+  const d = new Date(e.start), a = data.att[id] || {}, c = attCount(id);
+  const plans = data.trainings.filter(t => t.eventId === id);
+  const players = [...data.players].sort((x, y) => x.name.localeCompare(y.name));
+  sheet(`${sheetHead(e.title)}
+    <div class="muted">${WDL[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} ${d.getFullYear()}${e.allDay ? '' : ' · ' + hm(d) + '–' + hm(new Date(e.end))}${e.loc ? '<br>' + esc(e.loc) : ''}</div>
+    <h3>Art</h3><div class="seg"><button data-a="evType" data-id="${esc(id)}" data-v="training" class="${e.type === 'training' ? 'on' : ''}">Training</button><button data-a="evType" data-id="${esc(id)}" data-v="match" class="${e.type === 'match' ? 'on' : ''}">Match</button></div>
+    <h3>Stattgefunden?</h3><div class="seg"><button data-a="evOff" data-id="${esc(id)}" data-v="0" class="${!e.off ? 'on' : ''}">✓ Findet statt</button><button data-a="evOff" data-id="${esc(id)}" data-v="1" class="${e.off ? 'on' : ''}">✗ Ausgefallen</button></div>
+    ${e.off ? '<p class="small muted">Ausgefallene Termine zählen nicht für die Anwesenheit.</p>' : `
+    <h3>Anwesenheit · ✓ ${c.yes} · ✗ ${c.no}</h3>
+    ${players.length ? `<div class="chips" style="margin-bottom:8px"><button class="chip" data-a="attAll" data-id="${esc(id)}">Alle da</button><button class="chip" data-a="attClear" data-id="${esc(id)}">Zurücksetzen</button></div>
+    <div class="card">${players.map(p => attRow(id, p, a[p.id])).join('')}</div>` : '<p class="small muted">Lege zuerst Spieler an (Reiter „Spieler“).</p>'}`}
+    <h3>Trainingsplan</h3>
+    ${plans.map(t => `<button class="btn block" data-a="openPlan" data-id="${t.id}">📋 ${esc(t.title)}</button>`).join('')}
+    <button class="btn block" data-a="planForEvent" data-id="${esc(id)}">+ Plan für diesen Termin</button>
+    ${e.manual ? `<button class="btn block danger" data-a="delEvent" data-id="${esc(id)}">Termin löschen</button>` : ''}`);
+}
+function attRow(eid, p, v) {
+  const [, short, col] = posInfo(p.pos);
+  return `<div class="row"><div class="pos" style="background:${col}">${p.num ? esc(p.num) : short}</div><div class="grow ell">${esc(p.name)}</div>
+    <div class="pm"><button class="${v === 1 ? 'yes' : ''}" data-a="att" data-e="${esc(eid)}" data-p="${p.id}" data-v="1" aria-label="anwesend">+</button><button class="${v === 0 ? 'no' : ''}" data-a="att" data-e="${esc(eid)}" data-p="${p.id}" data-v="0" aria-label="nicht anwesend">−</button></div></div>`;
+}
+ACTIONS.openEvent = el => eventSheet(el.dataset.id);
+ACTIONS.evType = el => { evOverride(el.dataset.id).type = el.dataset.v; save(); render(); eventSheet(el.dataset.id); };
+ACTIONS.evOff = el => { const o = evOverride(el.dataset.id); if (el.dataset.v === '1') o.status = 'off'; else delete o.status; save(); render(); eventSheet(el.dataset.id); };
+ACTIONS.att = el => { setAtt(el.dataset.e, el.dataset.p, +el.dataset.v); render(); if ($('layer').innerHTML) { if (ui.tab === 'team') return; eventSheet(el.dataset.e); } };
+ACTIONS.attAll = el => { const a = data.att[el.dataset.id] = {}; data.players.forEach(p => a[p.id] = 1); save(); render(); eventSheet(el.dataset.id); };
+ACTIONS.attClear = el => { delete data.att[el.dataset.id]; save(); render(); eventSheet(el.dataset.id); };
+ACTIONS.delEvent = el => { data.manualEvents = data.manualEvents.filter(e => e.id !== el.dataset.id); delete data.att[el.dataset.id]; save(); closeSheet(); render(); };
+
+ACTIONS.newEvent = () => {
+  const d = new Date(); d.setDate(d.getDate() + 1);
+  sheet(`${sheetHead('Neuer Termin')}
+    <label class="f">Titel<input class="in-f" id="ne-t" placeholder="z. B. Training oder Spiel gegen …"></label>
+    <label class="f">Art</label><div class="seg" style="margin-top:5px"><button data-a="neType" data-v="training" class="on">Training</button><button data-a="neType" data-v="match">Match</button></div>
+    <label class="f">Datum<input class="in-f" id="ne-d" type="date" value="${dkey(d)}"></label>
+    <label class="f">Beginn<input class="in-f" id="ne-s" type="time" value="18:00"></label>
+    <label class="f">Dauer (Minuten)<input class="in-f" id="ne-l" type="number" value="90" inputmode="numeric"></label>
+    <label class="f">Ort (optional)<input class="in-f" id="ne-o"></label>
+    <div style="height:14px"></div><button class="btn primary block" data-a="neSave">Speichern</button>`);
+};
+ACTIONS.neType = el => { el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
+ACTIONS.neSave = () => {
+  const [y, m, d] = $('ne-d').value.split('-').map(Number), [h, mi] = ($('ne-s').value || '18:00').split(':').map(Number);
+  if (!y) return toast('Datum fehlt');
+  const st = new Date(y, m - 1, d, h, mi).getTime();
+  const type = document.querySelector('.sheet .seg .on').dataset.v;
+  data.manualEvents.push({ id: 'm-' + uid(), title: $('ne-t').value.trim() || (type === 'match' ? 'Match' : 'Training'), type, loc: $('ne-o').value.trim(), start: st, end: st + (+$('ne-l').value || 90) * 60000 });
+  save(); closeSheet(); render();
+};
+
+/* ---------- Einstellungen ---------- */
+ACTIONS.settings = () => {
+  sheet(`${sheetHead('Einstellungen')}
+    <h3>Google-Kalender</h3>
+    <p class="small muted" style="margin:0">Google Kalender (am Computer) → Einstellungen des Kalenders → „Privatadresse im iCal-Format“ kopieren und hier einfügen.</p>
+    <label class="f">iCal-Link<input class="in-f" id="set-ics" value="${esc(data.settings.icsUrl)}" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"></label>
+    <div style="height:10px"></div><button class="btn primary block" data-a="setIcs">Speichern & laden</button>
+    ${!Host.inScriptable ? '<p class="small muted">Hinweis: Den Kalender kann nur die Scriptable-Version laden.</p>' : ''}
+    <h3>Synchronisierung</h3>
+    <p class="small" style="margin:0">${Host.inScriptable ? `${Host.storage === 'local' ? '⚠️ iCloud Drive ist für Scriptable nicht verfügbar. Daten liegen nur auf diesem Gerät.' : '✓ Gespeichert in deinem iCloud Drive (Ordner Scriptable/VolleyCoach). iPhone und iPad gleichen sich automatisch ab.'}${data.icsFetched ? '<br><span class="muted">Kalender zuletzt geladen: ' + dstr(new Date(data.icsFetched)) + ', ' + hm(new Date(data.icsFetched)) + '</span>' : ''}` : 'Nur auf diesem Gerät gespeichert (Browser). Für Sync die App über Scriptable öffnen.'}</p>
+    <h3>Backup</h3>
+    <button class="btn block" data-a="exportData">Backup exportieren</button>
+    <label class="btn block" for="imp" style="margin-top:8px">Backup importieren</label><input type="file" id="imp" data-ch="importData" accept=".json,application/json" hidden>`);
+};
+ACTIONS.setIcs = () => { data.settings.icsUrl = $('set-ics').value.trim(); save(); closeSheet(); refreshCalendar(true); };
+ACTIONS.exportData = async () => {
+  const json = JSON.stringify(data, null, 1), name = `volleyball-coach-${dkey(new Date())}.json`;
+  try { const f = new File([json], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
+  if (Host.inScriptable) { await Host.call('exportFile', { name, text: json }); return toast('Backup in iCloud-Ordner gespeichert'); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json])); a.download = name; a.click();
+};
+ACTIONS.importData = el => {
+  const f = el.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { const d = JSON.parse(r.result); if (!d.v) throw 0; data = normalize(d); save(); closeSheet(); render(); toast('Backup importiert'); } catch (e) { toast('Ungültige Datei'); } };
+  r.readAsText(f);
+};
+
+/* ---------- Seite: Spieler ---------- */
+function attTargetEvent() {
+  const evs = allEvents().filter(e => !e.off);
+  if (ui.attEvent && evs.find(e => e.id === ui.attEvent)) return evs.find(e => e.id === ui.attEvent);
+  const now = Date.now();
+  const today = evs.filter(e => dkey(new Date(e.start)) === dkey(new Date()));
+  return today[0] || evs.filter(e => e.start < now).pop() || null;
+}
+VIEWS.team = function () {
+  const ev = attTargetEvent();
+  const players = [...data.players].sort((a, b) => a.name.localeCompare(b.name));
+  const a = ev ? data.att[ev.id] || {} : {};
+  let html = `<div class="wrap"><div class="top"><h1>Spieler</h1><span class="muted small">${players.length}</span></div>`;
+  if (ev) {
+    const d = new Date(ev.start);
+    html += `<button class="card row" data-a="pickAttEvent" style="padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="tiny muted" style="font-weight:700;text-transform:uppercase;letter-spacing:1px">Anwesenheit eintragen für</div>
+      <div style="font-weight:650">${esc(ev.title)} <span class="tag ${ev.type}">${ev.type === 'match' ? 'Match' : 'Training'}</span></div><div class="small muted">${dstr(d)}${ev.allDay ? '' : ', ' + hm(d)}</div></div><span class="muted">Ändern ›</span></button>`;
+  } else html += `<p class="small muted">Sobald Termine da sind, kannst du hier mit + und − die Anwesenheit eintragen.</p>`;
+  html += players.length ? `<div class="card">${players.map(p => {
+    const s = playerStats(p.id), [, short, col] = posInfo(p.pos), v = a[p.id];
+    return `<div class="row"><button class="pos" style="background:${col}" data-a="editPlayer" data-id="${p.id}">${p.num ? esc(p.num) : short}</button>
+      <button class="grow" data-a="editPlayer" data-id="${p.id}"><div class="ell" style="font-weight:650">${esc(p.name)}</div>
+      <div class="tiny muted">${esc(p.pos || '—')} · ✓ ${s.yes} · ✗ ${s.no}${s.pct != null ? ` · ${s.pct} %` : ''}</div>${s.pct != null ? `<div class="bar"><i style="width:${s.pct}%"></i></div>` : ''}</button>
+      ${ev ? `<div class="pm"><button class="${v === 1 ? 'yes' : ''}" data-a="att" data-e="${esc(ev.id)}" data-p="${p.id}" data-v="1">+</button><button class="${v === 0 ? 'no' : ''}" data-a="att" data-e="${esc(ev.id)}" data-p="${p.id}" data-v="0">−</button></div>` : ''}</div>`;
+  }).join('')}</div>` : `<div class="empty">Noch keine Spieler. Tippe auf +.</div>`;
+  html += `</div><button class="fab" data-a="editPlayer" aria-label="Spieler hinzufügen">+</button>`;
+  $('app').innerHTML = html;
+};
+ACTIONS.pickAttEvent = () => {
+  const evs = allEvents().filter(e => !e.off && e.start < Date.now() + 864e5).reverse().slice(0, 40);
+  sheet(`${sheetHead('Termin wählen')}<div class="card">${evs.map(e => { const d = new Date(e.start); return `<button class="row" data-a="setAttEvent" data-id="${esc(e.id)}"><div class="grow"><div>${esc(e.title)}</div><div class="small muted">${dstr(d)}${e.allDay ? '' : ', ' + hm(d)}</div></div><span class="tag ${e.type}">${e.type === 'match' ? 'Match' : 'Training'}</span></button>`; }).join('') || '<div class="empty">Keine Termine</div>'}</div>`);
+};
+ACTIONS.setAttEvent = el => { ui.attEvent = el.dataset.id; closeSheet(); render(); };
+ACTIONS.editPlayer = el => {
+  const p = data.players.find(x => x.id === el.dataset.id) || { id: '', name: '', num: '', pos: 'Außen' };
+  const s = p.id ? playerStats(p.id) : null;
+  sheet(`${sheetHead(p.id ? p.name : 'Neuer Spieler')}
+    <label class="f">Name<input class="in-f" id="pl-n" value="${esc(p.name)}"></label>
+    <label class="f">Trikotnummer (optional)<input class="in-f" id="pl-u" value="${esc(p.num)}" inputmode="numeric"></label>
+    <label class="f">Position</label><div class="chips" style="margin-top:6px" id="pl-p">${POSITIONS.map(([n]) => `<button class="chip ${p.pos === n ? 'on' : ''}" data-a="plPos" data-v="${n}">${n}</button>`).join('')}</div>
+    ${s ? `<h3>Anwesenheit</h3><p style="margin:0">✓ ${s.yes} da · ✗ ${s.no} nicht da${s.pct != null ? ` · <b>${s.pct} %</b>` : ''}</p>` : ''}
+    <div style="height:14px"></div><button class="btn primary block" data-a="plSave" data-id="${p.id}">Speichern</button>
+    ${p.id ? `<button class="btn block danger" data-a="plDel" data-id="${p.id}">Spieler entfernen</button>` : ''}`);
+};
+ACTIONS.plPos = el => el.parentNode.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === el));
+ACTIONS.plSave = el => {
+  const name = $('pl-n').value.trim(); if (!name) return toast('Name fehlt');
+  const pos = ($('pl-p').querySelector('.on') || {}).dataset?.v || '';
+  let p = data.players.find(x => x.id === el.dataset.id);
+  if (!p) { p = { id: uid() }; data.players.push(p); }
+  Object.assign(p, { name, num: $('pl-u').value.trim(), pos });
+  save(); closeSheet(); render();
+};
+ACTIONS.plDel = el => {
+  sheet(`${sheetHead('Spieler entfernen?')}<p>Die Anwesenheitsdaten dieses Spielers werden ebenfalls gelöscht.</p>
+    <button class="btn block danger" data-a="plDelYes" data-id="${el.dataset.id}">Entfernen</button><button class="btn block" data-close="1">Abbrechen</button>`);
+};
+ACTIONS.plDelYes = el => {
+  const id = el.dataset.id;
+  data.players = data.players.filter(p => p.id !== id);
+  for (const k in data.att) delete data.att[k][id];
+  for (const t of data.trainings) for (const it of t.items) if (Array.isArray(it.who)) it.who = it.who.filter(x => x !== id);
+  for (const r in data.settings.lineup) if (data.settings.lineup[r] === id) delete data.settings.lineup[r];
+  save(); closeSheet(); render();
+};
+
+/* ================= Übungen ================= */
+const CATS = [
+  ['Aufwärmen', ['Lauf-ABC', 'Sprungkraft', 'Ballgewöhnung']],
+  ['Annahme', ['Splitstep', 'Plattform & Kontrolle', 'Laufwege', 'Annahme im System']],
+  ['Zuspiel', ['Pritschen-Technik', 'Zuspiel aus Bewegung', 'Sprungzuspiel']],
+  ['Angriff', ['Anlauf', 'Außen', 'Mitte', 'Diagonal', 'Hinterfeld / Pipe']],
+  ['Aufschlag', ['Flatter', 'Sprungaufschlag', 'Zielaufschläge']],
+  ['Block', ['Technik', 'Blockbewegung', 'Doppelblock']],
+  ['Abwehr', ['Feldabwehr', 'Blocksicherung', 'Hechten & Rollen']],
+  ['Stellungsspiel', ['5-1 Läufer', 'Annahmeformation', 'Komplexübung']],
+  ['Spielformen', ['Kleinfeld', '6 gegen 6']],
+];
+const CAT_EMOJI = { Aufwärmen: '🔥', Annahme: '🙌', Zuspiel: '🎯', Angriff: '💥', Aufschlag: '🚀', Block: '🧱', Abwehr: '🛡️', Stellungsspiel: '🧭', Spielformen: '🏐' };
+// Vorschlag, wer eine Übung macht (Position → Kategorie/Unterkategorie)
+function suggestPositions(ex) {
+  if (ex.cat === 'Zuspiel') return ['Zuspiel'];
+  if (ex.cat === 'Angriff') return ex.sub === 'Mitte' ? ['Mitte'] : ex.sub === 'Außen' ? ['Außen'] : ex.sub === 'Diagonal' ? ['Diagonal'] : ex.sub === 'Hinterfeld / Pipe' ? ['Außen', 'Diagonal'] : null;
+  if (ex.cat === 'Annahme' && ex.sub !== 'Splitstep') return ['Außen', 'Libero'];
+  if (ex.cat === 'Block' && ex.sub !== 'Technik') return ['Mitte', 'Außen', 'Diagonal'];
+  return null;
+}
+const X = (id, cat, sub, name, dur, desc) => ({ id: 's' + id, cat, sub, name, dur, desc });
+const SEED_EXERCISES = [
+  X(1, 'Aufwärmen', 'Lauf-ABC', 'Lauf-ABC am Netz', 8, 'Hallenbreite hin und zurück: Kniehebelauf, Anfersen, Seitgalopp, Überkreuzlauf, Rückwärtslauf. Am Ende 3 kurze Sprints aus dem Splitstep.'),
+  X(2, 'Aufwärmen', 'Sprungkraft', 'Sprungserie', 8, '3 Runden: 10 Strecksprünge, 6 Anlaufsprünge ohne Ball (Rhythmus links-rechts-links), 6 Blocksprünge am Netz. Weich landen: Knie über den Füßen.'),
+  X(3, 'Aufwärmen', 'Ballgewöhnung', 'Einspielen zu zweit', 10, 'Paare, 4–6 m Abstand: Pritschen, Baggern, dann kontrolliertes Schlagen auf den Partner (Partner baggert zurück). Nach 5 Min. Abstand vergrößern.'),
+  X(4, 'Annahme', 'Splitstep', 'Splitstep-Reaktion', 8, 'Spieler in Annahmeposition. Trainer täuscht Aufschlag an: im Moment des Treffpunkts Splitstep, dann auf Zeichen (links/rechts/vor) 2 schnelle Schritte und Plattform stellen. 3 × 8 Wiederholungen.'),
+  X(5, 'Annahme', 'Plattform & Kontrolle', 'Annahme auf Ziel', 12, 'Trainer wirft/schlägt aus 6 m, Spieler nimmt an zur Zuspielposition (Ziel: Reifen oder Hütchen bei Position 2–3). Punkte: im Ziel 2, erreichbar 1. Wer zuerst 10 hat, wechselt.'),
+  X(6, 'Annahme', 'Laufwege', 'Annahme aus Bewegung', 10, 'Annehmer starten vom Netz, laufen rückwärts in die Annahmeposition, Aufschlag kommt sofort. Schwerpunkt: früh stehen, Plattform zum Ziel drehen, nicht mit den Armen schwingen.'),
+  X(7, 'Annahme', 'Annahme im System', 'Annahme 3er-Riegel', 15, 'Zwei Außen + Libero gegen echte Aufschläge. Zuspieler fängt bzw. spielt zu. Zonen absprechen: Bälle zwischen zwei Spielern nimmt immer der, der in Laufrichtung steht („Ich“ rufen).'),
+  X(8, 'Zuspiel', 'Pritschen-Technik', 'Pritschen-Grundform', 10, 'Zuspieler an Pos. 2–3, Trainer wirft von Pos. 6. Hände früh über der Stirn, Ball mit Fingern „aufnehmen“, Körper zur linken Antenne. 20 hohe Bälle auf Pos. 4, dann 20 auf Pos. 2 (rückwärts).'),
+  X(9, 'Zuspiel', 'Zuspiel aus Bewegung', 'Zuspiel aus dem Lauf', 12, 'Zuspieler startet von Pos. 1 (Läufer), läuft zum Netz, Trainer wirft unterschiedlich ungenau an. Ziel: unter den Ball kommen, stoppen, stabiles Zuspiel auf Außen. Variante: abwechselnd Außen / Diagonal.'),
+  X(10, 'Zuspiel', 'Sprungzuspiel', 'Sprungzuspiel nah am Netz', 10, 'Bälle knapp am Netz anwerfen, Zuspieler springt und spielt in der Luft zu. Schwerpunkt: Sprung senkrecht, Hände früh, Option Ablegen (Finte) mit links.'),
+  X(11, 'Angriff', 'Anlauf', 'Anlaufschule', 8, 'Ohne Ball: 3- bzw. 4-Schritt-Anlauf (Rechtshänder: links-rechts-links). Letzter Doppelschritt lang und schnell, Arme weit nach hinten und explosiv nach oben. Danach mit Ballwurf vom Trainer.'),
+  X(12, 'Angriff', 'Außen', 'Angriff über Außen', 15, 'Zuspieler spielt hoch auf Pos. 4. Angreifer schlägt abwechselnd longline und diagonal. Ziel-Hütchen auf Pos. 1 und 5. Variante: mit Block (1 Blocker).'),
+  X(13, 'Angriff', 'Mitte', 'Schnellangriff Mitte (1er)', 15, 'Mitte läuft an, springt, bevor der Zuspieler den Ball berührt; Zuspiel kurz und schnell vor den Mittelblocker. Erst mit Trainerwurf an den Zuspieler, dann aus der Annahme.'),
+  X(14, 'Angriff', 'Diagonal', 'Angriff Diagonal (Pos. 2)', 15, 'Rückwärts-Zuspiel auf Pos. 2. Diagonalangreifer schlägt Linie (auf Pos. 5) und diagonal (Pos. 1/6). Auch aus Hinterfeld (Pos. 1) mit Absprung hinter der 3-m-Linie.'),
+  X(15, 'Angriff', 'Hinterfeld / Pipe', 'Pipe-Angriff', 12, 'Außen aus Pos. 6 läuft hinter der 3-m-Linie an, Zuspiel halbhoch in die Mitte. Absprung hinter der Linie, Schlag auf Pos. 6/5 des Gegners. Timing mit dem Schnellangriff der Mitte kombinieren.'),
+  X(16, 'Aufschlag', 'Flatter', 'Flatteraufschlag', 10, 'Ball ohne Drall treffen: hartes Handgelenk, Treffpunkt mittig, Arm stoppt nach dem Treffen. 3 Serien à 10, Fehler zählen.'),
+  X(17, 'Aufschlag', 'Sprungaufschlag', 'Sprungaufschlag', 10, 'Anwurf mit Schlaghand vor den Körper, Anlauf wie beim Angriff, Ball vor dem Körper treffen. Erst 50 % Kraft, Trefferquote vor Härte.'),
+  X(18, 'Aufschlag', 'Zielaufschläge', 'Zonen-Aufschlag', 10, 'Trainer nennt vor jedem Aufschlag eine Zone (1, 5, 6 oder „zwischen 1 und 6“). Treffer = Punkt. Am Ende: 5 Aufschläge unter Druck (Fehler = Liegestütze für alle).'),
+  X(19, 'Block', 'Technik', 'Blocktechnik', 8, 'Am Netz: Hände über die Netzkante schieben, Daumen nach oben, Finger gespreizt, Blick auf den Angreifer. 10 Blocksprünge stehend, dann gegen geworfene/geschlagene Bälle vom Kasten.'),
+  X(20, 'Block', 'Blockbewegung', 'Seitwärts zum Block', 10, 'Von der Mitte nach Pos. 4 und 2: Sidestep (kurz) oder Kreuzschritt (weit), am Ende senkrecht hoch. Je 8 pro Seite, auf Zuruf des Trainers.'),
+  X(21, 'Block', 'Doppelblock', 'Doppelblock schließen', 12, 'Außenblocker stellt den Block (Position zum Angreifer), Mitte schließt die Lücke. Gegen Angriffe vom Kasten über Pos. 4 und 2. Hände gemeinsam über das Netz.'),
+  X(22, 'Abwehr', 'Feldabwehr', 'Feldabwehr gegen Trainer', 12, 'Trainer schlägt vom Kasten auf Spieler in Pos. 5, 6, 1. Tiefe Grundstellung, Gewicht vorn, Ball hoch in die Feldmitte abwehren. 3 Runden à 10 Bälle.'),
+  X(23, 'Abwehr', 'Blocksicherung', 'Blocksicherung', 10, 'Angriff über Pos. 4 gegen Block. Die anderen Spieler stehen tief und eng um den Angreifer (Halbkreis), fangen abgeblockte Bälle und spielen sofort zum Zuspieler.'),
+  X(24, 'Abwehr', 'Hechten & Rollen', 'Hechtbagger & Rolle', 10, 'Auf Matten: Ball kurz vor dem Spieler zugeworfen, einarmig spielen, seitlich abrollen. Dann ohne Matten mit leichten Bällen. Langsam steigern.'),
+  X(25, 'Stellungsspiel', '5-1 Läufer', 'Läuferwege 5-1', 12, 'Alle 6 Rotationen ohne Ball durchgehen: Aufstellung in Annahmeformation, Zuspieler läuft zum Netz, Angreifer in Ausgangsposition. Erst langsam, dann auf Aufschlagpfiff.'),
+  X(26, 'Stellungsspiel', 'Annahmeformation', 'Annahmeformation je Rotation', 15, 'Pro Rotation 5 Aufschläge: Annahme, Zuspiel, Angriff. Danach rotieren. Fehler bei der Aufstellung (Überlappung) wird sofort besprochen. Playbook als Vorlage.'),
+  X(27, 'Stellungsspiel', 'Komplexübung', 'Komplex I: Annahme – Zuspiel – Angriff', 20, 'Aufschlag des Gegners, eigene Annahme, Zuspiel, Angriff gegen Block. Punkt nur, wenn der Angriff verwertet wird. Danach Freeball des Trainers (Komplex II).'),
+  X(28, 'Spielformen', 'Kleinfeld', '3 gegen 3 Kleinfeld', 15, 'Halbes Feld, 3 Kontakte Pflicht. Viele Ballkontakte, schnelle Entscheidungen. Siegerteam bleibt, Verlierer wechselt.'),
+  X(29, 'Spielformen', '6 gegen 6', 'Wash-Drill 6 gegen 6', 20, 'Rally beginnt mit Aufschlag, danach Freeball für das andere Team. Nur wer beide Rallys gewinnt, bekommt den Punkt. Fördert Konzentration und Komplex II.'),
+];
+
+/* ---------- Video-Speicher (nur lokal auf dem Gerät, nicht in iCloud) ---------- */
+const VideoStore = {
+  async put(file, onProg) {
+    const name = uid() + '.' + ((file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4');
+    if (Host.inScriptable) {
+      const CH = 3 * 262144; // Vielfaches von 3 → Base64-Teile lassen sich aneinanderhängen
+      for (let off = 0, i = 0; off < file.size; off += CH, i++) {
+        const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(file.slice(off, off + CH)); });
+        const r = await Host.call('videoChunk', { name, i, b64, last: off + CH >= file.size });
+        if (!r || !r.ok) throw new Error('Speichern fehlgeschlagen');
+        onProg && onProg(Math.min(1, (off + CH) / file.size));
+      }
+    } else {
+      await idb('readwrite', s => s.put(file, name));
+    }
+    return { file: name, name: file.name, size: file.size };
+  },
+  async url(v) {
+    if (Host.inScriptable) {
+      const r = await Host.call('videoGet', { name: v.file });
+      if (!r || r.missing) return null;
+      const bin = atob(r.b64), arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return URL.createObjectURL(new Blob([arr], { type: /\.mov$/i.test(v.file) ? 'video/quicktime' : 'video/mp4' }));
+    }
+    const blob = await idb('readonly', s => s.get(v.file));
+    return blob ? URL.createObjectURL(blob) : null;
+  },
+  async del(v) { if (!v) return; if (Host.inScriptable) await Host.call('videoDel', { name: v.file }); else await idb('readwrite', s => s.delete(v.file)).catch(() => {}); },
+};
+function idb(mode, fn) {
+  return new Promise((res, rej) => {
+    const o = indexedDB.open('vbcoach-videos', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('v');
+    o.onerror = () => rej(o.error);
+    o.onsuccess = () => { const tx = o.result.transaction('v', mode), rq = fn(tx.objectStore('v')); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); };
+  });
+}
+function embedLink(url) {
+  const y = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec(url || '');
+  return y ? `https://www.youtube-nocookie.com/embed/${y[1]}?playsinline=1` : null;
+}
+
+/* ---------- Seite: Übungen ---------- */
+VIEWS.drill = function () {
+  const q = ui.exSearch.trim().toLowerCase();
+  const match = e => !q || (e.name + ' ' + e.desc + ' ' + e.sub + ' ' + e.cat).toLowerCase().includes(q);
+  const cats = [...CATS]; for (const e of data.exercises) if (!cats.find(c => c[0] === e.cat)) cats.push([e.cat, []]);
+  let html = `<div class="wrap"><div class="top"><h1>Übungen</h1><span class="muted small">${data.exercises.length}</span></div>
+    <input class="search" placeholder="Suchen …" value="${esc(ui.exSearch)}" data-in="exSearch" id="ex-q" style="margin-bottom:12px">`;
+  for (const [cat, subs] of cats) {
+    const list = data.exercises.filter(e => e.cat === cat && match(e)); if (!list.length) continue;
+    const allSubs = [...subs]; for (const e of list) if (!allSubs.includes(e.sub)) allSubs.push(e.sub);
+    html += `<details class="cat" ${q || ui.openCat === cat ? 'open' : ''} data-cat="${esc(cat)}"><summary>${CAT_EMOJI[cat] || '•'} ${esc(cat)}<span class="n">${list.length}</span></summary><div class="sub">`;
+    for (const s of allSubs) {
+      const ls = list.filter(e => e.sub === s); if (!ls.length) continue;
+      html += `<h4>${esc(s || 'Allgemein')}</h4>` + ls.map(e => `<button class="ex" data-a="openEx" data-id="${e.id}"><div class="grow"><div class="ell" style="font-weight:600">${esc(e.name)}</div><div class="tiny muted ell">${e.dur ? e.dur + ' Min.' : ''}${e.video ? ' · 🎬 Video' : ''}${e.link ? ' · 🔗 Link' : ''}</div></div><span class="muted">›</span></button>`).join('');
+    }
+    html += `</div></details>`;
+  }
+  if (q && !data.exercises.some(match)) html += `<div class="empty">Nichts gefunden.</div>`;
+  html += `</div><button class="fab" data-a="editEx" aria-label="Übung hinzufügen">+</button>`;
+  $('app').innerHTML = html;
+  document.querySelectorAll('details.cat').forEach(d => d.addEventListener('toggle', () => { if (d.open) ui.openCat = d.dataset.cat; }));
+};
+ACTIONS.exSearch = el => { ui.exSearch = el.value; const pos = el.selectionStart; VIEWS.drill(); const n = $('ex-q'); n.focus(); n.setSelectionRange(pos, pos); };
+ACTIONS.openEx = el => exSheet(el.dataset.id);
+function exSheet(id) {
+  const e = data.exercises.find(x => x.id === id); if (!e) return closeSheet();
+  const emb = embedLink(e.link), sug = suggestPositions(e);
+  sheet(`${sheetHead(e.name)}
+    <div class="chips"><span class="chip">${CAT_EMOJI[e.cat] || ''} ${esc(e.cat)}</span><span class="chip">${esc(e.sub)}</span>${e.dur ? `<span class="chip">⏱ ${e.dur} Min.</span>` : ''}${sug ? `<span class="chip">👤 ${sug.join(', ')}</span>` : ''}</div>
+    <p style="white-space:pre-wrap">${esc(e.desc) || '<span class="muted">Keine Beschreibung.</span>'}</p>
+    ${e.video ? `<div id="vidbox"><p class="small muted">Video wird geladen …</p></div>` : ''}
+    ${emb ? `<div style="position:relative;padding-top:56.25%;margin-top:10px"><iframe src="${emb}" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
+      : e.link ? `<button class="btn block" data-a="openLink" data-u="${esc(e.link)}">🔗 Link öffnen</button>` : ''}
+    <div style="height:12px"></div>
+    <button class="btn block" data-a="editEx" data-id="${e.id}">Bearbeiten</button>`, async () => {
+    if (!e.video) return;
+    const url = await VideoStore.url(e.video).catch(() => null), box = $('vidbox'); if (!box) return;
+    box.innerHTML = url ? `<video src="${url}" controls playsinline></video>` : `<p class="small muted">🎬 Das Video „${esc(e.video.name)}“ ist auf dem anderen Gerät gespeichert. Videos werden nicht über iCloud synchronisiert, damit kein iCloud-Speicher verbraucht wird.</p>`;
+  });
+}
+ACTIONS.openLink = el => { if (Host.inScriptable) Host.call('openUrl', { url: el.dataset.u }); else window.open(el.dataset.u, '_blank'); };
+ACTIONS.editEx = el => {
+  const e = data.exercises.find(x => x.id === el.dataset.id) || { id: '', cat: ui.openCat || 'Annahme', sub: '', name: '', desc: '', dur: 10, link: '' };
+  const cats = CATS.map(c => c[0]); if (!cats.includes(e.cat)) cats.push(e.cat);
+  sheet(`${sheetHead(e.id ? 'Übung bearbeiten' : 'Neue Übung')}
+    <label class="f">Name<input class="in-f" id="ex-n" value="${esc(e.name)}"></label>
+    <label class="f">Kategorie<select class="in-f" id="ex-c" data-ch="exCat">${cats.map(c => `<option ${c === e.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">+ Neue Kategorie …</option></select></label>
+    <label class="f">Unterkapitel<input class="in-f" id="ex-s" value="${esc(e.sub)}" list="ex-sl" placeholder="z. B. Splitstep"></label><datalist id="ex-sl">${subOptions(e.cat)}</datalist>
+    <label class="f">Dauer (Minuten)<input class="in-f" id="ex-d" type="number" inputmode="numeric" value="${e.dur || ''}"></label>
+    <label class="f">Beschreibung<textarea class="in-f" id="ex-t" rows="6">${esc(e.desc)}</textarea></label>
+    <label class="f">Video-Link (YouTube o. Ä., optional)<input class="in-f" id="ex-l" value="${esc(e.link)}" placeholder="https://…" inputmode="url"></label>
+    <label class="f">Eigenes Video</label>
+    <div id="ex-v" class="small" style="margin-top:6px">${e.video ? `🎬 ${esc(e.video.name)} <button class="chip" data-a="exVidDel" data-id="${e.id}">entfernen</button>` : '<span class="muted">Kein Video</span>'}</div>
+    <label class="btn block" for="ex-vf" style="margin-top:8px">🎬 Video auswählen</label><input type="file" id="ex-vf" accept="video/*" hidden>
+    <p class="tiny muted" style="margin:6px 0 0">Videos bleiben nur auf diesem Gerät gespeichert (kein iCloud-Speicher nötig). Für beide Geräte lieber einen Link verwenden.</p>
+    <div style="height:14px"></div><button class="btn primary block" data-a="exSave" data-id="${e.id}">Speichern</button>
+    ${e.id ? `<button class="btn block danger" data-a="exDel" data-id="${e.id}">Übung löschen</button>` : ''}`);
+};
+function subOptions(cat) { const s = new Set((CATS.find(c => c[0] === cat) || [, []])[1]); data.exercises.filter(e => e.cat === cat).forEach(e => s.add(e.sub)); return [...s].map(x => `<option value="${esc(x)}">`).join(''); }
+ACTIONS.exCat = el => {
+  if (el.value === '__new') {
+    const n = prompt('Name der neuen Kategorie'); if (!n || !n.trim()) { el.selectedIndex = 0; return; }
+    const o = document.createElement('option'); o.textContent = n.trim(); el.insertBefore(o, el.lastElementChild); el.value = n.trim();
+  }
+  $('ex-sl').innerHTML = subOptions(el.value);
+};
+ACTIONS.exVidDel = async el => { const e = data.exercises.find(x => x.id === el.dataset.id); if (e && e.video) { await VideoStore.del(e.video); delete e.video; save(); $('ex-v').innerHTML = '<span class="muted">Kein Video</span>'; } };
+ACTIONS.exSave = async el => {
+  const name = $('ex-n').value.trim(); if (!name) return toast('Name fehlt');
+  let e = data.exercises.find(x => x.id === el.dataset.id);
+  const fresh = !e; if (fresh) e = { id: uid() };
+  Object.assign(e, { name, cat: $('ex-c').value, sub: $('ex-s').value.trim() || 'Allgemein', dur: +$('ex-d').value || 0, desc: $('ex-t').value.trim(), link: $('ex-l').value.trim() });
+  const f = $('ex-vf').files[0];
+  if (f) {
+    el.disabled = true;
+    try {
+      const v = await VideoStore.put(f, p => { el.textContent = `Video wird gespeichert … ${Math.round(p * 100)} %`; });
+      if (e.video) await VideoStore.del(e.video);
+      e.video = v;
+    } catch (err) { el.disabled = false; el.textContent = 'Speichern'; return toast('Video konnte nicht gespeichert werden'); }
+  }
+  if (fresh) data.exercises.push(e);
+  ui.openCat = e.cat; save(); closeSheet(); render(); exSheet(e.id);
+};
+ACTIONS.exDel = el => sheet(`${sheetHead('Übung löschen?')}<p>Die Übung wird auch aus Trainingsplänen entfernt.</p><button class="btn block danger" data-a="exDelYes" data-id="${el.dataset.id}">Löschen</button><button class="btn block" data-close="1">Abbrechen</button>`);
+ACTIONS.exDelYes = async el => {
+  const e = data.exercises.find(x => x.id === el.dataset.id); if (e && e.video) await VideoStore.del(e.video);
+  data.exercises = data.exercises.filter(x => x.id !== el.dataset.id);
+  for (const t of data.trainings) t.items = t.items.filter(i => i.ex !== el.dataset.id);
+  save(); closeSheet(); render();
+};
+
+/* ---------- Seite: Training (Pläne) ---------- */
+const planDur = t => t.items.reduce((s, i) => s + (+i.dur || 0), 0);
+VIEWS.plan = function () {
+  if (ui.trainId && data.trainings.find(t => t.id === ui.trainId)) return planEditor();
+  ui.trainId = null;
+  const today = dkey(new Date());
+  const list = [...data.trainings].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const up = list.filter(t => !t.date || t.date >= today).reverse(), past = list.filter(t => t.date && t.date < today);
+  const card = t => { const d = t.date ? new Date(t.date + 'T12:00') : null; return `<div class="card" style="margin-bottom:8px"><button class="row" data-a="openPlan" data-id="${t.id}">
+    <div class="date">${d ? `<span>${WD[d.getDay()]}</span><b>${d.getDate()}</b>` : '<b>—</b>'}</div>
+    <div class="grow"><div class="ell" style="font-weight:650">${esc(t.title)}</div><div class="small muted">${t.items.length} Übungen · ${planDur(t)} Min.${d ? ' · ' + MON[d.getMonth()] : ''}</div></div><span class="muted">›</span></button></div>`; };
+  $('app').innerHTML = `<div class="wrap"><div class="top"><h1>Training</h1></div>
+    ${up.length ? `<h3>Geplant</h3>${up.map(card).join('')}` : ''}
+    ${past.length ? `<h3>Vergangen</h3>${past.slice(0, 30).map(card).join('')}` : ''}
+    ${!list.length ? '<div class="empty">Noch keine Trainingspläne. Tippe auf +.</div>' : ''}
+    </div><button class="fab" data-a="newPlan" aria-label="Trainingsplan anlegen">+</button>`;
+};
+function newPlan(eventId) {
+  const ev = eventId ? findEvent(eventId) : allEvents().find(e => e.type === 'training' && !e.off && e.start > Date.now());
+  const t = { id: uid(), title: ev ? `Training ${dstr(new Date(ev.start))}` : 'Neues Training', date: ev ? dkey(new Date(ev.start)) : dkey(new Date()), eventId: ev ? ev.id : null, items: [], note: '' };
+  data.trainings.push(t); save();
+  ui.tab = 'plan'; ui.trainId = t.id; closeSheet(); render(); window.scrollTo(0, 0);
+}
+ACTIONS.newPlan = () => newPlan(null);
+ACTIONS.planForEvent = el => newPlan(el.dataset.id);
+ACTIONS.openPlan = el => { ui.tab = 'plan'; ui.trainId = el.dataset.id; closeSheet(); render(); window.scrollTo(0, 0); };
+ACTIONS.planBack = () => { ui.trainId = null; render(); };
+
+function whoLabel(it) {
+  if (!Array.isArray(it.who) || !it.who.length) return 'Für alle';
+  return it.who.map(id => (data.players.find(p => p.id === id) || {}).name).filter(Boolean).join(', ') || 'Für alle';
+}
+function planEditor() {
+  const t = data.trainings.find(x => x.id === ui.trainId);
+  const ev = t.eventId ? findEvent(t.eventId) : null;
+  let start = ev && !ev.allDay ? new Date(ev.start) : null;
+  const items = t.items.map((it, i) => {
+    const e = data.exercises.find(x => x.id === it.ex) || { name: '(gelöschte Übung)', cat: '', desc: '' };
+    const from = start ? hm(start) : null; if (start) start = new Date(start.getTime() + (+it.dur || 0) * 60000);
+    return `<div class="item"><div class="t"><div class="n">${i + 1}</div>
+      <button class="grow" data-a="openEx" data-id="${it.ex}"><div style="font-weight:650">${esc(e.name)}</div><div class="tiny muted">${CAT_EMOJI[e.cat] || ''} ${esc(e.cat)}${e.sub ? ' · ' + esc(e.sub) : ''}${from ? ' · ab ' + from : ''}</div></button>
+      <input class="in-f" style="width:62px;margin:0;padding:7px;text-align:center" type="number" inputmode="numeric" value="${it.dur || ''}" data-ch="itDur" data-i="${i}" aria-label="Minuten"><span class="tiny muted">Min</span></div>
+      <div class="who"><button class="chip ${Array.isArray(it.who) && it.who.length ? 'on' : ''}" data-a="itWho" data-i="${i}">👤 ${esc(whoLabel(it))}</button>
+      <span style="flex:1"></span><button class="mini-b" data-a="itMove" data-i="${i}" data-d="-1" aria-label="nach oben">↑</button><button class="mini-b" data-a="itMove" data-i="${i}" data-d="1" aria-label="nach unten">↓</button><button class="mini-b" data-a="itDel" data-i="${i}" aria-label="entfernen" style="color:var(--no)">✕</button></div></div>`;
+  }).join('');
+  $('app').innerHTML = `<div class="wrap"><div class="top"><button class="ib" data-a="planBack" aria-label="Zurück">${icon.back}</button><h1 style="font-size:22px" class="ell">${esc(t.title)}</h1><button class="ib" data-a="planMeta" aria-label="Details">${icon.gear}</button></div>
+    <div class="card row" style="padding:12px 14px;margin-bottom:12px;border:0"><div class="grow"><div class="small muted">${t.date ? dstr(new Date(t.date + 'T12:00')) : 'Ohne Datum'}${ev ? ' · ' + esc(ev.title) : ''}</div><div style="font-weight:700;font-size:18px">${t.items.length} Übungen · ${planDur(t)} Min.</div></div></div>
+    ${t.note ? `<p class="small" style="white-space:pre-wrap">${esc(t.note)}</p>` : ''}
+    ${items || '<div class="empty">Füge Übungen hinzu.</div>'}
+    <button class="btn primary block" data-a="addItem">+ Übung hinzufügen</button></div>`;
+}
+ACTIONS.itDur = el => { const t = data.trainings.find(x => x.id === ui.trainId); t.items[+el.dataset.i].dur = +el.value || 0; save(); render(); };
+ACTIONS.itMove = el => { const t = data.trainings.find(x => x.id === ui.trainId), i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= t.items.length) return; [t.items[i], t.items[j]] = [t.items[j], t.items[i]]; save(); render(); };
+ACTIONS.itDel = el => { const t = data.trainings.find(x => x.id === ui.trainId); t.items.splice(+el.dataset.i, 1); save(); render(); };
+ACTIONS.addItem = () => {
+  const html = CATS.map(([c]) => c).concat([...new Set(data.exercises.map(e => e.cat))].filter(c => !CATS.find(x => x[0] === c))).map(c => {
+    const ls = data.exercises.filter(e => e.cat === c); if (!ls.length) return '';
+    return `<h3>${CAT_EMOJI[c] || ''} ${esc(c)}</h3><div class="card">${ls.map(e => `<button class="row" data-a="pickEx" data-id="${e.id}"><div class="grow"><div class="ell">${esc(e.name)}</div><div class="tiny muted">${esc(e.sub)}${e.dur ? ' · ' + e.dur + ' Min.' : ''}</div></div><span style="color:var(--accent);font-size:22px">+</span></button>`).join('')}</div>`;
+  }).join('');
+  sheet(`${sheetHead('Übung wählen')}${html}`);
+};
+ACTIONS.pickEx = el => {
+  const t = data.trainings.find(x => x.id === ui.trainId), e = data.exercises.find(x => x.id === el.dataset.id);
+  t.items.push({ ex: e.id, dur: e.dur || 10, who: 'all' }); save(); closeSheet(); render();
+  toast(`„${e.name}“ hinzugefügt`);
+};
+ACTIONS.itWho = el => {
+  const t = data.trainings.find(x => x.id === ui.trainId), i = +el.dataset.i, it = t.items[i];
+  const e = data.exercises.find(x => x.id === it.ex) || {}, sug = suggestPositions(e);
+  const sel = new Set(Array.isArray(it.who) ? it.who : []);
+  const players = [...data.players].sort((a, b) => a.name.localeCompare(b.name));
+  sheet(`${sheetHead('Wer macht die Übung?')}
+    <p class="small muted" style="margin-top:0">${esc(e.name || '')}</p>
+    <div class="chips"><button class="chip ${!sel.size ? 'on' : ''}" data-a="whoAll" data-i="${i}">Für alle</button>
+    ${POSITIONS.map(([p]) => `<button class="chip ${sug && sug.includes(p) ? 'on' : ''}" style="${sug && sug.includes(p) ? '' : ''}" data-a="whoPos" data-i="${i}" data-p="${p}">Alle ${p}</button>`).join('')}</div>
+    ${sug ? `<p class="tiny muted">Vorschlag für diese Übung: ${sug.join(', ')}</p>` : ''}
+    ${players.length ? `<div class="card" style="margin-top:10px">${players.map(p => { const [, s, c] = posInfo(p.pos); return `<button class="row" data-a="whoToggle" data-i="${i}" data-p="${p.id}"><div class="pos" style="background:${c}">${p.num ? esc(p.num) : s}</div><div class="grow">${esc(p.name)}<div class="tiny muted">${esc(p.pos || '')}</div></div><span style="font-size:22px;color:${sel.has(p.id) ? 'var(--ok)' : 'var(--muted)'}">${sel.has(p.id) ? '●' : '○'}</span></button>`; }).join('')}</div>` : '<p class="small muted">Noch keine Spieler angelegt.</p>'}
+    <div style="height:12px"></div><button class="btn primary block" data-close="1">Fertig</button>`);
+};
+function setWho(i, ids) { const t = data.trainings.find(x => x.id === ui.trainId); t.items[i].who = ids.length ? ids : 'all'; save(); render(); ACTIONS.itWho({ dataset: { i } }); }
+ACTIONS.whoAll = el => setWho(+el.dataset.i, []);
+ACTIONS.whoPos = el => setWho(+el.dataset.i, data.players.filter(p => p.pos === el.dataset.p).map(p => p.id));
+ACTIONS.whoToggle = el => {
+  const t = data.trainings.find(x => x.id === ui.trainId), it = t.items[+el.dataset.i];
+  const s = new Set(Array.isArray(it.who) ? it.who : []); s.has(el.dataset.p) ? s.delete(el.dataset.p) : s.add(el.dataset.p);
+  setWho(+el.dataset.i, [...s]);
+};
+ACTIONS.planMeta = () => {
+  const t = data.trainings.find(x => x.id === ui.trainId);
+  const evs = allEvents().filter(e => !e.off && Math.abs(e.start - Date.now()) < 60 * 864e5);
+  sheet(`${sheetHead('Trainingsplan')}
+    <label class="f">Titel<input class="in-f" id="pm-t" value="${esc(t.title)}"></label>
+    <label class="f">Datum<input class="in-f" id="pm-d" type="date" value="${t.date || ''}"></label>
+    <label class="f">Termin verknüpfen<select class="in-f" id="pm-e"><option value="">— keiner —</option>${evs.map(e => `<option value="${esc(e.id)}" ${e.id === t.eventId ? 'selected' : ''}>${esc(dstr(new Date(e.start)) + ' · ' + e.title)}</option>`).join('')}</select></label>
+    <label class="f">Notizen<textarea class="in-f" id="pm-n">${esc(t.note)}</textarea></label>
+    <div style="height:14px"></div><button class="btn primary block" data-a="pmSave">Speichern</button>
+    <button class="btn block" data-a="pmCopy">Plan duplizieren</button>
+    <button class="btn block danger" data-a="pmDel">Plan löschen</button>`);
+};
+ACTIONS.pmSave = () => {
+  const t = data.trainings.find(x => x.id === ui.trainId);
+  t.title = $('pm-t').value.trim() || t.title; t.note = $('pm-n').value.trim(); t.eventId = $('pm-e').value || null;
+  t.date = $('pm-d').value || (t.eventId ? dkey(new Date(findEvent(t.eventId).start)) : t.date);
+  if (t.eventId && !$('pm-d').value) t.date = dkey(new Date(findEvent(t.eventId).start));
+  save(); closeSheet(); render();
+};
+ACTIONS.pmCopy = () => {
+  const t = data.trainings.find(x => x.id === ui.trainId);
+  const c = JSON.parse(JSON.stringify(t)); c.id = uid(); c.title = t.title + ' (Kopie)'; c.eventId = null; c.date = dkey(new Date());
+  data.trainings.push(c); ui.trainId = c.id; save(); closeSheet(); render(); toast('Plan dupliziert');
+};
+ACTIONS.pmDel = () => { data.trainings = data.trainings.filter(x => x.id !== ui.trainId); ui.trainId = null; save(); closeSheet(); render(); };
+
+/* ================= Playbook =================
+   Feldkoordinaten: x 0..9 (von links nach rechts aus Sicht des eigenen Teams), d −9..9 (Netz d=0, eigenes Feld d>0).
+   Hochformat: eigenes Feld unten. Querformat: eigenes Feld links. */
+const isLand = () => innerWidth > innerHeight;
+const P = (x, d) => isLand() ? [9 - d, x] : [x, 9 + d];
+const unP = (sx, sy) => isLand() ? { x: sy, d: 9 - sx } : { x: sx, d: sy - 9 };
+const ZONE_C = { 1: [7.5, 7.5], 2: [7.5, 1.5], 3: [4.5, 1.5], 4: [1.5, 1.5], 5: [1.5, 7], 6: [4.5, 7] };
+const ROLES = ['S', 'OH1', 'MB1', 'OPP', 'OH2', 'MB2'];
+const ROLE_INFO = { S: ['Z', 'Zuspieler', '#a78bfa', 'Zuspiel'], OH1: ['A1', 'Außen 1', '#60a5fa', 'Außen'], OH2: ['A2', 'Außen 2', '#60a5fa', 'Außen'], MB1: ['M1', 'Mitte 1', '#34d399', 'Mitte'], MB2: ['M2', 'Mitte 2', '#34d399', 'Mitte'], OPP: ['D', 'Diagonal', '#fb923c', 'Diagonal'], L: ['L', 'Libero', '#f472b6', 'Libero'] };
+const ROT_ORDER = [1, 6, 5, 4, 3, 2];
+const roleZone = (k, i) => ((k - 1 + i) % 6) + 1;
+const zonesFor = k => Object.fromEntries(ROLES.map((r, i) => [r, roleZone(k, i)]));
+const isFront = z => z >= 2 && z <= 4;
+
+// Annahmeformationen (handgesetzt, regelkonform geprüft), Schlüssel = Zone des Zuspielers
+const RECEIVE = {
+  1: { OPP: [1.0, 1.0], MB1: [4.5, 1.0], OH1: [7.3, 5.0], OH2: [1.6, 5.6], L: [4.5, 6.0], S: [8.4, 6.6] },
+  6: { OH2: [1.6, 5.0], OPP: [4.2, 1.0], MB1: [7.8, 1.0], L: [3.8, 6.0], S: [4.9, 2.4], OH1: [7.3, 6.0] },
+  5: { MB2: [0.8, 1.0], OH2: [3.0, 5.0], OPP: [8.3, 1.0], S: [1.4, 2.2], OH1: [5.0, 6.0], L: [7.6, 5.8] },
+  4: { S: [1.0, 0.8], MB2: [4.2, 1.0], OH2: [7.2, 5.0], OH1: [1.8, 5.8], L: [4.6, 6.0], OPP: [8.4, 7.5] },
+  3: { OH1: [1.8, 4.8], S: [5.6, 0.8], MB2: [7.8, 1.0], L: [4.0, 6.0], OPP: [6.0, 8.2], OH2: [7.4, 6.0] },
+  2: { MB1: [0.8, 1.0], OH1: [2.8, 5.0], S: [7.8, 0.8], OPP: [0.9, 7.8], OH2: [5.0, 6.0], L: [7.4, 6.0] },
+};
+const ROT_TIP = {
+  1: 'Stärkste Rotation: drei Angreifer vorne. Der Diagonalspieler steht links am Netz und wechselt nach dem Aufschlag sofort nach rechts.',
+  6: 'Kurzer Weg: Der Zuspieler kommt aus der Mitte hinten nach vorne. Bis zum Aufschlag muss er hinter dem Spieler auf Pos. 3 bleiben.',
+  5: 'Längster Weg für den Zuspieler (von links hinten). Er steht deshalb so weit vorne wie erlaubt, direkt hinter dem Spieler auf Pos. 4.',
+  4: 'Zuspieler vorne links: Er läuft erst nach dem Aufschlag am Netz entlang nach rechts. Nur zwei Angreifer vorne, der Diagonalspieler greift aus dem Hinterfeld an.',
+  3: 'Zuspieler vorne in der Mitte mit kurzem Weg. Zwei Angreifer vorne plus Hinterfeldangriff (Diagonal von Pos. 1 oder Pipe).',
+  2: 'Der Zuspieler steht schon fast auf seiner Position. Die Mitte vorne links muss zum Angriff in die Mitte, Diagonal greift von hinten (Pos. 1) an.',
+};
+// Positionen eines Szenarios: { key: {x,d,zone,role} }
+function scenario(k, phase) {
+  const z = zonesFor(k), out = {};
+  const backMB = ['MB1', 'MB2'].find(r => !isFront(z[r]));
+  const liberoIn = !(phase === 'srv' && z[backMB] === 1);
+  for (const r of ROLES) {
+    if (r === backMB && liberoIn) continue;
+    out[r] = { role: r, zone: z[r] };
+  }
+  if (liberoIn) out.L = { role: 'L', zone: z[backMB], for: backMB };
+  for (const key in out) {
+    let p;
+    if (phase === 'rec') p = RECEIVE[k][key];
+    else p = out[key].zone === 1 ? [7.5, 9.6] : ZONE_C[out[key].zone];
+    out[key].x = p[0]; out[key].d = p[1];
+  }
+  return out;
+}
+// Zielpositionen nach dem Aufschlag
+function targets(k, phase, sc) {
+  const t = {};
+  for (const key in sc) {
+    const o = sc[key], r = key === 'L' ? 'L' : o.role, front = isFront(o.zone), g = r.replace(/\d/, '');
+    let p;
+    if (phase === 'rec') {
+      if (g === 'S') p = [6.6, 0.7];
+      else if (g === 'OH') p = front ? [1.2, 2.8] : [4.5, 4.8];
+      else if (g === 'MB') p = [4.6, 2.6];
+      else if (g === 'OPP') p = front ? [8.0, 2.4] : [7.5, 4.5];
+      else p = [3.2, 6.2];
+    } else {
+      if (front) p = g === 'OH' ? [1.3, 1.0] : g === 'MB' ? [4.5, 1.0] : [7.7, 1.0];
+      else p = (g === 'S' || g === 'OPP') ? [7.6, 7.2] : g === 'OH' ? [4.5, 8.0] : [1.4, 7.2];
+    }
+    t[key] = { x: p[0], d: p[1] };
+  }
+  return t;
+}
+// Überlappungsregel prüfen (Aufschlagende Person ist ausgenommen)
+function overlapErrors(sc, phase) {
+  const byZone = {}; for (const k in sc) byZone[sc[k].zone] = sc[k];
+  const errs = [], name = o => `${ROLE_INFO[o.role][1]} (Pos. ${o.zone})`;
+  const skip = z => phase === 'srv' && z === 1;
+  for (const [f, b] of [[4, 5], [3, 6], [2, 1]]) if (!skip(b) && !(byZone[b].d > byZone[f].d)) errs.push(`${name(byZone[b])} muss hinter ${name(byZone[f])} stehen`);
+  for (const [l, r] of [[4, 3], [3, 2], [5, 6], [6, 1]]) if (!skip(l) && !skip(r) && !(byZone[l].x < byZone[r].x)) errs.push(`${name(byZone[l])} muss links von ${name(byZone[r])} stehen`);
+  return errs;
+}
+function setterRule(k, sc) {
+  const byZone = {}; for (const key in sc) byZone[sc[key].zone] = sc[key];
+  const n = z => `${ROLE_INFO[byZone[z].role][1]} (Pos. ${z})`;
+  const rules = { 1: [`hinter ${n(2)}`, `rechts von ${n(6)}`], 6: [`hinter ${n(3)}`, `zwischen ${n(5)} und ${n(1)}`], 5: [`hinter ${n(4)}`, `links von ${n(6)}`], 4: [`vor ${n(5)}`, `links von ${n(3)}`], 3: [`vor ${n(6)}`, `zwischen ${n(4)} und ${n(2)}`], 2: [`vor ${n(1)}`, `rechts von ${n(3)}`] };
+  return `Bis zum Aufschlag muss der Zuspieler ${rules[k].join(' und ')} stehen.`;
+}
+function explain(k, phase, sc) {
+  const z = zonesFor(k), front = ROLES.filter(r => isFront(z[r])), sFront = isFront(z.S);
+  const lst = rs => rs.map(r => ROLE_INFO[r][1]).join(', ');
+  const lines = [];
+  if (phase === 'rec') {
+    const recv = Object.keys(sc).filter(key => /^(OH|L)/.test(key)).map(key => ROLE_INFO[key][1]);
+    const hide = Object.keys(sc).filter(key => !/^(OH|L|S)/.test(key) && sc[key].d >= 4.5).map(key => ROLE_INFO[key][1]);
+    lines.push(`<b>Zuspieler auf Pos. ${k}</b> (${sFront ? 'vorne' : 'hinten'}). Er läuft mit dem Aufschlag des Gegners zur Zielposition zwischen Pos. 2 und 3.`);
+    lines.push(`<b>Annahme:</b> ${recv.join(', ')} (3er-Riegel). ${hide.length ? hide.join(', ') + ' steht hinten, nimmt aber nicht an und versteckt sich hinter den Annehmern.' : 'Alle anderen stehen am Netz und nehmen nicht an.'}`);
+    lines.push(`<b>Angreifer vorne:</b> ${lst(front.filter(r => r !== 'S'))}${sFront ? ' – nur zwei, darum greift Diagonal aus dem Hinterfeld an' : ' – drei Angreifer vorne'}.`);
+    lines.push(`<b>Überlappung:</b> ${setterRule(k, sc)}`);
+  } else {
+    const server = Object.values(sc).find(o => o.zone === 1);
+    lines.push(`<b>Aufschlag:</b> ${ROLE_INFO[server.role][1]} (Pos. 1).${server.role.startsWith('MB') ? ' Die Mitte schlägt selbst auf, der Libero kommt erst danach für sie rein.' : ' Der Libero ersetzt die hintere Mitte.'}`);
+    lines.push(`<b>Nach dem Aufschlag</b> laufen alle auf ihre Abwehrpositionen: vorne Außen links, Mitte in der Mitte, ${sFront ? 'Zuspieler' : 'Diagonal'} rechts. Hinten: ${sFront ? 'Diagonal' : 'Zuspieler'} rechts (Pos. 1), Außen in der Mitte (Pos. 6), Libero links (Pos. 5).`);
+    lines.push(`<b>Block:</b> ${lst(front)} bilden den Block.${sFront ? ' Der Zuspieler blockt rechts gegen den gegnerischen Außenangriff.' : ''}`);
+  }
+  lines.push(`💡 ${ROT_TIP[k]}`);
+  const errs = overlapErrors(sc, phase);
+  lines.push(errs.length ? `⚠️ ${errs.join('; ')}` : '<span class="muted small">✓ Aufstellung ist regelkonform (keine Überlappung).</span>');
+  return lines.map(l => `<p>${l}</p>`).join('');
+}
+
+/* ---------- Zeichnen ---------- */
+function courtSVG(inner, opts = {}) {
+  const L = isLand(), vb = L ? '-1.3 -1.3 20.6 11.6' : '-1.3 -1.3 11.6 20.6';
+  const ln = (x1, d1, x2, d2, w = .06, c = 'var(--courtline)') => { const [a, b] = P(x1, d1), [e, f] = P(x2, d2); return `<line x1="${a}" y1="${b}" x2="${e}" y2="${f}" stroke="${c}" stroke-width="${w}"/>`; };
+  const rect = (x1, d1, x2, d2, fill) => { const [a, b] = P(x1, d1), [e, f] = P(x2, d2); return `<rect x="${Math.min(a, e)}" y="${Math.min(b, f)}" width="${Math.abs(e - a)}" height="${Math.abs(f - b)}" fill="${fill}"/>`; };
+  let s = `<svg id="court" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
+    ${['#fff', '#facc15', '#f87171', '#60a5fa', '#111'].map((c, i) => `<marker id="ah${i}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('')}</defs>
+    ${rect(-1.5, -10.5, 10.5, 10.5, '#3f6d8a')}${rect(0, -9, 9, 9, 'var(--court)')}${rect(0, -3, 9, 3, 'var(--court2)')}
+    ${ln(0, -9, 9, -9)}${ln(0, 9, 9, 9)}${ln(0, -9, 0, 9)}${ln(9, -9, 9, 9)}${ln(0, 3, 9, 3)}${ln(0, -3, 9, -3)}
+    ${ln(-.4, 0, 9.4, 0, .16, '#f8fafc')}${ln(-.4, 0, -.4, 0, .3, '#e5e7eb')}`;
+  // Zonennummern beider Feldhälften
+  const zt = (x, d, t) => { const [a, b] = P(x, d); return `<text x="${a}" y="${b}" font-size=".9" font-weight="800" fill="#fff" opacity=".18" text-anchor="middle" dominant-baseline="central">${t}</text>`; };
+  for (const z in ZONE_C) { const [x, d] = z === '1' ? [7.5, 7] : ZONE_C[z]; s += zt(x, d, z) + zt(9 - x, -d, z); }
+  const [tx, ty] = isLand() ? P(-0.8, -4.5) : P(4.5, -9.95), [ox, oy] = isLand() ? P(-0.8, 4.5) : P(4.5, 9.95);
+  s += `<text x="${tx}" y="${ty}" font-size=".42" fill="#fff" opacity=".55" text-anchor="middle" dominant-baseline="central">GEGNER</text><text x="${ox}" y="${oy}" font-size=".42" fill="#fff" opacity=".55" text-anchor="middle" dominant-baseline="central">EIGENES TEAM</text>`;
+  return s + inner + '</svg>';
+}
+function tokenSVG({ key, x, d, label, badge, name, color, ghost, anim, big }) {
+  const [sx, sy] = P(x, d);
+  return `<g class="tok" data-k="${esc(key)}" style="transform:translate(${sx}px,${sy}px) scale(${big ? 1.2 : 1});${anim ? 'transition:transform .9s cubic-bezier(.4,0,.2,1)' : ''};opacity:${ghost ? .35 : 1}">
+    <circle r=".46" fill="${color}" stroke="#fff" stroke-width=".07"/>
+    <text font-size="${String(label).length > 1 ? .36 : .46}" fill="#fff" text-anchor="middle" dominant-baseline="central">${esc(label)}</text>
+    ${badge ? `<circle cx=".38" cy="-.36" r=".22" fill="#111"/><text x=".38" y="-.36" font-size=".26" fill="#fff" text-anchor="middle" dominant-baseline="central">${esc(badge)}</text>` : ''}
+    ${name ? `<text y=".78" font-size=".34" fill="#fff" text-anchor="middle" dominant-baseline="central" style="paint-order:stroke;stroke:#000;stroke-width:.08;stroke-opacity:.55">${esc(name)}</text>` : ''}</g>`;
+}
+const arrow = (x1, d1, x2, d2, c = '#fff', w = .07) => { const [a, b] = P(x1, d1), [e, f] = P(x2, d2); return `<line x1="${a}" y1="${b}" x2="${e}" y2="${f}" stroke="${c}" stroke-width="${w}" stroke-dasharray=".22 .16" marker-end="url(#ah0)" opacity=".8"/>`; };
+const firstName = s => String(s || '').split(' ')[0].slice(0, 9);
+
+/* ---------- Seite ---------- */
+ui.pbMode = 'rot'; ui.rot = 1; ui.phase = 'rec'; ui.step = 0; ui.tool = 'move'; ui.color = 0;
+const COLORS = ['#fff', '#facc15', '#f87171', '#60a5fa', '#111'];
+VIEWS.board = function () {
+  const head = `<div class="pb-bar"><div class="seg" style="flex:1;max-width:320px"><button data-a="pbMode" data-m="rot" class="${ui.pbMode === 'rot' ? 'on' : ''}">5-1 System</button><button data-a="pbMode" data-m="free" class="${ui.pbMode === 'free' ? 'on' : ''}">Taktik-Boards</button></div></div>`;
+  $('app').innerHTML = `<div class="pb">${head}${ui.pbMode === 'rot' ? rotView() : freeView()}</div>`;
+  if (ui.pbMode === 'free') bindBoard();
+};
+ACTIONS.pbMode = el => { ui.pbMode = el.dataset.m; ui.step = 0; render(); };
+
+function rotView() {
+  const k = ui.rot, sc = scenario(k, ui.phase), tg = targets(k, ui.phase, sc), lu = data.settings.lineup || {};
+  let inner = '';
+  if (ui.phase === 'rec') { const [x, d] = [1.5, -9.6]; inner += tokenSVG({ key: 'srv', x, d, label: '🏐', color: '#9ca3af' }); inner += arrow(1.5, -9.3, 4.5, 4.8, '#facc15', .05); }
+  for (const key in sc) { const o = sc[key], t = tg[key]; if (Math.hypot(t.x - o.x, t.d - o.d) > .6) inner += arrow(o.x, o.d, t.x, t.d); }
+  for (const key in sc) {
+    const o = sc[key], ri = ROLE_INFO[key], pl = data.players.find(p => p.id === lu[key]);
+    const pos = ui.step ? tg[key] : o;
+    inner += tokenSVG({ key, x: pos.x, d: pos.d, label: ri[0], badge: o.zone, name: pl ? firstName(pl.name) : '', color: ri[2], anim: true, big: true });
+  }
+  const title = `Rotation ${ROT_ORDER.indexOf(k) + 1} · Zuspieler auf Pos. ${k} · ${ui.phase === 'rec' ? 'Annahme' : 'Eigener Aufschlag'}`;
+  const showInfo = isLand() || ui.pbInfo;
+  return `<div class="pb-bar"><div class="seg" style="flex:1;max-width:340px"><button data-a="pbPhase" data-v="rec" class="${ui.phase === 'rec' ? 'on' : ''}">Annahme</button><button data-a="pbPhase" data-v="srv" class="${ui.phase === 'srv' ? 'on' : ''}">Aufschlag</button></div>
+    <button class="tool ${ui.step ? 'on' : ''}" data-a="pbStep">${ui.step ? '⟲ Start' : '▶ Ablauf'}</button><button class="tool" data-a="lineup" aria-label="Namen zuordnen">👥</button><button class="tool" data-a="rotToBoard" aria-label="Als Taktik-Board speichern">⧉</button></div>
+    <div class="pb-bar rots">${ROT_ORDER.map((r, i) => `<button class="tool ${r === k ? 'on' : ''}" data-a="pbRot" data-v="${r}">R${i + 1}<small>Z auf ${r}</small></button>`).join('')}</div>
+    <div class="pb-main"><div class="pb-court">${courtSVG(inner)}</div>
+    <div class="pb-side card" style="padding:8px 14px">${isLand() ? `<div style="font-weight:800;margin-top:6px">${title}</div>` : `<button data-a="pbInfo" style="display:flex;width:100%;gap:8px;align-items:center;font-weight:750;padding:4px 0"><span class="grow">${title}</span><span style="color:var(--accent);white-space:nowrap">${ui.pbInfo ? 'Weniger ▴' : 'Erklärung ▾'}</span></button>`}
+    ${showInfo ? explain(k, ui.phase, sc) + '<p class="tiny muted">Pfeile zeigen die Laufwege nach dem Aufschlag, „▶ Ablauf“ spielt sie ab. Die kleine Zahl am Spieler ist seine Position (1–6) laut Aufstellung. 👥 ordnet Namen zu.</p>' : ''}</div></div>`;
+}
+ACTIONS.pbInfo = () => { ui.pbInfo = !ui.pbInfo; render(); };
+ACTIONS.pbPhase = el => { ui.phase = el.dataset.v; ui.step = 0; render(); };
+ACTIONS.pbRot = el => { ui.rot = +el.dataset.v; ui.step = 0; render(); };
+ACTIONS.pbStep = el => {
+  ui.step = ui.step ? 0 : 1;
+  const sc = scenario(ui.rot, ui.phase), tg = targets(ui.rot, ui.phase, sc);
+  document.querySelectorAll('#court .tok').forEach(g => { const key = g.dataset.k; if (!sc[key]) return; const p = ui.step ? tg[key] : sc[key]; const [sx, sy] = P(p.x, p.d); g.style.transform = `translate(${sx}px,${sy}px) scale(1.2)`; });
+  el.classList.toggle('on', !!ui.step); el.textContent = ui.step ? '⟲ Start' : '▶ Ablauf';
+};
+ACTIONS.lineup = () => {
+  const lu = data.settings.lineup || (data.settings.lineup = {});
+  const opt = key => { const pos = ROLE_INFO[key][3]; const ps = [...data.players].sort((a, b) => (b.pos === pos) - (a.pos === pos) || a.name.localeCompare(b.name)); return `<option value="">— offen —</option>${ps.map(p => `<option value="${p.id}" ${lu[key] === p.id ? 'selected' : ''}>${esc(p.name)}${p.pos ? ' (' + esc(p.pos) + ')' : ''}</option>`).join('')}`; };
+  sheet(`${sheetHead('Aufstellung (5-1)')}<p class="small muted" style="margin-top:0">Startaufstellung in Rotation 1: Zuspieler auf Pos. 1, Außen 1 auf 2, Mitte 1 auf 3, Diagonal auf 4, Außen 2 auf 5, Mitte 2 auf 6. Die Namen erscheinen dann in allen Rotationen.</p>
+    ${[...ROLES, 'L'].map(key => `<label class="f">${ROLE_INFO[key][1]}<select class="in-f" data-ch="luSet" data-r="${key}">${opt(key)}</select></label>`).join('')}
+    <div style="height:14px"></div><button class="btn primary block" data-close="1">Fertig</button>`);
+};
+ACTIONS.luSet = el => { data.settings.lineup[el.dataset.r] = el.value || undefined; if (!el.value) delete data.settings.lineup[el.dataset.r]; save(); render(); };
+ACTIONS.rotToBoard = () => {
+  const sc = scenario(ui.rot, ui.phase), tg = targets(ui.rot, ui.phase, sc), lu = data.settings.lineup || {};
+  const b = { id: uid(), name: `R${ROT_ORDER.indexOf(ui.rot) + 1} ${ui.phase === 'rec' ? 'Annahme' : 'Aufschlag'}`, showOpp: false, tokens: [], routes: [] };
+  for (const key in sc) { const o = sc[key], pl = data.players.find(p => p.id === lu[key]); b.tokens.push({ id: key, team: 'A', n: String(o.zone), role: key, x: o.x, d: o.d, name: pl ? firstName(pl.name) : ROLE_INFO[key][1] }); const t = tg[key]; if (Math.hypot(t.x - o.x, t.d - o.d) > .6) b.routes.push({ pts: [[o.x, o.d], [t.x, t.d]], c: 0 }); }
+  b.tokens.push(...defaultBoard('').tokens.filter(t => t.team !== 'A'));
+  data.boards.push(b); ui.boardId = b.id; ui.pbMode = 'free'; save(); render(); toast('Als Taktik-Board gespeichert');
+};
+
+/* ---------- Freie Taktik-Boards ---------- */
+function defaultBoard(name) {
+  const tokens = [];
+  for (const z of [1, 2, 3, 4, 5, 6]) { const [x, d] = ZONE_C[z]; tokens.push({ id: 'a' + z, team: 'A', n: String(z), x, d, name: '' }); tokens.push({ id: 'b' + z, team: 'B', n: String(z), x: 9 - x, d: -d, name: '' }); }
+  tokens.push({ id: 'aL', team: 'A', n: 'L', x: -0.9, d: 6.5, name: '' });
+  tokens.push({ id: 'ball', team: 'ball', n: '', x: 9.9, d: 1.2 });
+  return { id: uid(), name, showOpp: true, tokens, routes: [] };
+}
+function curBoard() { let b = data.boards.find(x => x.id === ui.boardId); if (!b) { if (!data.boards.length) data.boards.push(defaultBoard('Board 1')); b = data.boards[0]; ui.boardId = b.id; } return b; }
+function boardInner(b) {
+  let s = b.routes.map((r, i) => {
+    const pts = r.pts.map(([x, d]) => P(x, d).join(',')).join(' ');
+    return `<polyline class="route" points="${pts}" stroke="${COLORS[r.c] || '#fff'}" marker-end="url(#ah${r.c || 0})"/><polyline class="route-hit" points="${pts}" data-r="${i}"/>`;
+  }).join('');
+  for (const t of b.tokens) {
+    if (t.team === 'B' && !b.showOpp) continue;
+    if (t.team === 'ball') { const [sx, sy] = P(t.x, t.d); s += `<g class="tok" data-k="${t.id}" style="transform:translate(${sx}px,${sy}px)"><circle r=".3" fill="#fde047" stroke="#1e3a8a" stroke-width=".07"/><path d="M-.3 0Q0 -.12 .3 0M0 -.3Q.12 0 0 .3" stroke="#1e3a8a" stroke-width=".05" fill="none"/></g>`; continue; }
+    const ri = t.role && ROLE_INFO[t.role];
+    s += tokenSVG({ key: t.id, x: t.x, d: t.d, label: ri ? ri[0] : t.n, badge: ri ? t.n : '', name: t.name, color: t.team === 'B' ? '#dc2626' : ri ? ri[2] : t.n === 'L' ? '#f472b6' : '#2563eb' });
+  }
+  return s;
+}
+function freeView() {
+  const b = curBoard();
+  return `<div class="pb-bar"><select class="tool" data-ch="pickBoard" style="border:0;max-width:150px">${data.boards.map(x => `<option value="${x.id}" ${x.id === b.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="__new">+ Neues Board</option></select>
+    <button class="tool ${ui.tool === 'move' ? 'on' : ''}" data-a="tool" data-v="move">✋ Bewegen</button><button class="tool ${ui.tool === 'draw' ? 'on' : ''}" data-a="tool" data-v="draw">✏️ Laufweg</button><button class="tool ${ui.tool === 'erase' ? 'on' : ''}" data-a="tool" data-v="erase">🧽 Löschen</button>
+    <button class="tool" data-a="color" aria-label="Farbe"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${COLORS[ui.color]};vertical-align:-2px;border:1px solid var(--muted)"></span></button>
+    <button class="tool" data-a="undo" aria-label="Rückgängig">↶</button><button class="tool" data-a="boardMenu">⋯</button></div>
+    <div class="pb-main"><div class="pb-court">${courtSVG(boardInner(b))}</div></div>
+    <p class="tiny muted" style="margin:0;text-align:center">${ui.tool === 'move' ? 'Spieler ziehen · kurz antippen für Namen' : ui.tool === 'draw' ? 'Mit dem Finger einen Laufweg zeichnen' : 'Laufweg antippen zum Löschen'}</p>`;
+}
+ACTIONS.tool = el => { ui.tool = el.dataset.v; render(); };
+ACTIONS.color = () => { ui.color = (ui.color + 1) % COLORS.length; render(); };
+ACTIONS.undo = () => { const b = curBoard(); if (b.routes.length) { b.routes.pop(); save(); render(); } };
+ACTIONS.pickBoard = el => {
+  if (el.value === '__new') { const b = defaultBoard('Board ' + (data.boards.length + 1)); data.boards.push(b); ui.boardId = b.id; save(); }
+  else ui.boardId = el.value;
+  render();
+};
+ACTIONS.boardMenu = () => {
+  const b = curBoard();
+  sheet(`${sheetHead('Board')}<label class="f">Name<input class="in-f" id="bd-n" value="${esc(b.name)}"></label>
+    <div style="height:10px"></div><button class="btn primary block" data-a="bdRename">Umbenennen</button>
+    <button class="btn block" data-a="bdOpp">${b.showOpp ? 'Gegner ausblenden' : 'Gegner einblenden'}</button>
+    <button class="btn block" data-a="bdClear">Laufwege löschen</button>
+    <button class="btn block" data-a="bdReset">Spieler zurücksetzen</button>
+    <button class="btn block" data-a="bdCopy">Board duplizieren</button>
+    <button class="btn block danger" data-a="bdDel">Board löschen</button>`);
+};
+ACTIONS.bdRename = () => { curBoard().name = $('bd-n').value.trim() || curBoard().name; save(); closeSheet(); render(); };
+ACTIONS.bdOpp = () => { const b = curBoard(); b.showOpp = !b.showOpp; save(); closeSheet(); render(); };
+ACTIONS.bdClear = () => { curBoard().routes = []; save(); closeSheet(); render(); };
+ACTIONS.bdReset = () => { const b = curBoard(), names = Object.fromEntries(b.tokens.map(t => [t.id, t.name])); b.tokens = defaultBoard('').tokens.map(t => ({ ...t, name: names[t.id] || '' })); save(); closeSheet(); render(); };
+ACTIONS.bdCopy = () => { const b = JSON.parse(JSON.stringify(curBoard())); b.id = uid(); b.name += ' (Kopie)'; data.boards.push(b); ui.boardId = b.id; save(); closeSheet(); render(); };
+ACTIONS.bdDel = () => { data.boards = data.boards.filter(x => x.id !== ui.boardId); ui.boardId = null; save(); closeSheet(); render(); };
+function tokenSheet(t) {
+  const ps = [...data.players].sort((a, b) => a.name.localeCompare(b.name));
+  sheet(`${sheetHead(t.team === 'B' ? `Gegner Pos. ${t.n}` : t.role ? `${ROLE_INFO[t.role][1]} (Pos. ${t.n})` : `Position ${t.n}`)}
+    <label class="f">Name auf dem Feld<input class="in-f" id="tk-n" value="${esc(t.name || '')}" placeholder="z. B. Lena"></label>
+    ${t.team !== 'B' && ps.length ? `<div class="chips" style="margin-top:10px">${ps.map(p => `<button class="chip" data-a="tkPick" data-v="${esc(firstName(p.name))}">${esc(p.name)}</button>`).join('')}</div>` : ''}
+    <div style="height:14px"></div><button class="btn primary block" data-a="tkSave" data-id="${t.id}">Speichern</button>`);
+}
+ACTIONS.tkPick = el => { $('tk-n').value = el.dataset.v; };
+ACTIONS.tkSave = el => { const t = curBoard().tokens.find(x => x.id === el.dataset.id); t.name = $('tk-n').value.trim(); save(); closeSheet(); render(); };
+
+function bindBoard() {
+  const svg = $('court'); if (!svg) return;
+  const b = curBoard();
+  const pt = ev => { const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return unP(q.x, q.y); };
+  const clamp = (v, a, z) => Math.max(a, Math.min(z, v));
+  let drag = null, line = null;
+  svg.addEventListener('pointerdown', ev => {
+    ev.preventDefault();
+    if (ui.tool === 'erase') { const h = ev.target.closest('.route-hit'); if (h) { b.routes.splice(+h.dataset.r, 1); save(); render(); } return; }
+    if (ui.tool === 'move') {
+      const g = ev.target.closest('.tok'); if (!g) return;
+      const t = b.tokens.find(x => x.id === g.dataset.k), p = pt(ev);
+      drag = { t, g, ox: t.x - p.x, od: t.d - p.d, moved: false, sx: ev.clientX, sy: ev.clientY };
+      svg.setPointerCapture(ev.pointerId); g.parentNode.appendChild(g);
+    } else if (ui.tool === 'draw') {
+      const p = pt(ev); line = { pts: [[+p.x.toFixed(2), +p.d.toFixed(2)]], c: ui.color };
+      line.el = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); line.el.setAttribute('class', 'route'); line.el.setAttribute('stroke', COLORS[ui.color]);
+      svg.appendChild(line.el); svg.setPointerCapture(ev.pointerId);
+    }
+  });
+  svg.addEventListener('pointermove', ev => {
+    if (drag) {
+      if (Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) > 6) drag.moved = true;
+      if (!drag.moved) return;
+      const p = pt(ev); drag.t.x = clamp(p.x + drag.ox, -1.2, 10.2); drag.t.d = clamp(p.d + drag.od, -10.2, 10.2);
+      const [sx, sy] = P(drag.t.x, drag.t.d); drag.g.style.transform = `translate(${sx}px,${sy}px)`;
+    } else if (line) {
+      const p = pt(ev), last = line.pts[line.pts.length - 1];
+      if (Math.hypot(p.x - last[0], p.d - last[1]) < .18) return;
+      line.pts.push([+p.x.toFixed(2), +p.d.toFixed(2)]);
+      line.el.setAttribute('points', line.pts.map(([x, d]) => P(x, d).join(',')).join(' '));
+    }
+  });
+  const end = () => {
+    if (drag) { const d = drag; drag = null; if (d.moved) { d.t.x = +d.t.x.toFixed(2); d.t.d = +d.t.d.toFixed(2); save(); } else if (d.t.team !== 'ball') tokenSheet(d.t); }
+    if (line) { const l = line; line = null; if (l.pts.length > 1) { b.routes.push({ pts: simplify(l.pts), c: l.c }); save(); } render(); }
+  };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+}
+// Punkte ausdünnen (Ramer-Douglas-Peucker), damit gespeicherte Laufwege klein bleiben
+function simplify(pts, eps = .12) {
+  if (pts.length < 3) return pts;
+  const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1];
+  let mi = 0, md = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [px, py] = pts[i], dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+    const dist = Math.abs(dy * px - dx * py + bx * ay - by * ax) / len;
+    if (dist > md) { md = dist; mi = i; }
+  }
+  if (md <= eps) return [pts[0], pts[pts.length - 1]];
+  return [...simplify(pts.slice(0, mi + 1), eps).slice(0, -1), ...simplify(pts.slice(mi), eps)];
+}
+</script>
+</body>
+</html>
