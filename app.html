@@ -118,6 +118,34 @@ video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; ma
 .tok text { font-weight: 800; pointer-events: none; }
 .route { fill: none; stroke-width: .09; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .25 .18; }
 .route-hit { fill: none; stroke: transparent; stroke-width: .6; }
+
+/* Monatskalender */
+.top .cal-title { font-size: 20px; flex: none; white-space: nowrap; min-width: 0; }
+.top .today-btn { padding: 8px 11px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; touch-action: pan-y; }
+.cal-wd { font-size: 12px; color: var(--muted); text-align: center; font-weight: 700; padding: 2px 0 4px; }
+.cal-d { min-height: 50px; border-radius: 12px; background: var(--card); padding: 5px 2px; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow: hidden; border: 2px solid transparent; }
+.cal-d.out { opacity: .35; }
+.cal-d .num { font-weight: 700; font-size: 15px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
+.cal-d.today .num { background: var(--accent); color: var(--on-accent); }
+.cal-d.sel { border-color: var(--accent); }
+.dots { display: flex; gap: 3px; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
+.dot.training { background: var(--train); } .dot.match { background: var(--match); } .dot.off { background: var(--muted); opacity: .6; }
+.cal-ev { display: none; }
+.legend { display: flex; gap: 14px; justify-content: center; margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.ev-bar { width: 5px; align-self: stretch; border-radius: 3px; flex: none; }
+.ev-bar.training { background: var(--train); } .ev-bar.match { background: var(--match); } .ev-bar.off { background: var(--muted); }
+@media (min-width: 700px) {
+  .cal-d { min-height: 92px; align-items: stretch; padding: 5px; }
+  .cal-d .num { align-self: flex-end; font-size: 14px; }
+  .dots { display: none; }
+  .cal-ev { display: block; font-size: 11.5px; font-weight: 600; padding: 2px 5px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .cal-ev.training { background: color-mix(in srgb, var(--train) 20%, transparent); color: var(--train); }
+  .cal-ev.match { background: color-mix(in srgb, var(--match) 22%, transparent); color: var(--match); }
+  .cal-ev.off { color: var(--muted); text-decoration: line-through; }
+}
 </style>
 </head>
 <body>
@@ -144,7 +172,7 @@ let data = null, dataMtime = 0, dirty = false, saveTimer = null, syncState = 'lo
 function emptyData() {
   return {
     v: 1, settings: { icsUrl: '', lineup: {} }, events: {}, manualEvents: [], icsCache: [],
-    players: [], att: {}, exercises: SEED_EXERCISES.map(e => ({ ...e })), trainings: [],
+    players: [], att: {}, exercises: [], trainings: [],
     boards: [defaultBoard('Board 1')], stamps: {}, gone: {},
   };
 }
@@ -152,6 +180,13 @@ function normalize(d) {
   const e = emptyData();
   for (const k of Object.keys(e)) if (d[k] == null) d[k] = e[k];
   d.settings = Object.assign({ icsUrl: '', lineup: {} }, d.settings);
+  // Einmalig: vorinstallierte Beispielübungen entfernen (Übungen trägt nur der Trainer selbst ein)
+  if (!d.seedCleared) {
+    const seed = new Set(d.exercises.filter(e => /^s\d+$/.test(e.id)).map(e => e.id));
+    d.exercises = d.exercises.filter(e => !seed.has(e.id));
+    for (const t of d.trainings || []) t.items = (t.items || []).filter(i => !seed.has(i.ex));
+    d.seedCleared = true;
+  }
   return d;
 }
 function save() {
@@ -204,6 +239,8 @@ const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const dstr = d => `${WD[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}`;
 const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const POSITIONS = [['Zuspiel', 'Z', '#a78bfa'], ['Außen', 'A', '#60a5fa'], ['Mitte', 'M', '#34d399'], ['Diagonal', 'D', '#fb923c'], ['Libero', 'L', '#f472b6']];
+const byName = (a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' });
+const sortedPlayers = () => [...data.players].sort(byName);
 const posInfo = p => POSITIONS.find(x => x[0] === p) || ['—', '?', '#6b7280'];
 const icon = {
   cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -388,40 +425,72 @@ function setAtt(eid, pid, v) {
 }
 const attCount = eid => { const a = data.att[eid] || {}; return { yes: Object.values(a).filter(v => v === 1).length, no: Object.values(a).filter(v => v === 0).length }; };
 
-/* ---------- Seite: Termine ---------- */
+/* ---------- Seite: Termine (Monatskalender) ---------- */
+function evRow(e) {
+  const d = new Date(e.start), c = attCount(e.id), past = isPast(e);
+  const status = e.off ? '<span class="tag off">Ausgefallen</span>' : past && (c.yes || c.no) ? `<span class="tiny muted">✓ ${c.yes} · ✗ ${c.no}</span>` : '';
+  return `<div class="card" style="margin-bottom:8px"><button class="row" data-a="openEvent" data-id="${esc(e.id)}" style="${e.off ? 'opacity:.55' : ''}">
+    <div class="ev-bar ${e.off ? 'off' : e.type}"></div>
+    <div class="grow"><div class="ell" style="font-weight:650">${esc(e.title)}</div><div class="small muted ell">${e.allDay ? 'Ganztägig' : hm(d) + '–' + hm(new Date(e.end))}${e.loc ? ' · ' + esc(e.loc) : ''}</div></div>
+    <div style="text-align:right"><span class="tag ${e.type}">${e.type === 'match' ? 'Match' : 'Training'}</span><div>${status}</div></div></button></div>`;
+}
 VIEWS.cal = function () {
-  const evs = allEvents(), now = Date.now();
-  const list = ui.calMode === 'next' ? evs.filter(e => e.end >= now - 3 * 3600e3) : evs.filter(e => e.start < now).reverse();
-  let html = `<div class="wrap"><div class="top"><h1>Termine</h1>
-    <button class="ib" data-a="${Host.inScriptable ? 'calRefresh' : 'syncSheet'}" aria-label="Abgleich" style="position:relative">${icon.sync}${!Host.inScriptable && unsyncedChanges() ? '<span style="position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--match)"></span>' : ''}</button>
-    <button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button></div>
-    <div class="seg"><button data-a="calMode" data-m="next" class="${ui.calMode === 'next' ? 'on' : ''}">Kommend</button><button data-a="calMode" data-m="past" class="${ui.calMode === 'past' ? 'on' : ''}">Vergangen</button></div>`;
-  if (!data.settings.icsUrl && !data.manualEvents.length) {
-    html += `<div class="empty"><p>Noch keine Termine.</p><button class="btn primary" data-a="newEvent">Training anlegen</button><p class="small">Tipp: Wochentage auswählen, dann wiederholt sich das Training jede Woche.</p></div>`;
+  const today = new Date(), tk = dkey(today);
+  if (!ui.calDay) ui.calDay = tk;
+  const m = ui.calMonth ? new Date(ui.calMonth) : new Date(today.getFullYear(), today.getMonth(), 1);
+  const y = m.getFullYear(), mo = m.getMonth();
+  const byDay = {};
+  for (const e of allEvents()) { const k = dkey(new Date(e.start)); (byDay[k] = byDay[k] || []).push(e); }
+  const offset = (new Date(y, mo, 1).getDay() + 6) % 7, days = new Date(y, mo + 1, 0).getDate();
+  const rows = Math.ceil((offset + days) / 7);
+  let cells = '';
+  for (let i = 0; i < rows * 7; i++) {
+    const d = new Date(y, mo, 1 - offset + i), k = dkey(d), evs = byDay[k] || [];
+    const cls = ['cal-d', d.getMonth() !== mo ? 'out' : '', k === tk ? 'today' : '', k === ui.calDay ? 'sel' : ''].join(' ');
+    cells += `<button class="${cls}" data-a="calDay" data-k="${k}"><span class="num">${d.getDate()}</span>
+      <span class="dots">${evs.slice(0, 3).map(e => `<i class="dot ${e.off ? 'off' : e.type}"></i>`).join('')}</span>
+      ${evs.slice(0, 3).map(e => `<span class="cal-ev ${e.off ? 'off' : e.type}">${e.allDay ? '' : hm(new Date(e.start)) + ' '}${esc(e.title)}</span>`).join('')}</button>`;
   }
-  let lastMonth = '';
-  const items = list.slice(0, 120).map(e => {
-    const d = new Date(e.start), mk = MONL[d.getMonth()] + ' ' + d.getFullYear();
-    const head = mk !== lastMonth ? `<h3>${mk}</h3>` : ''; lastMonth = mk;
-    const c = attCount(e.id), past = isPast(e);
-    const status = e.off ? '<span class="tag off">Ausgefallen</span>' : past && (c.yes || c.no) ? `<span class="tiny muted">✓ ${c.yes} · ✗ ${c.no}</span>` : '';
-    return `${head}<div class="card" style="margin-bottom:8px"><button class="row" data-a="openEvent" data-id="${esc(e.id)}" style="${e.off ? 'opacity:.55' : ''}">
-      <div class="date"><span>${WD[d.getDay()]}</span><b>${d.getDate()}</b></div>
-      <div class="grow"><div class="ell" style="font-weight:650">${esc(e.title)}</div><div class="small muted ell">${e.allDay ? 'Ganztägig' : hm(d)}${e.loc ? ' · ' + esc(e.loc) : ''}</div></div>
-      <div style="text-align:right"><span class="tag ${e.type}">${e.type === 'match' ? 'Match' : 'Training'}</span><div>${status}</div></div></button></div>`;
-  }).join('');
-  html += items || (data.settings.icsUrl || data.manualEvents.length ? `<div class="empty">Keine ${ui.calMode === 'next' ? 'kommenden' : 'vergangenen'} Termine.</div>` : '');
-  html += `</div><button class="fab" data-a="newEvent" aria-label="Termin hinzufügen">+</button>`;
-  $('app').innerHTML = html;
+  const sel = new Date(ui.calDay + 'T12:00'), selEvs = byDay[ui.calDay] || [];
+  const isCur = y === today.getFullYear() && mo === today.getMonth();
+  $('app').innerHTML = `<div class="wrap">
+    <div class="top"><button class="ib" data-a="calNav" data-d="-1" aria-label="Voriger Monat">${icon.back}</button>
+      <h1 class="cal-title">${MONL[mo]}${y !== today.getFullYear() ? ` <span class="muted" style="font-weight:500">${y}</span>` : ''}</h1>
+      <button class="ib" data-a="calNav" data-d="1" aria-label="Nächster Monat" style="transform:scaleX(-1)">${icon.back}</button>
+      <span style="flex:1"></span>
+      ${!isCur || ui.calDay !== tk ? '<button class="chip today-btn" data-a="calToday">Heute</button>' : ''}
+      <button class="ib" data-a="${Host.inScriptable ? 'calRefresh' : 'syncSheet'}" aria-label="Abgleich" style="position:relative">${icon.sync}${!Host.inScriptable && unsyncedChanges() ? '<span style="position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--match)"></span>' : ''}</button>
+      ${Host.inScriptable ? `<button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button>` : ''}</div>
+    <div class="cal-grid" id="calgrid">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(w => `<div class="cal-wd">${w}</div>`).join('')}${cells}</div>
+    <div class="legend tiny muted"><span><i class="dot training"></i> Training</span><span><i class="dot match"></i> Match</span><span><i class="dot off"></i> Ausgefallen</span></div>
+    <h3>${ui.calDay === tk ? 'Heute · ' : ''}${WDL[sel.getDay()]}, ${sel.getDate()}. ${MONL[sel.getMonth()]}</h3>
+    ${selEvs.length ? selEvs.map(evRow).join('') : `<div class="card" style="padding:16px;text-align:center"><span class="muted">Kein Termin</span></div>`}
+    ${!data.manualEvents.length && !(data.icsCache || []).length ? `<div class="empty" style="padding:18px 6px"><p style="margin:0 0 10px">Trag dein Training einmal ein – es wiederholt sich dann jede Woche.</p><button class="btn primary" data-a="newEvent">Training anlegen</button></div>` : ''}
+    </div><button class="fab" data-a="newEvent" aria-label="Termin hinzufügen">+</button>`;
+  const g = $('calgrid'); let sx = null;
+  g.addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; }, { passive: true });
+  g.addEventListener('touchend', ev => { if (sx == null) return; const dx = ev.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60) ACTIONS.calNav({ dataset: { d: dx < 0 ? 1 : -1 } }); });
 };
-ACTIONS.calMode = el => { ui.calMode = el.dataset.m; render(); };
+ACTIONS.calDay = el => {
+  ui.calDay = el.dataset.k;
+  const d = new Date(el.dataset.k + 'T12:00'), m = ui.calMonth ? new Date(ui.calMonth) : new Date();
+  if (d.getMonth() !== m.getMonth() || d.getFullYear() !== m.getFullYear()) ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  render();
+};
+ACTIONS.calNav = el => {
+  const m = ui.calMonth ? new Date(ui.calMonth) : new Date(); m.setDate(1); m.setMonth(m.getMonth() + +el.dataset.d);
+  ui.calMonth = m.getTime();
+  const t = new Date(); ui.calDay = m.getMonth() === t.getMonth() && m.getFullYear() === t.getFullYear() ? dkey(t) : dkey(m);
+  render();
+};
+ACTIONS.calToday = () => { ui.calMonth = null; ui.calDay = dkey(new Date()); render(); };
 ACTIONS.calRefresh = () => refreshCalendar(true);
 
 function eventSheet(id) {
   const e = findEvent(id); if (!e) return closeSheet();
   const d = new Date(e.start), a = data.att[id] || {}, c = attCount(id);
   const plans = data.trainings.filter(t => t.eventId === id);
-  const players = [...data.players].sort((x, y) => x.name.localeCompare(y.name));
+  const players = sortedPlayers();
   sheet(`${sheetHead(e.title)}
     <div class="muted">${WDL[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} ${d.getFullYear()}${e.allDay ? '' : ' · ' + hm(d) + '–' + hm(new Date(e.end))}${e.loc ? '<br>' + esc(e.loc) : ''}</div>
     <h3>Art</h3><div class="seg"><button data-a="evType" data-id="${esc(id)}" data-v="training" class="${e.type === 'training' ? 'on' : ''}">Training</button><button data-a="evType" data-id="${esc(id)}" data-v="match" class="${e.type === 'match' ? 'on' : ''}">Match</button></div>
@@ -453,7 +522,7 @@ ACTIONS.delEventYes = el => { data.manualEvents = data.manualEvents.filter(e => 
 
 ACTIONS.newEvent = el => {
   const ex = el && el.dataset && el.dataset.id ? data.manualEvents.find(e => e.id === el.dataset.id) : null;
-  const d0 = new Date(); d0.setDate(d0.getDate() + 1); d0.setHours(18, 0, 0, 0);
+  const d0 = ui.calDay ? new Date(ui.calDay + 'T18:00') : new Date(); if (!ui.calDay) d0.setDate(d0.getDate() + 1); d0.setHours(18, 0, 0, 0);
   const e = ex || { title: '', type: 'training', loc: '', start: d0.getTime(), end: d0.getTime() + 90 * 60000, rep: [], until: '' };
   const st = new Date(e.start), rep = e.rep || [];
   const days = [1, 2, 3, 4, 5, 6, 0];
@@ -526,7 +595,7 @@ function attTargetEvent() {
 }
 VIEWS.team = function () {
   const ev = attTargetEvent();
-  const players = [...data.players].sort((a, b) => a.name.localeCompare(b.name));
+  const players = sortedPlayers();
   const a = ev ? data.att[ev.id] || {} : {};
   let html = `<div class="wrap"><div class="top"><h1>Spieler</h1><span class="muted small">${players.length}</span></div>`;
   if (ev) {
@@ -603,39 +672,6 @@ function suggestPositions(ex) {
   if (ex.cat === 'Block' && ex.sub !== 'Technik') return ['Mitte', 'Außen', 'Diagonal'];
   return null;
 }
-const X = (id, cat, sub, name, dur, desc) => ({ id: 's' + id, cat, sub, name, dur, desc });
-const SEED_EXERCISES = [
-  X(1, 'Aufwärmen', 'Lauf-ABC', 'Lauf-ABC am Netz', 8, 'Hallenbreite hin und zurück: Kniehebelauf, Anfersen, Seitgalopp, Überkreuzlauf, Rückwärtslauf. Am Ende 3 kurze Sprints aus dem Splitstep.'),
-  X(2, 'Aufwärmen', 'Sprungkraft', 'Sprungserie', 8, '3 Runden: 10 Strecksprünge, 6 Anlaufsprünge ohne Ball (Rhythmus links-rechts-links), 6 Blocksprünge am Netz. Weich landen: Knie über den Füßen.'),
-  X(3, 'Aufwärmen', 'Ballgewöhnung', 'Einspielen zu zweit', 10, 'Paare, 4–6 m Abstand: Pritschen, Baggern, dann kontrolliertes Schlagen auf den Partner (Partner baggert zurück). Nach 5 Min. Abstand vergrößern.'),
-  X(4, 'Annahme', 'Splitstep', 'Splitstep-Reaktion', 8, 'Spieler in Annahmeposition. Trainer täuscht Aufschlag an: im Moment des Treffpunkts Splitstep, dann auf Zeichen (links/rechts/vor) 2 schnelle Schritte und Plattform stellen. 3 × 8 Wiederholungen.'),
-  X(5, 'Annahme', 'Plattform & Kontrolle', 'Annahme auf Ziel', 12, 'Trainer wirft/schlägt aus 6 m, Spieler nimmt an zur Zuspielposition (Ziel: Reifen oder Hütchen bei Position 2–3). Punkte: im Ziel 2, erreichbar 1. Wer zuerst 10 hat, wechselt.'),
-  X(6, 'Annahme', 'Laufwege', 'Annahme aus Bewegung', 10, 'Annehmer starten vom Netz, laufen rückwärts in die Annahmeposition, Aufschlag kommt sofort. Schwerpunkt: früh stehen, Plattform zum Ziel drehen, nicht mit den Armen schwingen.'),
-  X(7, 'Annahme', 'Annahme im System', 'Annahme 3er-Riegel', 15, 'Zwei Außen + Libero gegen echte Aufschläge. Zuspieler fängt bzw. spielt zu. Zonen absprechen: Bälle zwischen zwei Spielern nimmt immer der, der in Laufrichtung steht („Ich“ rufen).'),
-  X(8, 'Zuspiel', 'Pritschen-Technik', 'Pritschen-Grundform', 10, 'Zuspieler an Pos. 2–3, Trainer wirft von Pos. 6. Hände früh über der Stirn, Ball mit Fingern „aufnehmen“, Körper zur linken Antenne. 20 hohe Bälle auf Pos. 4, dann 20 auf Pos. 2 (rückwärts).'),
-  X(9, 'Zuspiel', 'Zuspiel aus Bewegung', 'Zuspiel aus dem Lauf', 12, 'Zuspieler startet von Pos. 1 (Läufer), läuft zum Netz, Trainer wirft unterschiedlich ungenau an. Ziel: unter den Ball kommen, stoppen, stabiles Zuspiel auf Außen. Variante: abwechselnd Außen / Diagonal.'),
-  X(10, 'Zuspiel', 'Sprungzuspiel', 'Sprungzuspiel nah am Netz', 10, 'Bälle knapp am Netz anwerfen, Zuspieler springt und spielt in der Luft zu. Schwerpunkt: Sprung senkrecht, Hände früh, Option Ablegen (Finte) mit links.'),
-  X(11, 'Angriff', 'Anlauf', 'Anlaufschule', 8, 'Ohne Ball: 3- bzw. 4-Schritt-Anlauf (Rechtshänder: links-rechts-links). Letzter Doppelschritt lang und schnell, Arme weit nach hinten und explosiv nach oben. Danach mit Ballwurf vom Trainer.'),
-  X(12, 'Angriff', 'Außen', 'Angriff über Außen', 15, 'Zuspieler spielt hoch auf Pos. 4. Angreifer schlägt abwechselnd longline und diagonal. Ziel-Hütchen auf Pos. 1 und 5. Variante: mit Block (1 Blocker).'),
-  X(13, 'Angriff', 'Mitte', 'Schnellangriff Mitte (1er)', 15, 'Mitte läuft an, springt, bevor der Zuspieler den Ball berührt; Zuspiel kurz und schnell vor den Mittelblocker. Erst mit Trainerwurf an den Zuspieler, dann aus der Annahme.'),
-  X(14, 'Angriff', 'Diagonal', 'Angriff Diagonal (Pos. 2)', 15, 'Rückwärts-Zuspiel auf Pos. 2. Diagonalangreifer schlägt Linie (auf Pos. 5) und diagonal (Pos. 1/6). Auch aus Hinterfeld (Pos. 1) mit Absprung hinter der 3-m-Linie.'),
-  X(15, 'Angriff', 'Hinterfeld / Pipe', 'Pipe-Angriff', 12, 'Außen aus Pos. 6 läuft hinter der 3-m-Linie an, Zuspiel halbhoch in die Mitte. Absprung hinter der Linie, Schlag auf Pos. 6/5 des Gegners. Timing mit dem Schnellangriff der Mitte kombinieren.'),
-  X(16, 'Aufschlag', 'Flatter', 'Flatteraufschlag', 10, 'Ball ohne Drall treffen: hartes Handgelenk, Treffpunkt mittig, Arm stoppt nach dem Treffen. 3 Serien à 10, Fehler zählen.'),
-  X(17, 'Aufschlag', 'Sprungaufschlag', 'Sprungaufschlag', 10, 'Anwurf mit Schlaghand vor den Körper, Anlauf wie beim Angriff, Ball vor dem Körper treffen. Erst 50 % Kraft, Trefferquote vor Härte.'),
-  X(18, 'Aufschlag', 'Zielaufschläge', 'Zonen-Aufschlag', 10, 'Trainer nennt vor jedem Aufschlag eine Zone (1, 5, 6 oder „zwischen 1 und 6“). Treffer = Punkt. Am Ende: 5 Aufschläge unter Druck (Fehler = Liegestütze für alle).'),
-  X(19, 'Block', 'Technik', 'Blocktechnik', 8, 'Am Netz: Hände über die Netzkante schieben, Daumen nach oben, Finger gespreizt, Blick auf den Angreifer. 10 Blocksprünge stehend, dann gegen geworfene/geschlagene Bälle vom Kasten.'),
-  X(20, 'Block', 'Blockbewegung', 'Seitwärts zum Block', 10, 'Von der Mitte nach Pos. 4 und 2: Sidestep (kurz) oder Kreuzschritt (weit), am Ende senkrecht hoch. Je 8 pro Seite, auf Zuruf des Trainers.'),
-  X(21, 'Block', 'Doppelblock', 'Doppelblock schließen', 12, 'Außenblocker stellt den Block (Position zum Angreifer), Mitte schließt die Lücke. Gegen Angriffe vom Kasten über Pos. 4 und 2. Hände gemeinsam über das Netz.'),
-  X(22, 'Abwehr', 'Feldabwehr', 'Feldabwehr gegen Trainer', 12, 'Trainer schlägt vom Kasten auf Spieler in Pos. 5, 6, 1. Tiefe Grundstellung, Gewicht vorn, Ball hoch in die Feldmitte abwehren. 3 Runden à 10 Bälle.'),
-  X(23, 'Abwehr', 'Blocksicherung', 'Blocksicherung', 10, 'Angriff über Pos. 4 gegen Block. Die anderen Spieler stehen tief und eng um den Angreifer (Halbkreis), fangen abgeblockte Bälle und spielen sofort zum Zuspieler.'),
-  X(24, 'Abwehr', 'Hechten & Rollen', 'Hechtbagger & Rolle', 10, 'Auf Matten: Ball kurz vor dem Spieler zugeworfen, einarmig spielen, seitlich abrollen. Dann ohne Matten mit leichten Bällen. Langsam steigern.'),
-  X(25, 'Stellungsspiel', '5-1 Läufer', 'Läuferwege 5-1', 12, 'Alle 6 Rotationen ohne Ball durchgehen: Aufstellung in Annahmeformation, Zuspieler läuft zum Netz, Angreifer in Ausgangsposition. Erst langsam, dann auf Aufschlagpfiff.'),
-  X(26, 'Stellungsspiel', 'Annahmeformation', 'Annahmeformation je Rotation', 15, 'Pro Rotation 5 Aufschläge: Annahme, Zuspiel, Angriff. Danach rotieren. Fehler bei der Aufstellung (Überlappung) wird sofort besprochen. Playbook als Vorlage.'),
-  X(27, 'Stellungsspiel', 'Komplexübung', 'Komplex I: Annahme – Zuspiel – Angriff', 20, 'Aufschlag des Gegners, eigene Annahme, Zuspiel, Angriff gegen Block. Punkt nur, wenn der Angriff verwertet wird. Danach Freeball des Trainers (Komplex II).'),
-  X(28, 'Spielformen', 'Kleinfeld', '3 gegen 3 Kleinfeld', 15, 'Halbes Feld, 3 Kontakte Pflicht. Viele Ballkontakte, schnelle Entscheidungen. Siegerteam bleibt, Verlierer wechselt.'),
-  X(29, 'Spielformen', '6 gegen 6', 'Wash-Drill 6 gegen 6', 20, 'Rally beginnt mit Aufschlag, danach Freeball für das andere Team. Nur wer beide Rallys gewinnt, bekommt den Punkt. Fördert Konzentration und Komplex II.'),
-];
-
 /* ---------- Video-Speicher (nur lokal auf dem Gerät, nicht in iCloud) ---------- */
 const VideoStore = {
   async put(file, onProg) {
@@ -681,18 +717,25 @@ function embedLink(url) {
 
 /* ---------- Seite: Übungen ---------- */
 VIEWS.drill = function () {
+  if (!data.exercises.length) {
+    $('app').innerHTML = `<div class="wrap"><div class="top"><h1>Übungen</h1></div>
+      <div class="empty"><div style="font-size:44px">🏐</div><p style="font-size:17px;color:var(--text);font-weight:650;margin:8px 0 4px">Noch keine Übungen</p>
+      <p class="small" style="margin:0 0 16px">Lege deine eigenen Übungen an – sortiert nach Kategorie (z. B. Annahme → Splitstep).</p>
+      <button class="btn primary" data-a="editEx">+ Erste Übung anlegen</button></div></div>`;
+    return;
+  }
   const q = ui.exSearch.trim().toLowerCase();
   const match = e => !q || (e.name + ' ' + e.desc + ' ' + e.sub + ' ' + e.cat).toLowerCase().includes(q);
   const cats = [...CATS]; for (const e of data.exercises) if (!cats.find(c => c[0] === e.cat)) cats.push([e.cat, []]);
   let html = `<div class="wrap"><div class="top"><h1>Übungen</h1><span class="muted small">${data.exercises.length}</span></div>
-    <input class="search" placeholder="Suchen …" value="${esc(ui.exSearch)}" data-in="exSearch" id="ex-q" style="margin-bottom:12px">`;
+    ${data.exercises.length >= 6 ? `<input class="search" placeholder="Suchen …" value="${esc(ui.exSearch)}" data-in="exSearch" id="ex-q" style="margin-bottom:12px">` : ''}`;
   for (const [cat, subs] of cats) {
-    const list = data.exercises.filter(e => e.cat === cat && match(e)); if (!list.length) continue;
+    const list = data.exercises.filter(e => e.cat === cat && match(e)).sort(byName); if (!list.length) continue;
     const allSubs = [...subs]; for (const e of list) if (!allSubs.includes(e.sub)) allSubs.push(e.sub);
     html += `<details class="cat" ${q || ui.openCat === cat ? 'open' : ''} data-cat="${esc(cat)}"><summary>${CAT_EMOJI[cat] || '•'} ${esc(cat)}<span class="n">${list.length}</span></summary><div class="sub">`;
-    for (const s of allSubs) {
-      const ls = list.filter(e => e.sub === s); if (!ls.length) continue;
-      html += `<h4>${esc(s || 'Allgemein')}</h4>` + ls.map(e => `<button class="ex" data-a="openEx" data-id="${e.id}"><div class="grow"><div class="ell" style="font-weight:600">${esc(e.name)}</div><div class="tiny muted ell">${e.dur ? e.dur + ' Min.' : ''}${e.video ? ' · 🎬 Video' : ''}${e.link ? ' · 🔗 Link' : ''}</div></div><span class="muted">›</span></button>`).join('');
+    for (const sub of allSubs) {
+      const ls = list.filter(e => e.sub === sub); if (!ls.length) continue;
+      html += `<h4>${esc(sub || 'Allgemein')}</h4>` + ls.map(e => `<button class="ex" data-a="openEx" data-id="${e.id}"><div class="grow"><div class="ell" style="font-weight:600">${esc(e.name)}</div>${e.dur || e.video || e.link ? `<div class="tiny muted ell">${[e.dur ? e.dur + ' Min.' : '', e.video ? '🎬 Video' : '', e.link ? '🔗 Link' : ''].filter(Boolean).join(' · ')}</div>` : ''}</div><span class="muted">›</span></button>`).join('');
     }
     html += `</div></details>`;
   }
@@ -721,36 +764,45 @@ function exSheet(id) {
 }
 ACTIONS.openLink = el => { if (Host.inScriptable) Host.call('openUrl', { url: el.dataset.u }); else window.open(el.dataset.u, '_blank'); };
 ACTIONS.editEx = el => {
-  const e = data.exercises.find(x => x.id === el.dataset.id) || { id: '', cat: ui.openCat || 'Annahme', sub: '', name: '', desc: '', dur: 10, link: '' };
-  const cats = CATS.map(c => c[0]); if (!cats.includes(e.cat)) cats.push(e.cat);
+  const e = data.exercises.find(x => x.id === (el.dataset && el.dataset.id)) || { id: '', cat: ui.openCat || 'Annahme', sub: '', name: '', desc: '', dur: '', link: '' };
+  const cats = CATS.map(c => c[0]); for (const x of data.exercises) if (!cats.includes(x.cat)) cats.push(x.cat); if (!cats.includes(e.cat)) cats.push(e.cat);
   sheet(`${sheetHead(e.id ? 'Übung bearbeiten' : 'Neue Übung')}
-    <label class="f">Name<input class="in-f" id="ex-n" value="${esc(e.name)}"></label>
-    <label class="f">Kategorie<select class="in-f" id="ex-c" data-ch="exCat">${cats.map(c => `<option ${c === e.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">+ Neue Kategorie …</option></select></label>
-    <label class="f">Unterkapitel<input class="in-f" id="ex-s" value="${esc(e.sub)}" list="ex-sl" placeholder="z. B. Splitstep"></label><datalist id="ex-sl">${subOptions(e.cat)}</datalist>
-    <label class="f">Dauer (Minuten)<input class="in-f" id="ex-d" type="number" inputmode="numeric" value="${e.dur || ''}"></label>
-    <label class="f">Beschreibung<textarea class="in-f" id="ex-t" rows="6">${esc(e.desc)}</textarea></label>
-    <label class="f">Video-Link (YouTube o. Ä., optional)<input class="in-f" id="ex-l" value="${esc(e.link)}" placeholder="https://…" inputmode="url"></label>
-    <label class="f">Eigenes Video</label>
-    <div id="ex-v" class="small" style="margin-top:6px">${e.video ? `🎬 ${esc(e.video.name)} <button class="chip" data-a="exVidDel" data-id="${e.id}">entfernen</button>` : '<span class="muted">Kein Video</span>'}</div>
-    <label class="btn block" for="ex-vf" style="margin-top:8px">🎬 Video auswählen</label><input type="file" id="ex-vf" accept="video/*" hidden>
-    <p class="tiny muted" style="margin:6px 0 0">Videos bleiben nur auf diesem Gerät gespeichert (kein iCloud-Speicher nötig). Für beide Geräte lieber einen Link verwenden.</p>
+    <label class="f">Name<input class="in-f" id="ex-n" value="${esc(e.name)}" placeholder="z. B. Splitstep-Reaktion"></label>
+    <label class="f">Kategorie</label>
+    <div class="chips" id="ex-cats" style="margin-top:6px">${cats.map(c => `<button class="chip ${c === e.cat ? 'on' : ''}" data-a="exCatPick" data-v="${esc(c)}">${CAT_EMOJI[c] || ''} ${esc(c)}</button>`).join('')}<button class="chip" data-a="exCatNew">+ Neu</button></div>
+    <label class="f">Unterkapitel</label>
+    <div class="chips" id="ex-subs" style="margin-top:6px">${subChips(e.cat, e.sub)}</div>
+    <input class="in-f" id="ex-s" value="${esc(e.sub)}" placeholder="oder selbst eintippen">
+    <label class="f">Dauer in Minuten (optional)<input class="in-f" id="ex-d" type="number" inputmode="numeric" value="${e.dur || ''}"></label>
+    <label class="f">Beschreibung<textarea class="in-f" id="ex-t" rows="5" placeholder="Ablauf, worauf achten …">${esc(e.desc)}</textarea></label>
+    <details style="margin-top:12px" ${e.link || e.video ? 'open' : ''}><summary class="small" style="font-weight:650;color:var(--accent);padding:6px 0">🎬 Video oder Link hinzufügen (optional)</summary>
+      <label class="f">Link (z. B. YouTube)<input class="in-f" id="ex-l" value="${esc(e.link)}" placeholder="https://…" inputmode="url"></label>
+      <div id="ex-v" class="small" style="margin-top:10px">${e.video ? `🎬 ${esc(e.video.name)} <button class="chip" data-a="exVidDel" data-id="${e.id}">entfernen</button>` : ''}</div>
+      <label class="btn block" for="ex-vf" style="margin-top:8px">Eigenes Video wählen</label><input type="file" id="ex-vf" accept="video/*" hidden>
+      <p class="tiny muted" style="margin:6px 0 0">Eigene Videos bleiben nur auf diesem Gerät. Ein Link funktioniert auf iPhone und iPad.</p>
+    </details>
     <div style="height:14px"></div><button class="btn primary block" data-a="exSave" data-id="${e.id}">Speichern</button>
     ${e.id ? `<button class="btn block danger" data-a="exDel" data-id="${e.id}">Übung löschen</button>` : ''}`);
 };
-function subOptions(cat) { const s = new Set((CATS.find(c => c[0] === cat) || [, []])[1]); data.exercises.filter(e => e.cat === cat).forEach(e => s.add(e.sub)); return [...s].map(x => `<option value="${esc(x)}">`).join(''); }
-ACTIONS.exCat = el => {
-  if (el.value === '__new') {
-    const n = prompt('Name der neuen Kategorie'); if (!n || !n.trim()) { el.selectedIndex = 0; return; }
-    const o = document.createElement('option'); o.textContent = n.trim(); el.insertBefore(o, el.lastElementChild); el.value = n.trim();
-  }
-  $('ex-sl').innerHTML = subOptions(el.value);
+function subList(cat) { const s = new Set((CATS.find(c => c[0] === cat) || [, []])[1]); data.exercises.filter(e => e.cat === cat && e.sub).forEach(e => s.add(e.sub)); return [...s]; }
+function subChips(cat, cur) { return subList(cat).map(x => `<button class="chip ${x === cur ? 'on' : ''}" data-a="exSubPick" data-v="${esc(x)}">${esc(x)}</button>`).join(''); }
+ACTIONS.exCatPick = el => {
+  $('ex-cats').querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === el));
+  $('ex-subs').innerHTML = subChips(el.dataset.v, ''); $('ex-s').value = '';
 };
+ACTIONS.exCatNew = el => {
+  const n = (prompt('Name der neuen Kategorie') || '').trim(); if (!n) return;
+  const b = document.createElement('button'); b.className = 'chip'; b.dataset.a = 'exCatPick'; b.dataset.v = n; b.textContent = n;
+  el.parentNode.insertBefore(b, el); ACTIONS.exCatPick(b);
+};
+ACTIONS.exSubPick = el => { $('ex-subs').querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === el)); $('ex-s').value = el.dataset.v; };
 ACTIONS.exVidDel = async el => { const e = data.exercises.find(x => x.id === el.dataset.id); if (e && e.video) { await VideoStore.del(e.video); delete e.video; save(); $('ex-v').innerHTML = '<span class="muted">Kein Video</span>'; } };
 ACTIONS.exSave = async el => {
   const name = $('ex-n').value.trim(); if (!name) return toast('Name fehlt');
   let e = data.exercises.find(x => x.id === el.dataset.id);
   const fresh = !e; if (fresh) e = { id: uid() };
-  Object.assign(e, { name, cat: $('ex-c').value, sub: $('ex-s').value.trim() || 'Allgemein', dur: +$('ex-d').value || 0, desc: $('ex-t').value.trim(), link: $('ex-l').value.trim() });
+  const catEl = $('ex-cats').querySelector('.on'); if (!catEl) return toast('Kategorie wählen');
+  Object.assign(e, { name, cat: catEl.dataset.v, sub: $('ex-s').value.trim() || 'Allgemein', dur: +$('ex-d').value || 0, desc: $('ex-t').value.trim(), link: $('ex-l').value.trim() });
   const f = $('ex-vf').files[0];
   if (f) {
     el.disabled = true;
@@ -826,12 +878,14 @@ ACTIONS.itDur = el => { const t = data.trainings.find(x => x.id === ui.trainId);
 ACTIONS.itMove = el => { const t = data.trainings.find(x => x.id === ui.trainId), i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= t.items.length) return; [t.items[i], t.items[j]] = [t.items[j], t.items[i]]; save(); render(); };
 ACTIONS.itDel = el => { const t = data.trainings.find(x => x.id === ui.trainId); t.items.splice(+el.dataset.i, 1); save(); render(); };
 ACTIONS.addItem = () => {
+  if (!data.exercises.length) return sheet(`${sheetHead('Noch keine Übungen')}<p>Lege zuerst Übungen im Reiter „Übungen“ an.</p><button class="btn primary block" data-a="goDrill">Zu den Übungen</button>`);
   const html = CATS.map(([c]) => c).concat([...new Set(data.exercises.map(e => e.cat))].filter(c => !CATS.find(x => x[0] === c))).map(c => {
-    const ls = data.exercises.filter(e => e.cat === c); if (!ls.length) return '';
+    const ls = data.exercises.filter(e => e.cat === c).sort(byName); if (!ls.length) return '';
     return `<h3>${CAT_EMOJI[c] || ''} ${esc(c)}</h3><div class="card">${ls.map(e => `<button class="row" data-a="pickEx" data-id="${e.id}"><div class="grow"><div class="ell">${esc(e.name)}</div><div class="tiny muted">${esc(e.sub)}${e.dur ? ' · ' + e.dur + ' Min.' : ''}</div></div><span style="color:var(--accent);font-size:22px">+</span></button>`).join('')}</div>`;
   }).join('');
   sheet(`${sheetHead('Übung wählen')}${html}`);
 };
+ACTIONS.goDrill = () => { closeSheet(); ui.tab = 'drill'; render(); };
 ACTIONS.pickEx = el => {
   const t = data.trainings.find(x => x.id === ui.trainId), e = data.exercises.find(x => x.id === el.dataset.id);
   t.items.push({ ex: e.id, dur: e.dur || 10, who: 'all' }); save(); closeSheet(); render();
@@ -841,7 +895,7 @@ ACTIONS.itWho = el => {
   const t = data.trainings.find(x => x.id === ui.trainId), i = +el.dataset.i, it = t.items[i];
   const e = data.exercises.find(x => x.id === it.ex) || {}, sug = suggestPositions(e);
   const sel = new Set(Array.isArray(it.who) ? it.who : []);
-  const players = [...data.players].sort((a, b) => a.name.localeCompare(b.name));
+  const players = sortedPlayers();
   sheet(`${sheetHead('Wer macht die Übung?')}
     <p class="small muted" style="margin-top:0">${esc(e.name || '')}</p>
     <div class="chips"><button class="chip ${!sel.size ? 'on' : ''}" data-a="whoAll" data-i="${i}">Für alle</button>
@@ -934,6 +988,8 @@ function scenario(k, phase) {
   return out;
 }
 // Zielpositionen nach dem Aufschlag
+// Sonderaufstellung des Teams: R1 Annahme – Diagonal bleibt links (Außenposition), Außen 1 bleibt rechts (Diagonalposition)
+const keepSides = (k, phase) => k === 1 && phase === 'rec';
 function targets(k, phase, sc) {
   const t = {};
   for (const key in sc) {
@@ -941,9 +997,9 @@ function targets(k, phase, sc) {
     let p;
     if (phase === 'rec') {
       if (g === 'S') p = [6.6, 0.7];
-      else if (g === 'OH') p = front ? [1.2, 2.8] : [4.5, 4.8];
+      else if (g === 'OH') p = front ? (keepSides(k, phase) ? [8.0, 2.4] : [1.2, 2.8]) : [4.5, 4.8];
       else if (g === 'MB') p = [4.6, 2.6];
-      else if (g === 'OPP') p = front ? [8.0, 2.4] : [7.5, 4.5];
+      else if (g === 'OPP') p = front ? (keepSides(k, phase) ? [1.2, 2.8] : [8.0, 2.4]) : [7.5, 4.5];
       else p = [3.2, 6.2];
     } else {
       if (front) p = g === 'OH' ? [1.3, 1.0] : g === 'MB' ? [4.5, 1.0] : [7.7, 1.0];
@@ -978,6 +1034,7 @@ function explain(k, phase, sc) {
     lines.push(`<b>Zuspieler auf Pos. ${k}</b> (${sFront ? 'vorne' : 'hinten'}). Er läuft mit dem Aufschlag des Gegners zur Zielposition zwischen Pos. 2 und 3.`);
     lines.push(`<b>Annahme:</b> ${recv.join(', ')} (3er-Riegel). ${hide.length ? hide.join(', ') + ' steht hinten, nimmt aber nicht an und versteckt sich hinter den Annehmern.' : 'Alle anderen stehen am Netz und nehmen nicht an.'}`);
     lines.push(`<b>Angreifer vorne:</b> ${lst(front.filter(r => r !== 'S'))}${sFront ? ' – nur zwei, darum greift Diagonal aus dem Hinterfeld an' : ' – drei Angreifer vorne'}.`);
+    if (keepSides(k, phase)) lines.push(`<b>⭐ Sonderaufstellung:</b> Diagonal und Außen tauschen <b>nicht</b>. Der Diagonalspieler bleibt links und greift über Außen (Pos. 4) an, Außen 1 nimmt rechts an und greift über Diagonal (Pos. 2) an. Kurze Wege, kein Kreuzen.`);
     lines.push(`<b>Überlappung:</b> ${setterRule(k, sc)}`);
   } else {
     const server = Object.values(sc).find(o => o.zone === 1);
@@ -985,7 +1042,7 @@ function explain(k, phase, sc) {
     lines.push(`<b>Nach dem Aufschlag</b> laufen alle auf ihre Abwehrpositionen: vorne Außen links, Mitte in der Mitte, ${sFront ? 'Zuspieler' : 'Diagonal'} rechts. Hinten: ${sFront ? 'Diagonal' : 'Zuspieler'} rechts (Pos. 1), Außen in der Mitte (Pos. 6), Libero links (Pos. 5).`);
     lines.push(`<b>Block:</b> ${lst(front)} bilden den Block.${sFront ? ' Der Zuspieler blockt rechts gegen den gegnerischen Außenangriff.' : ''}`);
   }
-  lines.push(`💡 ${ROT_TIP[k]}`);
+  if (!keepSides(k, phase)) lines.push(`💡 ${ROT_TIP[k]}`);
   const errs = overlapErrors(sc, phase);
   lines.push(errs.length ? `⚠️ ${errs.join('; ')}` : '<span class="muted small">✓ Aufstellung ist regelkonform (keine Überlappung).</span>');
   return lines.map(l => `<p>${l}</p>`).join('');
@@ -1044,7 +1101,7 @@ function rotView() {
   const showInfo = isLand() || ui.pbInfo;
   return `<div class="pb-bar"><div class="seg" style="flex:1;max-width:340px"><button data-a="pbPhase" data-v="rec" class="${ui.phase === 'rec' ? 'on' : ''}">Annahme</button><button data-a="pbPhase" data-v="srv" class="${ui.phase === 'srv' ? 'on' : ''}">Aufschlag</button></div>
     <button class="tool ${ui.step ? 'on' : ''}" data-a="pbStep">${ui.step ? '⟲ Start' : '▶ Ablauf'}</button><button class="tool" data-a="lineup" aria-label="Namen zuordnen">👥</button><button class="tool" data-a="rotToBoard" aria-label="Als Taktik-Board speichern">⧉</button></div>
-    <div class="pb-bar rots">${ROT_ORDER.map((r, i) => `<button class="tool ${r === k ? 'on' : ''}" data-a="pbRot" data-v="${r}">R${i + 1}<small>Z auf ${r}</small></button>`).join('')}</div>
+    <div class="pb-bar rots">${ROT_ORDER.map((r, i) => `<button class="tool ${r === k ? 'on' : ''}" data-a="pbRot" data-v="${r}">R${i + 1}${keepSides(r, ui.phase) ? '⭐' : ''}<small>Z auf ${r}</small></button>`).join('')}</div>
     <div class="pb-main"><div class="pb-court">${courtSVG(inner)}</div>
     <div class="pb-side card" style="padding:8px 14px">${isLand() ? `<div style="font-weight:800;margin-top:6px">${title}</div>` : `<button data-a="pbInfo" style="display:flex;width:100%;gap:8px;align-items:center;font-weight:750;padding:4px 0"><span class="grow">${title}</span><span style="color:var(--accent);white-space:nowrap">${ui.pbInfo ? 'Weniger ▴' : 'Erklärung ▾'}</span></button>`}
     ${showInfo ? explain(k, ui.phase, sc) + '<p class="tiny muted">Pfeile zeigen die Laufwege nach dem Aufschlag, „▶ Ablauf“ spielt sie ab. Die kleine Zahl am Spieler ist seine Position (1–6) laut Aufstellung. 👥 ordnet Namen zu.</p>' : ''}</div></div>`;
@@ -1060,7 +1117,7 @@ ACTIONS.pbStep = el => {
 };
 ACTIONS.lineup = () => {
   const lu = data.settings.lineup || (data.settings.lineup = {});
-  const opt = key => { const pos = ROLE_INFO[key][3]; const ps = [...data.players].sort((a, b) => (b.pos === pos) - (a.pos === pos) || a.name.localeCompare(b.name)); return `<option value="">— offen —</option>${ps.map(p => `<option value="${p.id}" ${lu[key] === p.id ? 'selected' : ''}>${esc(p.name)}${p.pos ? ' (' + esc(p.pos) + ')' : ''}</option>`).join('')}`; };
+  const opt = key => { const pos = ROLE_INFO[key][3]; const ps = sortedPlayers(); return `<option value="">— offen —</option>${ps.map(p => `<option value="${p.id}" ${lu[key] === p.id ? 'selected' : ''}>${p.pos === pos ? '★ ' : ''}${esc(p.name)}${p.pos ? ' (' + esc(p.pos) + ')' : ''}</option>`).join('')}`; };
   sheet(`${sheetHead('Aufstellung (5-1)')}<p class="small muted" style="margin-top:0">Startaufstellung in Rotation 1: Zuspieler auf Pos. 1, Außen 1 auf 2, Mitte 1 auf 3, Diagonal auf 4, Außen 2 auf 5, Mitte 2 auf 6. Die Namen erscheinen dann in allen Rotationen.</p>
     ${[...ROLES, 'L'].map(key => `<label class="f">${ROLE_INFO[key][1]}<select class="in-f" data-ch="luSet" data-r="${key}">${opt(key)}</select></label>`).join('')}
     <div style="height:14px"></div><button class="btn primary block" data-close="1">Fertig</button>`);
@@ -1130,7 +1187,7 @@ ACTIONS.bdReset = () => { const b = curBoard(), names = Object.fromEntries(b.tok
 ACTIONS.bdCopy = () => { const b = JSON.parse(JSON.stringify(curBoard())); b.id = uid(); b.name += ' (Kopie)'; data.boards.push(b); ui.boardId = b.id; save(); closeSheet(); render(); };
 ACTIONS.bdDel = () => { data.boards = data.boards.filter(x => x.id !== ui.boardId); ui.boardId = null; save(); closeSheet(); render(); };
 function tokenSheet(t) {
-  const ps = [...data.players].sort((a, b) => a.name.localeCompare(b.name));
+  const ps = sortedPlayers();
   sheet(`${sheetHead(t.team === 'B' ? `Gegner Pos. ${t.n}` : t.role ? `${ROLE_INFO[t.role][1]} (Pos. ${t.n})` : `Position ${t.n}`)}
     <label class="f">Name auf dem Feld<input class="in-f" id="tk-n" value="${esc(t.name || '')}" placeholder="z. B. Lena"></label>
     ${t.team !== 'B' && ps.length ? `<div class="chips" style="margin-top:10px">${ps.map(p => `<button class="chip" data-a="tkPick" data-v="${esc(firstName(p.name))}">${esc(p.name)}</button>`).join('')}</div>` : ''}
@@ -1263,7 +1320,8 @@ ACTIONS.syncSheet = () => {
     ${pending ? '<p class="small" style="color:var(--match);font-weight:650">● Es gibt Änderungen, die noch nicht gespeichert wurden.</p>' : '<p class="small muted">✓ Keine ungespeicherten Änderungen.</p>'}
     <button class="btn primary block" data-a="syncSave">📤 Stand speichern</button>
     <label class="btn block" for="sync-in" style="margin-top:8px">📥 Stand laden</label><input type="file" id="sync-in" data-ch="syncLoad" accept=".json,application/json" hidden>
-    <p class="tiny muted">Zuletzt gespeichert: ${fmtTime(i.saved)}<br>Zuletzt geladen: ${fmtTime(i.loaded)}</p>`);
+    <p class="tiny muted">Zuletzt gespeichert: ${fmtTime(i.saved)}<br>Zuletzt geladen: ${fmtTime(i.loaded)}</p>
+    <h3>App installieren</h3><p class="small" style="margin:0">Safari → Teilen → „Zum Home-Bildschirm“. Dann startet die App im Vollbild, läuft offline und Safari löscht die Daten nicht automatisch.</p>`);
 };
 ACTIONS.syncSave = async () => {
   await flush();
