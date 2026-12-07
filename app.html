@@ -19,6 +19,8 @@
   :root { --bg: #f4f5f8; --card: #fff; --card2: #eceef2; --text: #111317; --muted: #6b7280; --line: #e3e6ea; --accent: #2563eb; --on-accent: #fff; --train: #2563eb; --match: #ea580c; --ok: #10b981; --no: #dc2626; }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overflow-x: hidden; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
 body { -webkit-user-select: none; user-select: none; }
 input, textarea, select { -webkit-user-select: text; user-select: text; }
@@ -75,9 +77,9 @@ details.cat .sub h4 { margin: 8px 0 2px; font-size: 13px; color: var(--accent); 
 
 /* Tabs */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--line); padding: 5px 6px calc(env(safe-area-inset-bottom) + 5px); }
-.tabs .in { display: flex; max-width: 900px; margin: 0 auto; }
-.tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0; font-size: 11px; font-weight: 600; color: var(--muted); }
-.tabs button svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tabs .in { display: flex; max-width: 900px; margin: 0 auto; height: 52px; }
+.tabs button { flex: 1; min-width: 0; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; font-size: 11px; line-height: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.tabs button svg { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .tabs button.on { color: var(--accent); }
 
 /* Sheet */
@@ -172,6 +174,8 @@ video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; ma
 .da { min-width: 62px; height: 38px; border-radius: 11px; background: var(--card2); font-weight: 750; font-size: 14px; color: var(--muted); flex: none; padding: 0 10px; }
 .da.on { background: var(--ok); color: #05261a; }
 .gast { display: inline-block; font-size: 10.5px; font-weight: 750; padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, var(--match) 22%, transparent); color: var(--match); vertical-align: 1px; }
+.tm-sec { font-size: 12px; font-weight: 750; color: var(--accent); text-transform: uppercase; letter-spacing: .8px; padding: 12px 0 2px; }
+.in-f { min-width: 0; }
 </style>
 </head>
 <body>
@@ -673,9 +677,17 @@ ACTIONS.importData = el => {
 function attTargetEvent() {
   const evs = allEvents().filter(e => !e.off);
   if (ui.attEvent && evs.find(e => e.id === ui.attEvent)) return evs.find(e => e.id === ui.attEvent);
-  const now = Date.now();
-  const today = evs.filter(e => dkey(new Date(e.start)) === dkey(new Date()));
-  return today[0] || evs.filter(e => e.start < now).pop() || null;
+  return currentEvent();
+}
+// „Aktuelles Training“: heute (das zeitlich nächste), sonst eines, das vor < 12 Std. war,
+// sonst das nächste in den kommenden 7 Tagen, sonst das letzte vergangene
+function currentEvent() {
+  const evs = allEvents().filter(e => !e.off), now = Date.now(), tk = dkey(new Date());
+  const today = evs.filter(e => dkey(new Date(e.start)) === tk);
+  if (today.length) return today.reduce((a, e) => Math.abs(e.start - now) < Math.abs(a.start - now) ? e : a);
+  const recent = evs.filter(e => e.start < now && now - e.end < 12 * 36e5).pop();
+  if (recent) return recent;
+  return evs.find(e => e.start > now && e.start - now < 7 * 864e5) || evs.filter(e => e.start < now).pop() || null;
 }
 VIEWS.team = function () {
   const ev = attTargetEvent();
@@ -700,7 +712,7 @@ VIEWS.team = function () {
   $('app').innerHTML = html;
 };
 ACTIONS.pickAttEvent = () => {
-  const evs = allEvents().filter(e => !e.off && e.start < Date.now() + 864e5).reverse().slice(0, 40);
+  const evs = allEvents().filter(e => !e.off && e.start < Date.now() + 8 * 864e5).reverse().slice(0, 40);
   sheet(`${sheetHead('Termin wählen')}<div class="card">${evs.map(e => { const d = new Date(e.start); return `<button class="row" data-a="setAttEvent" data-id="${esc(e.id)}"><div class="grow"><div>${esc(e.title)}</div><div class="small muted">${dstr(d)}${e.allDay ? '' : ', ' + hm(d)}</div></div><span class="tag ${e.type}">${e.type === 'match' ? 'Match' : 'Training'}</span></button>`; }).join('') || '<div class="empty">Keine Termine</div>'}</div>`);
 };
 ACTIONS.setAttEvent = el => { ui.attEvent = el.dataset.id; closeSheet(); render(); };
@@ -1356,13 +1368,29 @@ function guestById(id) {
 const pName = id => { const p = data.players.find(x => x.id === id); if (p) return p.name; const g = guestById(id); return g ? g.name : '?'; };
 const isGuest = id => !data.players.some(p => p.id === id);
 const nameHtml = id => esc(pName(id)) + (isGuest(id) ? ' <span class="gast">Gast</span>' : '');
-// Wer kann in diesem Ordner eingeteilt werden: alle Spieler + Gäste des aktuellen Trainings + Gäste des Ordners
+// Training, zu dem der Ordner gehört (beim Anlegen: das aktuelle Training)
+const setEvent = s => (s.eventId && findEvent(s.eventId)) || (!s.eventId ? currentEvent() : null);
+// Beim Training als da eingetragen (Spieler + Gäste) = Hauptvorschlag
+function presentIds(s) {
+  const ev = setEvent(s); if (!ev) return [];
+  const a = data.att[ev.id] || {};
+  return [...sortedPlayers().filter(p => a[p.id] === 1).map(p => p.id), ...evGuests(ev.id).map(g => g.id)];
+}
+// Wer kann in diesem Ordner eingeteilt werden: Eingetragene zuerst, dann alle anderen Spieler + Gäste des Ordners
 function candidates(s) {
-  const ev = typeof attTargetEvent === 'function' ? attTargetEvent() : null;
+  const ev = setEvent(s), pres = new Set(presentIds(s));
   const gs = [...(ev ? evGuests(ev.id) : []), ...(s.guests || [])], seen = new Set();
   const guests = gs.filter(g => !seen.has(g.id) && seen.add(g.id)).map(g => ({ id: g.id, name: g.name, guest: true }));
   for (const t of s.teams) for (const id of t.players) if (isGuest(id) && !seen.has(id)) { seen.add(id); guests.push({ id, name: pName(id), guest: true }); }
-  return [...sortedPlayers(), ...guests];
+  const all = [...sortedPlayers(), ...guests].map(c => ({ ...c, here: pres.has(c.id) }));
+  return [...all.filter(c => c.here), ...all.filter(c => !c.here)];
+}
+// Liste mit Abschnitten „Beim Training eingetragen“ / „Weitere“
+function candList(s, sel, act, extra = () => '', taken = {}) {
+  const ord = l => [...l.filter(x => !taken[x.id]), ...l.filter(x => taken[x.id])]; // noch ohne Team zuerst
+  const c = candidates(s), here = ord(c.filter(x => x.here)), rest = ord(c.filter(x => !x.here));
+  const sec = (t, l) => l.length ? `<div class="tm-sec">${t}</div>${l.map(x => candRow(x, sel.has(x.id), act, extra(x))).join('')}` : '';
+  return here.length ? sec(`✓ Beim Training eingetragen (${here.length})`, here) + sec('Weitere Spieler', rest) : rest.map(x => candRow(x, sel.has(x.id), act, extra(x))).join('');
 }
 const candRow = (c, on, act, extra = '') => `<button class="row tm-pick ${on ? 'on' : ''}" data-a="${act}" data-id="${c.id}"><span class="tm-box">${on ? '✓' : ''}</span>
   <div class="grow"><div class="ell">${esc(c.name)}${c.guest ? ' <span class="gast">Gast</span>' : ''}</div>${extra}</div><span class="tiny muted">${c.guest ? '' : esc(posText(c))}</span></button>`;
@@ -1515,6 +1543,10 @@ function setView(s) {
   let html = `<div class="wrap"><div class="top"><button class="ib" data-a="closeSet" aria-label="Zurück">${icon.back}</button><h1 class="ell" style="font-size:23px">${esc(s.name)}</h1>
     <button class="ib" data-a="editSet" aria-label="Ordner bearbeiten">⋯</button></div>
     <div class="chips" style="margin-bottom:12px"><span class="chip on">${TMODES[s.mode].label}</span><span class="chip">${s.teams.length} Teams · ${inTeams.size} Spieler</span></div>`;
+  const ev = setEvent(s), pres = presentIds(s), open = pres.filter(id => !inTeams.has(id));
+  html += `<button class="card row" data-a="setPickEvent" style="padding:10px 14px;margin-bottom:10px"><div class="grow"><div class="tiny muted" style="font-weight:700;text-transform:uppercase;letter-spacing:1px">Training</div>
+    <div style="font-weight:650">${ev ? `${esc(ev.title)} · ${dstr(new Date(ev.start))}` : 'Kein Training gewählt'}</div><div class="small muted">${ev ? `${pres.length} eingetragen${open.length && s.teams.length ? ` · ${open.length} noch ohne Team` : ''}` : ''}</div></div><span class="muted">Ändern ›</span></button>`;
+  if (!s.teams.length && pres.length >= 2) html += `<button class="btn primary block" data-a="autoTeams" style="margin-bottom:10px">👥 ${pres.length} Eingetragene einteilen</button>`;
   html += s.teams.length ? s.teams.map(t => {
     const warn = size && t.players.length !== size;
     return `<button class="card tm-team" data-a="editTeam" data-id="${t.id}"><div class="row" style="border:0"><div class="grow"><div style="font-weight:700">${esc(teamName(s, t))}</div>
@@ -1568,11 +1600,16 @@ function bracketView(s) {
 }
 
 /* ---------- Aktionen ---------- */
+ACTIONS.setPickEvent = () => {
+  const s = curSet(), evs = allEvents().filter(e => !e.off && e.start < Date.now() + 8 * 864e5).reverse().slice(0, 40);
+  sheet(`${sheetHead('Training wählen')}<p class="small muted" style="margin-top:0">Die dort eingetragenen Spieler und Gäste werden als Vorschlag verwendet.</p><div class="card">${evs.map(e => { const d = new Date(e.start), n = attCount(e.id); return `<button class="row" data-a="setEventPick" data-id="${esc(e.id)}"><div class="grow"><div>${esc(e.title)}${s.eventId === e.id ? ' ✓' : ''}</div><div class="small muted">${dstr(d)}${e.allDay ? '' : ', ' + hm(d)}${n.yes || n.guests ? ` · ${n.yes + n.guests} eingetragen` : ''}</div></div><span class="tag ${e.type}">${e.type === 'match' ? 'Match' : 'Training'}</span></button>`; }).join('') || '<div class="empty">Keine Termine</div>'}</div>`);
+};
+ACTIONS.setEventPick = el => { curSet().eventId = el.dataset.id; save(); closeSheet(); render(); };
 ACTIONS.openSet = el => { ui.setId = el.dataset.id; render(); window.scrollTo(0, 0); };
 ACTIONS.closeSet = () => { ui.setId = null; render(); window.scrollTo(0, 0); };
 function setForm(s) {
-  const d = new Date();
-  return `<label class="f">Name<input class="in-f" id="ts-n" value="${esc(s ? s.name : 'Training ' + d.getDate() + '. ' + MON[d.getMonth()])}"></label>
+  const ev = s ? null : currentEvent(), d = ev ? new Date(ev.start) : new Date();
+  return `<label class="f">Name<input class="in-f" id="ts-n" value="${esc(s ? s.name : (ev ? ev.title : 'Training') + ' ' + d.getDate() + '. ' + MON[d.getMonth()])}"></label>
     <label class="f">Modus</label><div class="seg" style="margin-top:6px" id="ts-m">${Object.entries(TMODES).map(([k, m]) => `<button class="${(s ? s.mode : '3') === k ? 'on' : ''}" data-a="tsMode" data-v="${k}">${m.short}</button>`).join('')}</div>
     <p class="tiny muted" id="ts-h">${modeHint(s ? s.mode : '3')}</p>`;
 }
@@ -1583,8 +1620,10 @@ const tsModeVal = () => $('ts-m').querySelector('.on').dataset.v;
 ACTIONS.newSet = () => sheet(`${sheetHead('Neuer Ordner')}${setForm(null)}<div style="height:14px"></div><button class="btn primary block" data-a="tsCreate">Anlegen</button>`);
 ACTIONS.tsCreate = () => {
   const name = $('ts-n').value.trim() || 'Teams';
-  const s = { id: uid(), name, mode: tsModeVal(), teams: [], created: Date.now() };
+  const ev = currentEvent();
+  const s = { id: uid(), name, mode: tsModeVal(), teams: [], created: Date.now(), eventId: ev ? ev.id : null };
   data.teamSets.push(s); ui.setId = s.id; save(); closeSheet(); render();
+  if (presentIds(s).length >= 2) ACTIONS.autoTeams(); // Hauptvorschlag: Eingetragene direkt einteilen
 };
 ACTIONS.editSet = () => {
   const s = curSet();
@@ -1617,7 +1656,7 @@ function teamSheet(t, sel) {
     <label class="f">Spieler <span id="tm-c" style="font-weight:500">${sel.size}${size ? ' von ' + size : ''} gewählt</span></label>
     <input class="in-f" id="tm-new" placeholder="Name" style="margin-top:6px">
     <div class="tm-acts" style="margin:8px 0 0"><button class="btn" data-a="tmAddPlayer">＋ Neuer Spieler</button><button class="btn" data-a="tmAddPlayer" data-guest="1">＋ Gastspieler</button></div>
-    <div class="card" id="tm-list" style="margin-top:8px">${list.map(p => candRow(p, sel.has(p.id), 'tmPick', other[p.id] ? `<div class="tiny muted">jetzt in ${esc(other[p.id])} – wird verschoben</div>` : '')).join('') || '<div class="empty">Noch keine Spieler. Oben einen Namen eingeben.</div>'}</div>
+    <div class="card" id="tm-list" style="margin-top:8px">${list.length ? candList(s, sel, 'tmPick', p => other[p.id] ? `<div class="tiny muted">jetzt in ${esc(other[p.id])} – wird verschoben</div>` : '', other) : '<div class="empty">Noch keine Spieler. Oben einen Namen eingeben.</div>'}</div>
     <div style="height:14px"></div><button class="btn primary block" data-a="tmSave" data-id="${t ? t.id : ''}">Speichern</button>
     ${t ? `<button class="btn block danger" data-a="tmDel" data-id="${t.id}">Team löschen</button>` : ''}`);
 }
@@ -1653,19 +1692,18 @@ ACTIONS.tmDel = el => { const s = curSet(); s.teams = s.teams.filter(t => t.id !
 // Zufällig einteilen: Spieler wählen (vorausgewählt: heute als anwesend eingetragen)
 let autoSel = new Set();
 ACTIONS.autoTeams = () => {
-  const s = curSet(), ev = typeof attTargetEvent === 'function' ? attTargetEvent() : null, a = ev ? data.att[ev.id] || {} : {};
-  const inSet = s.teams.flatMap(t => t.players);
-  autoSel = new Set(inSet.length ? inSet : [...Object.keys(a).filter(id => a[id] === 1 && data.players.some(p => p.id === id)), ...(ev ? evGuests(ev.id).map(g => g.id) : [])]);
+  const s = curSet();
+  autoSel = new Set([...presentIds(s), ...s.teams.flatMap(t => t.players)]);
   autoSheet();
 };
 function autoSheet() {
   const s = curSet(), size = TMODES[s.mode].size, n = autoSel.size;
   const teams = size ? Math.max(1, Math.round(n / size)) : Math.max(2, +(autoSheet.k || 2));
   sheet(`${sheetHead('Zufällig einteilen')}
-    <p class="small" style="margin-top:0">Wähle, wer heute da ist (vorausgewählt: beim Training als da eingetragen, inkl. Gastspieler). Die Spieler werden zufällig auf die Teams verteilt, Positionen möglichst gleichmäßig.</p>
+    <p class="small" style="margin-top:0">Vorausgewählt sind alle, die beim Training eingetragen sind (inkl. Gastspieler). Die Spieler werden zufällig auf die Teams verteilt, Positionen möglichst gleichmäßig.</p>
     ${size ? '' : `<label class="f">Anzahl Teams</label><div class="row" style="border:0;padding:6px 0"><button class="mini-b" data-a="autoK" data-d="-1">−</button><b>${teams}</b><button class="mini-b" data-a="autoK" data-d="1">+</button></div>`}
     <div class="card"><button class="row" data-a="autoAll"><div class="grow"><b>${n} gewählt</b>${size ? ` → ${teams} ${TMODES[s.mode].short}-Teams${n % size ? ` <span class="muted">(${n - (teams - 1) * size > size ? 'ein Team größer' : 'ein Team kleiner'})</span>` : ''}` : ''}</div><span class="muted small">Alle / keine</span></button>
-    ${candidates(s).map(p => candRow(p, autoSel.has(p.id), 'autoPick')).join('')}</div>
+    ${candList(s, autoSel, 'autoPick')}</div>
     ${s.teams.length ? '<p class="tiny muted">Die bisherigen Teams in diesem Ordner werden ersetzt.</p>' : ''}
     <button class="btn primary block" data-a="autoGo" ${n < 2 ? 'disabled' : ''}>Einteilen</button>`);
 }
