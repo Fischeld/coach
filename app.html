@@ -315,14 +315,16 @@ const posInfo = p => POSITIONS.find(x => x[0] === p) || ['—', '?', '#6b7280'];
 const STATS = [['ann', 'Annahme', 'ANN'], ['set', 'Zuspiel', 'SET'], ['ang', 'Angriff', 'ANG'], ['blk', 'Block / Blockdeckung', 'BLK'], ['ser', 'Service', 'SER'], ['team', 'Teamfähigkeit', 'TEAM']];
 const ROLE_OF = { Zuspiel: 'Z', Mitte: 'M', Außen: 'A' }; // Libero und Diagonal zählen für die Team-Einteilung nicht
 const ROLE_NAME = { Z: 'Zuspiel', M: 'Mitte', A: 'Außen' };
-const WEIGHTS = { Z: { ann: .15, set: .40, ang: .05, blk: .05, ser: .15, team: .20 }, M: { ann: .05, set: .05, ang: .30, blk: .30, ser: .15, team: .15 },
-  A: { ann: .30, set: .05, ang: .25, blk: .10, ser: .15, team: .15 }, '': { ann: 1 / 6, set: 1 / 6, ang: 1 / 6, blk: 1 / 6, ser: 1 / 6, team: 1 / 6 } };
+// Teamfähigkeit zählt nicht ins Gesamt – sie wird nur bei der Einteilung beachtet (nie 2 mit unter 50 im selben Team)
+const WEIGHTS = { Z: { ann: .15, set: .55, ang: .05, blk: .10, ser: .15 }, M: { ann: .05, set: .05, ang: .35, blk: .40, ser: .15 },
+  A: { ann: .35, set: .05, ang: .35, blk: .10, ser: .15 }, '': { ann: .2, set: .2, ang: .2, blk: .2, ser: .2 } };
+const lowTeam = p => !!(p && p.stats && p.stats.team && p.stats.team < 50);
 const playerRoles = p => p ? [...new Set(posList(p).map(x => ROLE_OF[x]).filter(Boolean))] : [];
 const isRated = p => !!(p && p.stats && STATS.some(([k]) => p.stats[k]));
 const statVal = (p, k) => (p && p.stats && p.stats[k]) || 50;
 function overall(p, role) {
   const w = WEIGHTS[role ?? (playerRoles(p)[0] || '')] || WEIGHTS[''];
-  return Math.round(STATS.reduce((a, [k]) => a + statVal(p, k) * w[k], 0));
+  return Math.round(STATS.reduce((a, [k]) => a + statVal(p, k) * (w[k] || 0), 0));
 }
 const ovrClass = v => v >= 80 ? 'gold' : v >= 65 ? 'silver' : 'bronze';
 const icon = {
@@ -781,7 +783,7 @@ function ratingCard(p) {
   const v = k => (p.stats && p.stats[k]) || 50;
   return `<div class="fut ${ovrClass(overall(p))}" id="fut"><div class="fut-top"><div class="fut-ovr" id="fut-o">${overall(p)}</div><div class="fut-pos" id="fut-p">${playerRoles(p)[0] || posBadge(p)[0]}</div></div>
     ${STATS.map(([k, n, s]) => `<label class="fut-row"><span class="fut-k">${s}</span><input type="range" min="1" max="99" value="${v(k)}" data-k="${k}" oninput="plStatIn(this)"><b id="fut-${k}">${v(k)}</b><span class="tiny muted fut-n">${n}</span></label>`).join('')}
-    <p class="tiny muted" style="margin:8px 0 0">${isRated(p) ? 'Gesamt = nach Hauptposition gewichtet.' : 'Noch nicht bewertet (alle Werte 50). Gesamt = nach Hauptposition gewichtet.'}</p></div>`;
+    <p class="tiny muted" style="margin:8px 0 0">${isRated(p) ? 'Gesamt = nach Hauptposition gewichtet, ohne Teamfähigkeit. Teamfähigkeit sorgt nur dafür, dass nie 2 Spieler unter 50 im selben Team landen.' : 'Noch nicht bewertet (alle Werte 50). Gesamt = nach Hauptposition gewichtet, ohne Teamfähigkeit.'}</p></div>`;
 }
 function plRead() {
   const st = {}; document.querySelectorAll('#fut input[type=range]').forEach(i => st[i.dataset.k] = +i.value);
@@ -1607,10 +1609,10 @@ function teamMissing(s, t) {
 }
 function fairTeams(ids, mode, kWanted) {
   const size = TMODES[mode].size, n = ids.length;
-  if (!size) return balance(ids.map(id => ({ id, role: '', r: ratingOf(id) })), Math.max(2, kWanted || 2), [], 0);
+  if (!size) return balance(ids.map(id => ({ id, role: '', r: ratingOf(id), low: lowTeam(pById(id)) })), Math.max(2, kWanted || 2), [], 0);
   const per = size / 3, k = Math.max(1, Math.floor(n / size)), need = per * k;
   const pool = shuffle(ids).map(id => ({ id, roles: rolesOf(id) })), taken = new Set(), got = { Z: [], M: [], A: [] };
-  const take = (x, role) => { taken.add(x.id); got[role].push({ id: x.id, role, r: ratingOf(x.id, role) }); };
+  const take = (x, role) => { taken.add(x.id); got[role].push({ id: x.id, role, r: ratingOf(x.id, role), low: lowTeam(pById(x.id)) }); };
   const fill = (role, filter) => pool.filter(x => !taken.has(x.id) && filter(x)).sort((a, b) => ratingOf(b.id, role) - ratingOf(a.id, role))
     .forEach(x => { if (got[role].length < need) take(x, role); });
   // 0. Fehlt eine Position, zuerst Spieler nehmen, die sie als Nebenposition haben und deren Hauptposition überbesetzt ist
@@ -1626,21 +1628,22 @@ function fairTeams(ids, mode, kWanted) {
   for (const r of ['Z', 'M', 'A']) fill(r, x => x.roles.includes(r));   // 2. Nebenposition
   for (const r of ['Z', 'M', 'A']) fill(r, x => !x.roles.length);       // 3. Libero/Diagonal/Gäste
   for (const r of ['Z', 'M', 'A']) fill(r, () => true);                 // 4. notfalls andere
-  const extras = pool.filter(x => !taken.has(x.id)).map(x => ({ id: x.id, role: x.roles[0] || '', r: ratingOf(x.id) }));
+  const extras = pool.filter(x => !taken.has(x.id)).map(x => ({ id: x.id, role: x.roles[0] || '', r: ratingOf(x.id), low: lowTeam(pById(x.id)) }));
   return balance([...got.Z, ...got.M, ...got.A], k, extras, per);
 }
 function balance(players, k, extras, per) {
   const T = Array.from({ length: k }, () => []), sum = t => t.reduce((a, m) => a + m.r, 0), avg = t => t.length ? sum(t) / t.length : 0;
-  const cnt = (t, role) => t.filter(m => m.role === role && !m.extra).length;
+  const cnt = (t, role) => t.filter(m => m.role === role && !m.extra).length, lows = t => t.filter(m => m.low).length;
   for (const role of ['Z', 'M', 'A', '']) {
     for (const m of players.filter(x => x.role === role).sort((a, b) => b.r - a.r)) {
       const ok = T.filter(t => !per || cnt(t, role) < per);
-      (ok.length ? ok : T).sort((a, b) => a.length - b.length || sum(a) - sum(b) || Math.random() - .5)[0].push(m);
+      (ok.length ? ok : T).sort((a, b) => (m.low ? lows(a) - lows(b) : 0) || a.length - b.length || sum(a) - sum(b) || Math.random() - .5)[0].push(m);
     }
   }
-  for (const m of extras.sort((a, b) => b.r - a.r)) { m.extra = true; [...T].sort((a, b) => a.length - b.length || avg(a) - avg(b))[0].push(m); }
+  for (const m of extras.sort((a, b) => b.r - a.r)) { m.extra = true; [...T].sort((a, b) => (m.low ? lows(a) - lows(b) : 0) || a.length - b.length || avg(a) - avg(b))[0].push(m); }
   const all = T.flat(), mean = all.reduce((a, m) => a + m.r, 0) / (all.length || 1);
-  const cost = () => T.reduce((a, t) => a + (avg(t) - mean) ** 2, 0);
+  // Hauptregel: nie 2 Spieler mit Teamfähigkeit unter 50 im selben Team
+  const cost = () => T.reduce((a, t) => a + (avg(t) - mean) ** 2 + Math.max(0, lows(t) - 1) * 1e4, 0);
   // Tauschen: gleiche Rolle (oder beide Zusatzspieler) zwischen zwei Teams, solange es fairer wird
   let best = cost();
   for (let it = 0; it < 60; it++) {
@@ -1704,7 +1707,7 @@ function setView(s) {
     const warn = size && t.players.length !== size, miss = teamMissing(s, t);
     return `<div class="card tm-box2 ${sel && teamOf[sel] !== t ? 'drop' : ''}" data-a="tpDropTeam" data-id="${t.id}"><div class="tm-rh"><b>${esc(teamName(s, t))}</b>
       ${t.players.length ? `<span class="tm-avg">Ø ${teamAvg(t)}</span>` : ''}<span class="tag ${warn ? 'off' : 'training'}">${t.players.length}${size ? '/' + size : ''}</span><button class="tm-ed" data-a="editTeam" data-id="${t.id}" aria-label="Team bearbeiten">✎</button></div>
-      <div class="tp-wrap">${t.players.map(id => chip(id, t)).join('') || '<span class="small muted">leer</span>'}</div>${miss.length && t.players.length ? `<div class="tiny tm-miss">fehlt: ${miss.map(r => ROLE_NAME[r]).join(', ')}</div>` : ''}</div>`;
+      <div class="tp-wrap">${t.players.map(id => chip(id, t)).join('') || '<span class="small muted">leer</span>'}</div>${miss.length && t.players.length ? `<div class="tiny tm-miss">fehlt: ${miss.map(r => ROLE_NAME[r]).join(', ')}</div>` : ''}${t.players.filter(id => lowTeam(pById(id))).length > 1 ? '<div class="tiny tm-miss">⚠ 2 Spieler mit Teamfähigkeit unter 50</div>' : ''}</div>`;
   }).join('')}<button class="card tm-new ${sel ? 'drop' : ''}" data-a="tpNewTeam">＋ Neues Team</button></div>`;
   if (s.teams.length > 1) { const av = s.teams.filter(t => t.players.length).map(teamAvg); if (av.length > 1) html += `<p class="tiny muted" style="margin:0 2px 10px">Stärke: Ø ${Math.min(...av)}–${Math.max(...av)}${Math.max(...av) - Math.min(...av) <= 3 ? ' · ausgeglichen ✓' : ''}</p>`; }
   if (pres.length >= 2 && pres.filter(id => isRated(pById(id))).length < pres.length / 2) html += `<p class="tiny muted" style="margin:0 2px 10px">Tipp: Spieler im Tab „Spieler“ bewerten, dann werden die Teams fairer.</p>`;
@@ -1745,12 +1748,13 @@ ACTIONS.tpFill = () => {
   const rest = presentIds(s).filter(x => !inT.has(x)).sort((a, b) => ratingOf(b) - ratingOf(a));
   for (const id of rest) {
     const roles = rolesOf(id);
-    const lack = s.teams.map(t => ({ t, r: teamMissing(s, t).find(r => roles.includes(r)) })).filter(x => x.r);
+    const low = lowTeam(pById(id)), hasLow = t => low && t.players.some(x => lowTeam(pById(x)));
+    const lack = s.teams.map(t => ({ t, r: teamMissing(s, t).find(r => roles.includes(r)) })).filter(x => x.r && !hasLow(x.t));
     let t, role;
     if (lack.length) ({ t, r: role } = lack.sort((a, b) => teamAvg(a.t) - teamAvg(b.t))[0]);
     else {
       const open = s.teams.filter(x => !size || x.players.length < size);
-      t = (open.length ? open : s.teams).sort((a, b) => a.players.length - b.players.length || teamAvg(a) - teamAvg(b))[0];
+      t = (open.length ? open : s.teams).sort((a, b) => hasLow(a) - hasLow(b) || a.players.length - b.players.length || teamAvg(a) - teamAvg(b))[0];
       role = teamMissing(s, t)[0] || roles[0];
     }
     t.players.push(id); if (role) (t.roles = t.roles || {})[id] = role;
