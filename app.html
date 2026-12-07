@@ -176,6 +176,20 @@ video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; ma
 .gast { display: inline-block; font-size: 10.5px; font-weight: 750; padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, var(--match) 22%, transparent); color: var(--match); vertical-align: 1px; }
 .tm-sec { font-size: 12px; font-weight: 750; color: var(--accent); text-transform: uppercase; letter-spacing: .8px; padding: 12px 0 2px; }
 .in-f { min-width: 0; }
+.tm-pool { margin-bottom: 6px; border: 2px solid transparent; }
+.tp-wrap { display: flex; flex-wrap: wrap; gap: 7px; padding: 6px 0 12px; }
+.tp { padding: 8px 12px; border-radius: 12px; background: var(--card2); font-weight: 650; font-size: 15px; border: 2px solid transparent; }
+.tp.g { color: var(--match); }
+.tp.sel { background: var(--accent); color: var(--on-accent); }
+.tm-hint { margin: 4px 2px 10px; }
+.tm-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
+@media (min-width: 640px) { .tm-grid { grid-template-columns: 1fr 1fr; } }
+.tm-box2 { border: 2px solid transparent; }
+.tm-box2 .tm-rh { align-items: center; }
+.tm-box2 .tm-rh b { flex: 1; }
+.tm-ed { width: 30px; height: 30px; border-radius: 9px; background: var(--card2); color: var(--muted); display: grid; place-items: center; font-size: 14px; }
+.tm-new { padding: 16px; text-align: center; font-weight: 700; color: var(--accent); border: 2px dashed var(--line); }
+.drop { border-color: var(--accent) !important; border-style: dashed !important; }
 </style>
 </head>
 <body>
@@ -503,6 +517,7 @@ ACTIONS.guestAdd = el => {
   const o = evOverride(el.dataset.e); o.guests = o.guests || [];
   if (o.guests.some(g => g.name.toLowerCase() === name.toLowerCase())) return toast(`${name} ist schon eingetragen`);
   o.guests.push({ id: 'g' + uid(), name }); save(); render();
+  if (ui.tab === 'teams') return closeSheet();
   if ($('layer').innerHTML && ui.tab !== 'team') eventSheet(el.dataset.e);
 };
 ACTIONS.guestDel = el => {
@@ -1372,7 +1387,7 @@ const nameHtml = id => esc(pName(id)) + (isGuest(id) ? ' <span class="gast">Gast
 const setEvent = s => (s.eventId && findEvent(s.eventId)) || (!s.eventId ? currentEvent() : null);
 // Beim Training als da eingetragen (Spieler + Gäste) = Hauptvorschlag
 function presentIds(s) {
-  const ev = setEvent(s); if (!ev) return [];
+  const ev = setEvent(s); if (!ev) return [...sortedPlayers().map(p => p.id), ...(s.guests || []).map(g => g.id)]; // ohne Training: alle
   const a = data.att[ev.id] || {};
   return [...sortedPlayers().filter(p => a[p.id] === 1).map(p => p.id), ...evGuests(ev.id).map(g => g.id)];
 }
@@ -1524,42 +1539,110 @@ function propagate(rounds) {
 }
 
 /* ---------- Ansicht ---------- */
+// Teams-Tab: öffnet direkt das aktuelle Training. Oben: wer beim Training ist (noch ohne Team),
+// darunter die Teams. Spieler antippen → Team antippen = einteilen.
+function setForTraining(ev) {
+  let s = data.teamSets.filter(x => x.eventId === ev.id).sort((a, b) => (b.created || 0) - (a.created || 0))[0];
+  if (!s) {
+    const d = new Date(ev.start);
+    s = { id: uid(), name: `${ev.title} ${d.getDate()}. ${MON[d.getMonth()]}`, mode: data.settings.teamMode || '3', teams: [], created: Date.now(), eventId: ev.id };
+    data.teamSets.push(s); save();
+  }
+  return s;
+}
 VIEWS.teams = function () {
-  const s = curSet();
-  if (s) return setView(s);
-  ui.setId = null;
-  const sets = [...data.teamSets].sort((a, b) => (b.created || 0) - (a.created || 0));
-  let html = `<div class="wrap"><div class="top"><h1>Teams</h1><span class="muted small">${sets.length ? sets.length + ' Ordner' : ''}</span></div>`;
+  if (!ui.showSets) {
+    let s = curSet();
+    if (!s) { const ev = currentEvent(); if (ev) { s = setForTraining(ev); ui.setId = s.id; } }
+    if (s) return setView(s);
+  }
+  const sets = [...data.teamSets].filter(x => x.teams.length || x.id === ui.setId).sort((a, b) => (b.created || 0) - (a.created || 0));
+  let html = `<div class="wrap"><div class="top">${curSet() || currentEvent() ? `<button class="ib" data-a="backToCur" aria-label="Zurück">${icon.back}</button>` : ''}<h1>Alle Teams</h1></div>`;
   html += sets.length ? `<div class="card">${sets.map(x => {
     const np = x.teams.reduce((a, t) => a + t.players.length, 0);
     return `<button class="row" data-a="openSet" data-id="${x.id}"><div class="tm-ic">${TMODES[x.mode].short}</div><div class="grow"><div class="ell" style="font-weight:650">${esc(x.name)}</div>
       <div class="tiny muted">${x.teams.length} Teams · ${np} Spieler${x.plan ? ' · Spielplan' : ''}${x.bracket ? ' · Turnier' : ''}</div></div><span class="muted">›</span></button>`;
-  }).join('')}</div>` : `<div class="empty">Noch keine Teams.<br>Tippe auf +, um einen Ordner anzulegen (z. B. für das Training heute).</div>`;
-  html += `</div><button class="fab" data-a="newSet" aria-label="Ordner anlegen">+</button>`;
+  }).join('')}</div>` : `<div class="empty">Noch keine Teams.</div>`;
+  html += `</div><button class="fab" data-a="newSet" aria-label="Neue Einteilung">+</button>`;
   $('app').innerHTML = html;
 };
 function setView(s) {
-  const size = TMODES[s.mode].size, inTeams = new Set(s.teams.flatMap(t => t.players));
-  let html = `<div class="wrap"><div class="top"><button class="ib" data-a="closeSet" aria-label="Zurück">${icon.back}</button><h1 class="ell" style="font-size:23px">${esc(s.name)}</h1>
-    <button class="ib" data-a="editSet" aria-label="Ordner bearbeiten">⋯</button></div>
-    <div class="chips" style="margin-bottom:12px"><span class="chip on">${TMODES[s.mode].label}</span><span class="chip">${s.teams.length} Teams · ${inTeams.size} Spieler</span></div>`;
-  const ev = setEvent(s), pres = presentIds(s), open = pres.filter(id => !inTeams.has(id));
-  html += `<button class="card row" data-a="setPickEvent" style="padding:10px 14px;margin-bottom:10px"><div class="grow"><div class="tiny muted" style="font-weight:700;text-transform:uppercase;letter-spacing:1px">Training</div>
-    <div style="font-weight:650">${ev ? `${esc(ev.title)} · ${dstr(new Date(ev.start))}` : 'Kein Training gewählt'}</div><div class="small muted">${ev ? `${pres.length} eingetragen${open.length && s.teams.length ? ` · ${open.length} noch ohne Team` : ''}` : ''}</div></div><span class="muted">Ändern ›</span></button>`;
-  if (!s.teams.length && pres.length >= 2) html += `<button class="btn primary block" data-a="autoTeams" style="margin-bottom:10px">👥 ${pres.length} Eingetragene einteilen</button>`;
-  html += s.teams.length ? s.teams.map(t => {
+  const size = TMODES[s.mode].size, ev = setEvent(s), sel = ui.tmPick;
+  const teamOf = {}; s.teams.forEach(t => t.players.forEach(id => teamOf[id] = t));
+  const pres = presentIds(s), pool = pres.filter(id => !teamOf[id]);
+  const chip = id => `<button class="tp ${sel === id ? 'sel' : ''} ${isGuest(id) ? 'g' : ''}" data-a="tpPick" data-id="${id}">${esc(pName(id))}</button>`;
+  let html = `<div class="wrap"><div class="top"><button class="ib" data-a="showSets" aria-label="Alle Teams">☰</button>
+    <div class="grow" style="min-width:0"><h1 class="ell" style="font-size:22px">${ev ? esc(ev.title) : esc(s.name)}</h1>${ev ? `<div class="small muted">${dstr(new Date(ev.start))}${ev.allDay ? '' : ', ' + hm(new Date(ev.start))}</div>` : ''}</div>
+    <button class="ib" data-a="editSet" aria-label="Einstellungen">⋯</button></div>
+    <div class="seg" style="margin-bottom:12px">${Object.entries(TMODES).map(([k, m]) => `<button class="${s.mode === k ? 'on' : ''}" data-a="setMode" data-v="${k}">${m.short}</button>`).join('')}</div>`;
+  // Beim Training
+  html += `<div class="card tm-pool ${sel && teamOf[sel] ? 'drop' : ''}" data-a="tpDropPool"><div class="tm-rh"><b>${ev ? 'Beim Training' : 'Spieler'} · ${pres.length}</b><span class="tiny muted">${pool.length ? pool.length + ' ohne Team' : pres.length ? 'alle eingeteilt ✓' : ''}</span></div>
+    <div class="tp-wrap">${pool.map(chip).join('') || `<span class="small muted">${pres.length ? '' : ev ? 'Noch niemand eingetragen. Füge Spieler hinzu.' : 'Noch keine Spieler.'}</span>`}</div>
+    <div class="tm-acts" style="margin:8px 0 10px">${ev ? '<button class="btn" data-a="tpAddPlayers">＋ Spieler</button>' : ''}<button class="btn" data-a="tpAddGuest">＋ Gast</button></div></div>`;
+  html += `<p class="tiny muted tm-hint">${sel ? (teamOf[sel] ? `<b>${esc(pName(sel))}</b>: Team antippen zum Verschieben, oder oben „Beim Training“ antippen zum Herausnehmen.` : `<b>${esc(pName(sel))}</b>: jetzt ein Team antippen.`) : 'Spieler antippen, dann das Team antippen.'}</p>`;
+  // Teams
+  html += `<div class="tm-grid">${s.teams.map(t => {
     const warn = size && t.players.length !== size;
-    return `<button class="card tm-team" data-a="editTeam" data-id="${t.id}"><div class="row" style="border:0"><div class="grow"><div style="font-weight:700">${esc(teamName(s, t))}</div>
-      <div class="small ${t.players.length ? '' : 'muted'}">${t.players.length ? t.players.map(nameHtml).join(', ') : 'Noch keine Spieler'}</div></div>
-      <span class="tag ${warn ? 'off' : 'training'}">${t.players.length}${size ? '/' + size : ''}</span></div></button>`;
-  }).join('') : `<div class="empty">Noch keine Teams. Lege Teams an oder teile Spieler zufällig ein.</div>`;
-  html += `<div class="tm-acts"><button class="btn" data-a="editTeam">＋ Team</button><button class="btn" data-a="autoTeams">🎲 Zufällig einteilen</button></div>`;
+    return `<div class="card tm-box2 ${sel && teamOf[sel] !== t ? 'drop' : ''}" data-a="tpDropTeam" data-id="${t.id}"><div class="tm-rh"><b>${esc(teamName(s, t))}</b>
+      <span class="tag ${warn ? 'off' : 'training'}">${t.players.length}${size ? '/' + size : ''}</span><button class="tm-ed" data-a="editTeam" data-id="${t.id}" aria-label="Team bearbeiten">✎</button></div>
+      <div class="tp-wrap">${t.players.map(chip).join('') || '<span class="small muted">leer</span>'}</div></div>`;
+  }).join('')}<button class="card tm-new ${sel ? 'drop' : ''}" data-a="tpNewTeam">＋ Neues Team</button></div>`;
+  if (pool.length && s.teams.length) html += `<button class="btn block" data-a="tpFill">🎲 Rest zufällig verteilen</button>`;
+  if (!s.teams.length && pres.length >= 2) html += `<button class="btn block" data-a="autoTeams">🎲 Alle zufällig einteilen</button>`;
   if (s.teams.length >= 2) html += `<div class="tm-acts"><button class="btn primary" data-a="makePlan">📋 Spielplan</button><button class="btn primary" data-a="makeBracket">🏆 Turnierbaum</button></div>`;
   if (s.plan) html += planView(s);
   if (s.bracket) html += bracketView(s);
   html += `</div>`;
   $('app').innerHTML = html;
 }
+ACTIONS.showSets = () => { ui.showSets = true; ui.tmPick = null; render(); window.scrollTo(0, 0); };
+ACTIONS.backToCur = () => { ui.showSets = false; render(); };
+ACTIONS.setMode = el => { const s = curSet(); if (s.mode !== el.dataset.v) { s.mode = el.dataset.v; data.settings.teamMode = s.mode; delete s.plan; delete s.bracket; save(); render(); } };
+ACTIONS.tpPick = el => { ui.tmPick = ui.tmPick === el.dataset.id ? null : el.dataset.id; render(); };
+function tpMove(target) {
+  const s = curSet(), id = ui.tmPick; if (!id) return false;
+  s.teams.forEach(t => t.players = t.players.filter(x => x !== id));
+  if (target) target.players.push(id);
+  ui.tmPick = null; save(); render(); return true;
+}
+ACTIONS.tpDropTeam = el => { const t = tById(curSet(), el.dataset.id); if (!ui.tmPick) return toast('Erst einen Spieler antippen'); if (t.players.includes(ui.tmPick)) { ui.tmPick = null; return render(); } tpMove(t); };
+ACTIONS.tpDropPool = () => { const s = curSet(); if (ui.tmPick && s.teams.some(t => t.players.includes(ui.tmPick))) tpMove(null); };
+ACTIONS.tpNewTeam = () => { const s = curSet(), t = { id: uid(), name: '', players: [] }; s.teams.push(t); if (!tpMove(t)) { save(); render(); } };
+ACTIONS.tpFill = () => {
+  const s = curSet(), size = TMODES[s.mode].size, inT = new Set(s.teams.flatMap(t => t.players));
+  for (const id of shuffle(presentIds(s).filter(x => !inT.has(x)))) {
+    const open = s.teams.filter(t => !size || t.players.length < size).sort((a, b) => a.players.length - b.players.length);
+    let t = open[0];
+    if (!t) { t = { id: uid(), name: '', players: [] }; s.teams.push(t); }
+    t.players.push(id);
+  }
+  save(); render();
+};
+ACTIONS.tpSetGuest = () => { const n = $('g-new').value.trim(); if (!n) return toast('Name eingeben'); const s = curSet(); (s.guests = s.guests || []).push({ id: 'g' + uid(), name: n }); save(); closeSheet(); render(); };
+// Spieler zum Training hinzufügen (= als da eintragen) und Gäste
+ACTIONS.tpAddPlayers = () => {
+  const s = curSet(), ev = setEvent(s), a = data.att[ev.id] || {};
+  sheet(`${sheetHead('Wer ist noch da?')}<p class="small muted" style="margin-top:0">Antippen trägt den Spieler beim Training als „da“ ein.</p>
+    <div class="card">${sortedPlayers().map(p => `<button class="row tm-pick ${a[p.id] === 1 ? 'on' : ''}" data-a="tpAtt" data-id="${p.id}"><span class="tm-box">${a[p.id] === 1 ? '✓' : ''}</span><div class="grow ell">${esc(p.name)}</div><span class="tiny muted">${esc(posText(p))}</span></button>`).join('') || '<div class="empty">Noch keine Spieler.</div>'}</div>
+    <label class="f">Neuer Spieler</label><div class="row" style="border:0;padding:6px 0 0"><input class="in-f grow" id="tp-new" placeholder="Name" style="margin:0"><button class="btn" data-a="tpNewPlayer">＋</button></div>
+    <div style="height:12px"></div><button class="btn primary block" data-close="1">Fertig</button>`);
+};
+ACTIONS.tpAtt = el => { const s = curSet(), ev = setEvent(s); const was = (data.att[ev.id] || {})[el.dataset.id] === 1; setAtt(ev.id, el.dataset.id); if (was) s.teams.forEach(t => t.players = t.players.filter(x => x !== el.dataset.id)); render(); ACTIONS.tpAddPlayers(); };
+ACTIONS.tpNewPlayer = () => {
+  const name = $('tp-new').value.trim(); if (!name) return toast('Name eingeben');
+  const ev = setEvent(curSet()); let p = data.players.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (!p) { p = { id: uid(), name, num: '', pos: [] }; data.players.push(p); }
+  const a = data.att[ev.id] || (data.att[ev.id] = {}); a[p.id] = 1; save(); render(); ACTIONS.tpAddPlayers();
+};
+ACTIONS.tpAddGuest = () => {
+  const s = curSet(), ev = setEvent(s);
+  if (!ev) return sheet(`${sheetHead('Gastspieler')}<input class="in-f" id="g-new" placeholder="Name des Gastes"><div style="height:10px"></div><button class="btn primary block" data-a="tpSetGuest">Hinzufügen</button>`, el => setTimeout(() => el.querySelector('#g-new').focus(), 50));
+  const have = new Set(evGuests(ev.id).map(g => g.name.toLowerCase())), prev = allGuestNames().filter(n => !have.has(n.toLowerCase())).slice(0, 12);
+  sheet(`${sheetHead('Gastspieler')}<input class="in-f" id="g-new" placeholder="Name des Gastes">
+    <div style="height:10px"></div><button class="btn primary block" data-a="guestAdd" data-e="${esc(ev.id)}">Hinzufügen</button>
+    ${prev.length ? `<div class="tiny muted" style="margin:12px 0 6px">Frühere Gäste:</div><div class="chips">${prev.map(n => `<button class="chip" data-a="guestAdd" data-e="${esc(ev.id)}" data-n="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>` : ''}`,
+    el => setTimeout(() => { const i = el.querySelector('#g-new'); if (i) i.focus(); }, 50));
+};
 const unitLabel = (s, ids) => ids.map(id => { const t = tById(s, id); return t ? esc(teamName(s, t)) : '?'; }).join(' + ');
 const unitPlayers = (s, ids) => ids.map(id => { const t = tById(s, id); return t ? esc(firstNames(t)) : ''; }).filter(Boolean).join(' · ');
 function planView(s) {
@@ -1605,8 +1688,8 @@ ACTIONS.setPickEvent = () => {
   sheet(`${sheetHead('Training wählen')}<p class="small muted" style="margin-top:0">Die dort eingetragenen Spieler und Gäste werden als Vorschlag verwendet.</p><div class="card">${evs.map(e => { const d = new Date(e.start), n = attCount(e.id); return `<button class="row" data-a="setEventPick" data-id="${esc(e.id)}"><div class="grow"><div>${esc(e.title)}${s.eventId === e.id ? ' ✓' : ''}</div><div class="small muted">${dstr(d)}${e.allDay ? '' : ', ' + hm(d)}${n.yes || n.guests ? ` · ${n.yes + n.guests} eingetragen` : ''}</div></div><span class="tag ${e.type}">${e.type === 'match' ? 'Match' : 'Training'}</span></button>`; }).join('') || '<div class="empty">Keine Termine</div>'}</div>`);
 };
 ACTIONS.setEventPick = el => { curSet().eventId = el.dataset.id; save(); closeSheet(); render(); };
-ACTIONS.openSet = el => { ui.setId = el.dataset.id; render(); window.scrollTo(0, 0); };
-ACTIONS.closeSet = () => { ui.setId = null; render(); window.scrollTo(0, 0); };
+ACTIONS.openSet = el => { ui.setId = el.dataset.id; ui.showSets = false; ui.tmPick = null; render(); window.scrollTo(0, 0); };
+ACTIONS.closeSet = () => { ui.showSets = true; render(); window.scrollTo(0, 0); };
 function setForm(s) {
   const ev = s ? null : currentEvent(), d = ev ? new Date(ev.start) : new Date();
   return `<label class="f">Name<input class="in-f" id="ts-n" value="${esc(s ? s.name : (ev ? ev.title : 'Training') + ' ' + d.getDate() + '. ' + MON[d.getMonth()])}"></label>
@@ -1622,8 +1705,7 @@ ACTIONS.tsCreate = () => {
   const name = $('ts-n').value.trim() || 'Teams';
   const ev = currentEvent();
   const s = { id: uid(), name, mode: tsModeVal(), teams: [], created: Date.now(), eventId: ev ? ev.id : null };
-  data.teamSets.push(s); ui.setId = s.id; save(); closeSheet(); render();
-  if (presentIds(s).length >= 2) ACTIONS.autoTeams(); // Hauptvorschlag: Eingetragene direkt einteilen
+  data.teamSets.push(s); ui.setId = s.id; ui.showSets = false; save(); closeSheet(); render();
 };
 ACTIONS.editSet = () => {
   const s = curSet();
@@ -1644,7 +1726,7 @@ ACTIONS.tsCopy = () => {
 };
 ACTIONS.tsDel = () => sheet(`${sheetHead('Ordner löschen?')}<p>„${esc(curSet().name)}“ mit allen Teams, Spielplan und Turnierbaum wird gelöscht. Die Spieler bleiben erhalten.</p>
   <button class="btn block danger" data-a="tsDelYes">Löschen</button><button class="btn block" data-close="1">Abbrechen</button>`);
-ACTIONS.tsDelYes = () => { data.teamSets = data.teamSets.filter(x => x.id !== ui.setId); ui.setId = null; save(); closeSheet(); render(); };
+ACTIONS.tsDelYes = () => { data.teamSets = data.teamSets.filter(x => x.id !== ui.setId); ui.setId = null; ui.showSets = true; save(); closeSheet(); render(); };
 
 // Team bearbeiten: Name + Spieler wählen (auch neue Spieler direkt anlegen)
 function teamSheet(t, sel) {
