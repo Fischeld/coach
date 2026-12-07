@@ -12,11 +12,11 @@
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>:root {
   --bg: #0d0f12; --card: #171a1f; --card2: #21252c; --text: #f1f3f6; --muted: #8a919d; --line: #262a31;
-  --accent: #60a5fa; --on-accent: #06192e; --train: #60a5fa; --match: #fb923c; --ok: #34d399; --no: #f87171;
+  --accent: #60a5fa; --on-accent: #06192e; --train: #22c55e; --match: #fb923c; --ok: #34d399; --no: #f87171;
   --court: #c7834a; --court2: #b87640; --courtline: #fff;
 }
 @media (prefers-color-scheme: light) {
-  :root { --bg: #f4f5f8; --card: #fff; --card2: #eceef2; --text: #111317; --muted: #6b7280; --line: #e3e6ea; --accent: #2563eb; --on-accent: #fff; --train: #2563eb; --match: #ea580c; --ok: #10b981; --no: #dc2626; }
+  :root { --bg: #f4f5f8; --card: #fff; --card2: #eceef2; --text: #111317; --muted: #6b7280; --line: #e3e6ea; --accent: #2563eb; --on-accent: #fff; --train: #16a34a; --match: #ea580c; --ok: #10b981; --no: #dc2626; }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -209,6 +209,36 @@ video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; ma
 .fut-k { font-weight: 800; font-size: 13px; }
 .fut-row input { width: 100%; accent-color: var(--accent); }
 .fut-row b { text-align: right; font-size: 16px; }
+.ses { padding: 4px 14px 12px; margin-bottom: 14px; }
+.ses-head { padding: 10px 0; }
+.ses-stat { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0 2px; }
+.ses-badge { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--card2); }
+.ses-live .ses-badge { background: var(--ok); color: #05261a; }
+.ses-done .ses-badge { background: var(--train); color: #fff; }
+.ses-open .ses-badge { background: color-mix(in srgb, var(--match) 25%, transparent); color: var(--match); }
+.ses-cnt { font-size: 14px; } b.ok { color: var(--ok); } b.no { color: var(--no); }
+.ses-done .tiles { opacity: .75; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tile { display: flex; align-items: center; gap: 8px; padding: 10px; min-height: 52px; border-radius: 14px; background: var(--card2); border: 2px solid transparent; text-align: left; }
+.tile-pos { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #0b1020; flex: none; }
+.tile-n { flex: 1; min-width: 0; font-weight: 650; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-c { font-weight: 900; font-size: 16px; flex: none; }
+.tile.on { background: color-mix(in srgb, var(--ok) 22%, var(--card2)); border-color: var(--ok); }
+.tile.on .tile-c { color: var(--ok); }
+.tile.gast-t { background: color-mix(in srgb, var(--match) 18%, var(--card2)); border-color: var(--match); }
+.tile.gast-t .tile-c { color: var(--muted); font-size: 13px; }
+.tile-add { justify-content: center; color: var(--accent); font-weight: 700; border: 2px dashed var(--line); background: none; }
+/* Kalender: Tage mit Training grün, mit Match orange, beendet ausgeblichen */
+.cal-d.has-t { background: var(--train); color: #fff; }
+.cal-d.has-m { background: var(--match); color: #fff; }
+.cal-d.has-t.has-m { background: linear-gradient(135deg, var(--train) 50%, var(--match) 50%); }
+.cal-d.fin { opacity: .42; }
+.cal-d.has-off { background: repeating-linear-gradient(135deg, var(--card2) 0 6px, var(--card) 6px 12px); }
+.cal-d.has-off .num { text-decoration: line-through; color: var(--muted); }
+.cal-d.today.has-t .num, .cal-d.today.has-m .num { background: #fff; color: #111; }
+.cal-d.sel { border-color: var(--text); }
+.cal-d.has-t .dots, .cal-d.has-m .dots { display: none; }
+.cal-d.has-t .cal-ev, .cal-d.has-m .cal-ev { background: rgba(255,255,255,.22) !important; color: #fff !important; }
 </style>
 </head>
 <body>
@@ -490,7 +520,7 @@ const sinceMap = memo(() => { const m = {}; for (const p of data.players) m[p.id
 function allEventsRaw() {
   const list = [...(data.icsCache || []).map(e => ({ ...e })), ...data.manualEvents.flatMap(expandManual)].map(e => {
     const o = data.events[e.id] || {};
-    return { ...e, type: o.type || e.type || guessType(e.title), off: o.status === 'off', manual: !!e.sid };
+    return { ...e, type: o.type || e.type || guessType(e.title), off: o.status === 'off', done: !!o.done, manual: !!e.sid };
   });
   return list.sort((a, b) => a.start - b.start);
 }
@@ -516,7 +546,7 @@ function playerStats(pid) {
   const since = playerSince(p), now = Date.now();
   let yes = 0, no = 0;
   for (const e of allEvents()) {
-    if (e.off || e.start > now || !attTaken(e.id)) continue;
+    if (e.off || !attTaken(e.id) || (!e.done && e.start > now)) continue; // beendet oder vorbei mit Einträgen
     if (isDa(data.att[e.id], pid)) yes++; else if (e.end >= since) no++;
   }
   return { yes, no, pct: yes + no ? Math.round(yes / (yes + no) * 100) : null };
@@ -532,6 +562,48 @@ function attCount(eid) {
   const e = findEvent(eid), no = data.players.filter(p => a[p.id] !== 1 && (!e || e.end >= playerSince(p))).length;
   return { yes, no, guests };
 }
+/* ---------- Training-Session: wer ist da? ----------
+   Große Kacheln: antippen = da (grün). „Training beenden“ schließt die Anwesenheit ab:
+   alle, die nicht grün sind, haben gefehlt. Beendete Trainings erscheinen im Kalender ausgeblichen. */
+function evState(e) {
+  const now = Date.now();
+  if (e.off) return ['off', 'Ausgefallen'];
+  if (e.done) return ['done', 'Beendet ✓'];
+  if (now >= e.start && now <= e.end) return ['live', 'Läuft gerade'];
+  if (now < e.start) return ['plan', 'Geplant'];
+  return ['open', 'Vorbei – noch nicht beendet'];
+}
+function sessionBlock(e, inSheet) {
+  const a = data.att[e.id] || {}, players = sortedPlayers(), gs = evGuests(e.id), d = new Date(e.start), [st, stTxt] = evState(e);
+  const da = players.filter(p => a[p.id] === 1).length, fehlt = players.length - da;
+  let h = `<div class="card ses ses-${st}">
+    ${inSheet ? '' : `<button class="row ses-head" data-a="pickAttEvent"><div class="grow"><div style="font-weight:750;font-size:17px">${esc(e.title)}</div><div class="small muted">${dstr(d)}${e.allDay ? '' : ', ' + hm(d) + '–' + hm(new Date(e.end))}</div></div><span class="small muted">Ändern ›</span></button>`}
+    <div class="ses-stat"><span class="ses-badge">${stTxt}</span><span class="ses-cnt"><b class="ok">${da + gs.length}</b> da${gs.length ? ` <span class="muted">(davon ${gs.length} Gast${gs.length > 1 ? 'e' : ''})</span>` : ''} · <b class="no">${da ? fehlt : '–'}</b> fehlt</span></div>
+    <p class="tiny muted" style="margin:2px 0 10px">${e.done ? 'Abgeschlossen. Wer nicht grün ist, hat gefehlt.' : 'Tippe auf alle, die da sind – sie werden grün. Wer am Ende nicht grün ist, hat gefehlt.'}</p>
+    <div class="tiles">${players.map(p => { const on = a[p.id] === 1, [short, col] = posBadge(p);
+      return `<button class="tile ${on ? 'on' : ''}" data-a="att" data-e="${esc(e.id)}" data-p="${p.id}"><span class="tile-pos" style="background:${col}">${short}</span><span class="tile-n">${esc(p.name)}</span><span class="tile-c">${on ? '✓' : ''}</span></button>`; }).join('')}
+      ${gs.map(g => `<button class="tile on gast-t" data-a="guestDel" data-e="${esc(e.id)}" data-g="${g.id}"><span class="tile-pos" style="background:var(--match)">G</span><span class="tile-n">${esc(g.name)}</span><span class="tile-c">✕</span></button>`).join('')}
+      <button class="tile tile-add" data-a="sesGuest" data-e="${esc(e.id)}">＋ Gast</button></div>
+    ${players.length ? `<div class="tm-acts" style="margin:12px 0 4px">${e.done ? `<button class="btn" data-a="reopenTraining" data-id="${esc(e.id)}">Wieder öffnen</button>` : `<button class="btn" data-a="attAll" data-id="${esc(e.id)}">Alle da</button><button class="btn primary" data-a="endTraining" data-id="${esc(e.id)}">✓ ${e.type === 'match' ? 'Match' : 'Training'} beenden</button>`}</div>` : '<p class="small muted">Lege zuerst Spieler an (unten auf +).</p>'}
+  </div>`;
+  return h;
+}
+const reshow = id => { render(); if ($('layer').innerHTML && ui.tab === 'cal') eventSheet(id); };
+ACTIONS.endTraining = el => {
+  const id = el.dataset.id, a = data.att[id] || {}, players = sortedPlayers(), da = players.filter(p => a[p.id] === 1), miss = players.filter(p => a[p.id] !== 1);
+  if (!da.length && !evGuests(id).length) return toast('Erst eintragen, wer da ist');
+  sheet(`${sheetHead('Training beenden?')}<p><b class="ok">${da.length} da</b>${evGuests(id).length ? ` + ${evGuests(id).length} Gast` : ''} · <b class="no">${miss.length} gefehlt</b></p>
+    ${miss.length ? `<p class="small muted">Gefehlt: ${miss.map(p => esc(p.name)).join(', ')}</p>` : ''}
+    <p class="small muted">Danach ist die Anwesenheit eingetragen und das Training erscheint im Kalender ausgeblichen. Du kannst es später wieder öffnen.</p>
+    <button class="btn block primary" data-a="endYes" data-id="${esc(id)}">✓ Beenden</button><button class="btn block" data-close="1">Abbrechen</button>`);
+};
+ACTIONS.endYes = el => { evOverride(el.dataset.id).done = Date.now(); save(); closeSheet(); render(); toast('Training beendet, Anwesenheit eingetragen'); };
+ACTIONS.reopenTraining = el => { delete evOverride(el.dataset.id).done; save(); reshow(el.dataset.id); };
+ACTIONS.sesGuest = el => sheet(`${sheetHead('Gastspieler')}<input class="in-f" id="g-new" placeholder="Name des Gastes"><div style="height:10px"></div>
+  <button class="btn primary block" data-a="guestAdd" data-e="${esc(el.dataset.e)}">Hinzufügen</button>
+  ${allGuestNames().length ? `<div class="tiny muted" style="margin:12px 0 6px">Frühere Gäste:</div><div class="chips">${allGuestNames().filter(n => !evGuests(el.dataset.e).some(g => g.name.toLowerCase() === n.toLowerCase())).slice(0, 12).map(n => `<button class="chip" data-a="guestAdd" data-e="${esc(el.dataset.e)}" data-n="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>` : ''}`,
+  s => setTimeout(() => { const i = s.querySelector('#g-new'); if (i) i.focus(); }, 50));
+
 // Gastspieler je Termin: data.events[eventId].guests = [{ id, name }]
 const evGuests = eid => (data.events[eid] && data.events[eid].guests) || [];
 function allGuestNames() {
@@ -551,20 +623,19 @@ ACTIONS.guestAdd = el => {
   const name = (el.dataset.n || ($('g-new') && $('g-new').value) || '').trim(); if (!name) return toast('Name eingeben');
   const o = evOverride(el.dataset.e); o.guests = o.guests || [];
   if (o.guests.some(g => g.name.toLowerCase() === name.toLowerCase())) return toast(`${name} ist schon eingetragen`);
-  o.guests.push({ id: 'g' + uid(), name }); save(); render();
-  if (ui.tab === 'teams') return closeSheet();
-  if ($('layer').innerHTML && ui.tab !== 'team') eventSheet(el.dataset.e);
+  o.guests.push({ id: 'g' + uid(), name }); save();
+  if (ui.tab === 'cal') { render(); return eventSheet(el.dataset.e); }
+  closeSheet(); render();
 };
 ACTIONS.guestDel = el => {
-  const o = evOverride(el.dataset.e); o.guests = (o.guests || []).filter(g => g.id !== el.dataset.g); save(); render();
-  if ($('layer').innerHTML && ui.tab !== 'team') eventSheet(el.dataset.e);
+  const o = evOverride(el.dataset.e); o.guests = (o.guests || []).filter(g => g.id !== el.dataset.g); save(); reshow(el.dataset.e);
 };
 
 /* ---------- Seite: Termine (Monatskalender) ---------- */
 function evRow(e) {
   const d = new Date(e.start), c = attCount(e.id), past = isPast(e);
-  const status = e.off ? '<span class="tag off">Ausgefallen</span>' : (c.yes || c.guests) ? `<span class="tiny muted">✓ ${c.yes}${c.guests ? ' + ' + c.guests + ' Gast' + (c.guests > 1 ? 'e' : '') : ''}${past ? ' · ✗ ' + c.no : ''}</span>` : '';
-  return `<div class="card" style="margin-bottom:8px"><button class="row" data-a="openEvent" data-id="${esc(e.id)}" style="${e.off ? 'opacity:.55' : ''}">
+  const status = e.off ? '<span class="tag off">Ausgefallen</span>' : e.done ? `<span class="tiny muted">Beendet · ✓ ${c.yes + c.guests} · ✗ ${c.no}</span>` : (c.yes || c.guests) ? `<span class="tiny muted">✓ ${c.yes}${c.guests ? ' + ' + c.guests + ' Gast' + (c.guests > 1 ? 'e' : '') : ''}${past ? ' · ✗ ' + c.no : ''}</span>` : '';
+  return `<div class="card" style="margin-bottom:8px;${e.off || e.done ? 'opacity:.5' : ''}"><button class="row" data-a="openEvent" data-id="${esc(e.id)}">
     <div class="ev-bar ${e.off ? 'off' : e.type}"></div>
     <div class="grow"><div class="ell" style="font-weight:650">${esc(e.title)}</div><div class="small muted ell">${e.allDay ? 'Ganztägig' : hm(d) + '–' + hm(new Date(e.end))}${e.loc ? ' · ' + esc(e.loc) : ''}</div></div>
     <div style="text-align:right"><span class="tag ${e.type}">${e.type === 'match' ? 'Match' : 'Training'}</span><div>${status}</div></div></button></div>`;
@@ -581,7 +652,9 @@ VIEWS.cal = function () {
   let cells = '';
   for (let i = 0; i < rows * 7; i++) {
     const d = new Date(y, mo, 1 - offset + i), k = dkey(d), evs = byDay[k] || [];
-    const cls = ['cal-d', d.getMonth() !== mo ? 'out' : '', k === tk ? 'today' : '', k === ui.calDay ? 'sel' : ''].join(' ');
+    const on = evs.filter(e => !e.off), hasT = on.some(e => e.type !== 'match'), hasM = on.some(e => e.type === 'match');
+    const fin = on.length && on.every(e => e.done), offOnly = evs.length && !on.length;
+    const cls = ['cal-d', d.getMonth() !== mo ? 'out' : '', k === tk ? 'today' : '', k === ui.calDay ? 'sel' : '', hasT ? 'has-t' : '', hasM ? 'has-m' : '', fin ? 'fin' : '', offOnly ? 'has-off' : ''].join(' ');
     cells += `<button class="${cls}" data-a="calDay" data-k="${k}"><span class="num">${d.getDate()}</span>
       <span class="dots">${evs.slice(0, 3).map(e => `<i class="dot ${e.off ? 'off' : e.type}"></i>`).join('')}</span>
       ${evs.slice(0, 3).map(e => `<span class="cal-ev ${e.off ? 'off' : e.type}">${e.allDay ? '' : hm(new Date(e.start)) + ' '}${esc(e.title)}</span>`).join('')}</button>`;
@@ -597,7 +670,7 @@ VIEWS.cal = function () {
       <button class="ib" data-a="${Host.inScriptable ? 'calRefresh' : 'syncSheet'}" aria-label="Abgleich" style="position:relative">${icon.sync}${!Host.inScriptable && unsyncedChanges() ? '<span style="position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--match)"></span>' : ''}</button>
       ${Host.inScriptable ? `<button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button>` : ''}</div>
     <div class="cal-grid" id="calgrid">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(w => `<div class="cal-wd">${w}</div>`).join('')}${cells}</div>
-    <div class="legend tiny muted"><span><i class="dot training"></i> Training</span><span><i class="dot match"></i> Match</span><span><i class="dot off"></i> Ausgefallen</span></div>
+    <div class="legend tiny muted"><span><i class="dot training"></i> Training</span><span><i class="dot match"></i> Match</span><span><i class="dot training" style="opacity:.4"></i> Beendet</span><span><i class="dot off"></i> Ausgefallen</span></div>
     <h3>${ui.calDay === tk ? 'Heute · ' : ''}${WDL[sel.getDay()]}, ${sel.getDate()}. ${MONL[sel.getMonth()]}</h3>
     ${selEvs.length ? selEvs.map(evRow).join('') : `<div class="card" style="padding:16px;text-align:center"><span class="muted">Kein Termin</span></div>`}
     ${!data.manualEvents.length && !(data.icsCache || []).length ? `<div class="empty" style="padding:18px 6px"><p style="margin:0 0 10px">Trag dein Training einmal ein – es wiederholt sich dann jede Woche.</p><button class="btn primary" data-a="newEvent">Training anlegen</button></div>` : ''}
@@ -630,12 +703,7 @@ function eventSheet(id) {
     <div class="muted">${WDL[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} ${d.getFullYear()}${e.allDay ? '' : ' · ' + hm(d) + '–' + hm(new Date(e.end))}${e.loc ? '<br>' + esc(e.loc) : ''}</div>
     <h3>Art</h3><div class="seg"><button data-a="evType" data-id="${esc(id)}" data-v="training" class="${e.type === 'training' ? 'on' : ''}">Training</button><button data-a="evType" data-id="${esc(id)}" data-v="match" class="${e.type === 'match' ? 'on' : ''}">Match</button></div>
     <h3>Stattgefunden?</h3><div class="seg"><button data-a="evOff" data-id="${esc(id)}" data-v="0" class="${!e.off ? 'on' : ''}">✓ Findet statt</button><button data-a="evOff" data-id="${esc(id)}" data-v="1" class="${e.off ? 'on' : ''}">✗ Ausgefallen</button></div>
-    ${e.off ? '<p class="small muted">Ausgefallene Termine zählen nicht für die Anwesenheit.</p>' : `
-    <h3>Wer war da? · ✓ ${c.yes}${c.yes ? ' · ✗ ' + c.no : ''}</h3>
-    <p class="tiny muted" style="margin-top:0">Nur antippen, wer gekommen ist. Alle anderen haben automatisch gefehlt.</p>
-    ${players.length ? `<div class="chips" style="margin-bottom:8px"><button class="chip" data-a="attAll" data-id="${esc(id)}">Alle da</button><button class="chip" data-a="attClear" data-id="${esc(id)}">Zurücksetzen</button></div>
-    <div class="card">${players.map(p => attRow(id, p, a[p.id])).join('')}</div>` : '<p class="small muted">Lege zuerst Spieler an (Reiter „Spieler“).</p>'}
-    ${guestBlock(id)}`}
+    ${e.off ? '<p class="small muted">Ausgefallene Termine zählen nicht für die Anwesenheit.</p>' : `<h3>Wer ist da?</h3>${sessionBlock(e, true)}`}
     <h3>Trainingsplan</h3>
     ${plans.map(t => `<button class="btn block" data-a="openPlan" data-id="${t.id}">📋 ${esc(t.title)}</button>`).join('')}
     <button class="btn block" data-a="planForEvent" data-id="${esc(id)}">+ Plan für diesen Termin</button>
@@ -652,9 +720,9 @@ ACTIONS.openEvent = el => eventSheet(el.dataset.id);
 ACTIONS.evType = el => { evOverride(el.dataset.id).type = el.dataset.v; save(); render(); eventSheet(el.dataset.id); };
 ACTIONS.evOff = el => { const o = evOverride(el.dataset.id); if (el.dataset.v === '1') o.status = 'off'; else delete o.status; save(); render(); eventSheet(el.dataset.id); };
 const daBtn = (eid, pid, v) => `<button class="da ${v === 1 ? 'on' : ''}" data-a="att" data-e="${esc(eid)}" data-p="${pid}" aria-label="war da">${v === 1 ? '✓ da' : 'da?'}</button>`;
-ACTIONS.att = el => { setAtt(el.dataset.e, el.dataset.p); render(); if ($('layer').innerHTML) { if (ui.tab === 'team') return; eventSheet(el.dataset.e); } };
-ACTIONS.attAll = el => { const a = data.att[el.dataset.id] = {}; data.players.forEach(p => a[p.id] = 1); save(); render(); eventSheet(el.dataset.id); };
-ACTIONS.attClear = el => { delete data.att[el.dataset.id]; save(); render(); eventSheet(el.dataset.id); };
+ACTIONS.att = el => { setAtt(el.dataset.e, el.dataset.p); reshow(el.dataset.e); };
+ACTIONS.attAll = el => { const a = data.att[el.dataset.id] = {}; data.players.forEach(p => a[p.id] = 1); save(); reshow(el.dataset.id); };
+ACTIONS.attClear = el => { delete data.att[el.dataset.id]; save(); reshow(el.dataset.id); };
 ACTIONS.delEvent = el => sheet(`${sheetHead('Löschen?')}<p>Die eingetragene Anwesenheit dieser Termine zählt danach nicht mehr.</p><button class="btn block danger" data-a="delEventYes" data-id="${esc(el.dataset.id)}">Löschen</button><button class="btn block" data-close="1">Abbrechen</button>`);
 ACTIONS.delEventYes = el => { data.manualEvents = data.manualEvents.filter(e => e.id !== el.dataset.id); save(); closeSheet(); render(); };
 
@@ -744,20 +812,15 @@ VIEWS.team = function () {
   const players = sortedPlayers();
   const a = ev ? data.att[ev.id] || {} : {};
   let html = `<div class="wrap"><div class="top"><h1>Spieler</h1><span class="muted small">${players.length}</span></div>`;
-  if (ev) {
-    const d = new Date(ev.start);
-    html += `<button class="card row" data-a="pickAttEvent" style="padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="tiny muted" style="font-weight:700;text-transform:uppercase;letter-spacing:1px">Wer war da? – Termin</div>
-      <div style="font-weight:650">${esc(ev.title)} <span class="tag ${ev.type}">${ev.type === 'match' ? 'Match' : 'Training'}</span></div><div class="small muted">${dstr(d)}${ev.allDay ? '' : ', ' + hm(d)}</div></div><span class="muted">Ändern ›</span></button>`;
-    html += `<p class="tiny muted" style="margin:-4px 2px 10px">Tippe bei allen auf „da?“, die gekommen sind. Wer nicht eingetragen ist, hat automatisch gefehlt.</p>`;
-  } else html += `<p class="small muted">Sobald Termine da sind, kannst du hier eintragen, wer da war.</p>`;
+  if (ev) html += sessionBlock(ev);
+  else html += `<p class="small muted">Sobald Termine da sind, kannst du hier eintragen, wer da ist.</p>`;
+  html += `<h3>Kader · ${players.length}</h3>`;
   html += players.length ? `<div class="card">${players.map(p => {
-    const s = playerStats(p.id), [short, col] = posBadge(p), v = a[p.id];
+    const s = playerStats(p.id), [short, col] = posBadge(p);
     return `<div class="row"><button class="pos" style="background:${col}" data-a="editPlayer" data-id="${p.id}">${p.num ? esc(p.num) : short}</button>
       <button class="grow" data-a="editPlayer" data-id="${p.id}"><div class="ell" style="font-weight:650">${isRated(p) ? `<span class="ovr ${ovrClass(overall(p))}">${overall(p)}</span> ` : ''}${esc(p.name)}</div>
-      <div class="tiny muted">${esc(posText(p) || '—')} · ✓ ${s.yes} · ✗ ${s.no}${s.pct != null ? ` · ${s.pct} %` : ''}</div>${s.pct != null ? `<div class="bar"><i style="width:${s.pct}%"></i></div>` : ''}</button>
-      ${ev && !ev.off ? daBtn(ev.id, p.id, v) : ''}</div>`;
-  }).join('')}</div>` : `<div class="empty">Noch keine Spieler. Tippe auf +.</div>`;
-  if (ev && !ev.off) html += guestBlock(ev.id) + '<div style="height:64px"></div>';
+      <div class="tiny muted">${esc(posText(p) || '—')} · ✓ ${s.yes} · ✗ ${s.no}${s.pct != null ? ` · ${s.pct} %` : ''}</div>${s.pct != null ? `<div class="bar"><i style="width:${s.pct}%"></i></div>` : ''}</button><span class="muted">›</span></div>`;
+  }).join('')}</div><div style="height:64px"></div>` : `<div class="empty">Noch keine Spieler. Tippe auf +.</div>`;
   html += `</div><button class="fab" data-a="editPlayer" aria-label="Spieler hinzufügen">+</button>`;
   $('app').innerHTML = html;
 };
