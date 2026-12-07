@@ -250,6 +250,8 @@ video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; ma
 .cal-d.sel { border-color: var(--text); }
 .cal-d.has-t .dots, .cal-d.has-m .dots { display: none; }
 .cal-d.has-t .cal-ev, .cal-d.has-m .cal-ev { background: rgba(255,255,255,.22) !important; color: #fff !important; }
+button, .chip, .tile, .tp, input, a { touch-action: manipulation; }
+.overlay, .sheet { overscroll-behavior: contain; }
 </style>
 </head>
 <body>
@@ -391,11 +393,27 @@ function render() {
   $('tabbox').innerHTML = `<nav class="tabs"><div class="in">${TABS.map(([k, n, ic]) =>
     `<button data-tab="${k}" class="${ui.tab === k ? 'on' : ''}">${icon[ic]}${n}</button>`).join('')}</div></nav>`;
 }
-function sheet(html, onMount) {
-  $('layer').innerHTML = `<div class="overlay" data-close="1"><div class="sheet">${html}</div></div>`;
-  if (onMount) onMount($('layer').querySelector('.sheet'));
+// Solange ein Fenster offen ist, wird die Seite dahinter festgehalten (sonst rutscht sie auf iOS mit)
+let lockY = null;
+function lockBody() {
+  if (lockY !== null) return;
+  lockY = window.scrollY;
+  Object.assign(document.body.style, { position: 'fixed', top: -lockY + 'px', left: '0', right: '0', width: '100%' });
 }
-function closeSheet() { $('layer').innerHTML = ''; }
+function unlockBody() {
+  if (lockY === null) return;
+  Object.assign(document.body.style, { position: '', top: '', left: '', right: '', width: '' });
+  window.scrollTo(0, lockY); lockY = null;
+}
+function sheet(html, onMount) {
+  const old = $('layer').querySelector('.sheet'), st = old ? old.scrollTop : 0;
+  $('layer').innerHTML = `<div class="overlay" data-close="1"><div class="sheet">${html}</div></div>`;
+  lockBody();
+  const s = $('layer').querySelector('.sheet');
+  if (old) s.scrollTop = st; // gleiches Fenster neu gezeichnet: Position halten
+  if (onMount) onMount(s);
+}
+function closeSheet() { $('layer').innerHTML = ''; unlockBody(); }
 const sheetHead = title => `<div class="head"><h2>${esc(title)}</h2><button class="ib" data-close="1" aria-label="Schließen">${icon.close}</button></div>`;
 let toastT = null;
 function toast(t) { $('toastbox').innerHTML = `<div class="toast">${esc(t)}</div>`; clearTimeout(toastT); toastT = setTimeout(() => $('toastbox').innerHTML = '', 2400); }
@@ -857,8 +875,8 @@ function ratingCard(p) {
   const v = k => (p.stats && p.stats[k]) || 50;
   return `<div class="fut ${ovrClass(overall(p))}" id="fut"><div class="fut-top"><div class="fut-ovr" id="fut-o">${overall(p)}</div><div class="fut-pos" id="fut-p">${playerRoles(p)[0] || posBadge(p)[0]}</div></div>
     ${STATS.map(([k, n, s]) => `<div class="fut-row"><div class="fut-l"><span class="fut-k">${s}</span><span class="fut-n">${n}</span>
-      <button class="fut-st" data-a="plStep" data-k="${k}" data-d="-1" aria-label="weniger">−</button><input class="fut-num" id="fut-${k}" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="99" value="${v(k)}" data-k="${k}" oninput="plNumIn(this)" onchange="plNumIn(this, true)" onblur="plNumIn(this, true)" onfocus="this.select()" aria-label="${n}">
-      <button class="fut-st" data-a="plStep" data-k="${k}" data-d="1" aria-label="mehr">+</button></div>
+      <button class="fut-st" data-a="plStep" data-k="${k}" data-d="-1" aria-label="weniger" onpointerdown="event.preventDefault()">−</button><input class="fut-num" id="fut-${k}" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="99" value="${v(k)}" data-k="${k}" oninput="plNumIn(this)" onchange="plNumIn(this, true)" onblur="plNumIn(this, true)" onfocus="this.select()" aria-label="${n}">
+      <button class="fut-st" data-a="plStep" data-k="${k}" data-d="1" aria-label="mehr" onpointerdown="event.preventDefault()">+</button></div>
       <input class="fut-rng" type="range" min="1" max="99" value="${v(k)}" data-k="${k}" oninput="plStatIn(this)" style="--p:${(v(k) - 1) / 98 * 100}%" aria-label="${n}"></div>`).join('')}
     <p class="tiny muted" style="margin:8px 0 0">${isRated(p) ? 'Gesamt = nach Hauptposition gewichtet, ohne Teamfähigkeit. Teamfähigkeit sorgt nur dafür, dass nie 2 Spieler unter 50 im selben Team landen.' : 'Noch nicht bewertet (alle Werte 50). Gesamt = nach Hauptposition gewichtet, ohne Teamfähigkeit.'}</p></div>`;
 }
