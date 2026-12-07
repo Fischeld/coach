@@ -146,6 +146,32 @@ video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; ma
   .cal-ev.match { background: color-mix(in srgb, var(--match) 22%, transparent); color: var(--match); }
   .cal-ev.off { color: var(--muted); text-decoration: line-through; }
 }
+
+/* Teams */
+.tm-ic { width: 42px; height: 34px; border-radius: 10px; background: var(--card2); display: grid; place-items: center; font-weight: 800; font-size: 12.5px; color: var(--accent); flex: none; }
+.tm-team { display: block; width: 100%; margin-bottom: 8px; }
+.tm-acts { display: flex; gap: 8px; margin: 10px 0; }
+.tm-acts .btn { flex: 1; padding: 12px 8px; }
+.tm-pick .tm-box { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
+.tm-pick.on .tm-box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.tm-round { margin-bottom: 10px; }
+.tm-rh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 0 2px; }
+.tm-vs { display: grid; grid-template-columns: 1fr; gap: 2px; }
+.tm-vs .tm-x { margin: 1px 0; }
+.tm-x { color: var(--muted); font-size: 12px; font-weight: 700; }
+.tm-court { font-size: 11px; font-weight: 700; color: var(--accent); writing-mode: vertical-rl; transform: rotate(180deg); flex: none; }
+.tm-check { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; flex: none; font-size: 14px; }
+.tm-game.done .tm-check { background: var(--ok); border-color: var(--ok); color: #05261a; }
+.tm-game.done .tm-vs { opacity: .55; }
+.tm-bh { font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 6px; }
+.tm-match { gap: 8px; }
+.tm-slot { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 12px; background: var(--card2); border: 2px solid transparent; }
+.tm-slot.win { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, var(--card2)); }
+.tm-slot.lose { opacity: .45; }
+.tm-champ { padding: 14px; margin: 4px 0 10px; font-size: 17px; text-align: center; }
+.da { min-width: 62px; height: 38px; border-radius: 11px; background: var(--card2); font-weight: 750; font-size: 14px; color: var(--muted); flex: none; padding: 0 10px; }
+.da.on { background: var(--ok); color: #05261a; }
+.gast { display: inline-block; font-size: 10.5px; font-weight: 750; padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, var(--match) 22%, transparent); color: var(--match); vertical-align: 1px; }
 </style>
 </head>
 <body>
@@ -172,7 +198,7 @@ let data = null, dataMtime = 0, dirty = false, saveTimer = null, syncState = 'lo
 function emptyData() {
   return {
     v: 1, settings: { icsUrl: '', lineup: {} }, events: {}, manualEvents: [], icsCache: [],
-    players: [], att: {}, exercises: [], trainings: [],
+    players: [], att: {}, exercises: [], trainings: [], teamSets: [],
     boards: [defaultBoard('Board 1')], stamps: {}, gone: {},
   };
 }
@@ -189,7 +215,9 @@ function normalize(d) {
   }
   return d;
 }
+let dataGen = 0;
 function save() {
+  dataGen++;
   dirty = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flush, 400);
@@ -251,6 +279,7 @@ const icon = {
   team: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6.1 4.6 1.8 5.4 5"/></svg>',
   drill: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3c2.5 3 2.5 15 0 18M3.5 9.5c5 1.5 12 1.5 17 0M4 15c5-1.2 11-1.2 16 0"/></svg>',
   plan: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+  teams: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7.5" height="7" rx="2"/><rect x="13.5" y="4" width="7.5" height="7" rx="2"/><rect x="3" y="14" width="7.5" height="7" rx="2"/><rect x="13.5" y="14" width="7.5" height="7" rx="2"/></svg>',
   board: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18"/><circle cx="8" cy="7.5" r="1.4"/><circle cx="15" cy="16" r="1.4"/><path d="M9.5 8.5l4 6"/></svg>',
   gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 20.9 10H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
@@ -259,8 +288,8 @@ const icon = {
 };
 
 /* ================= Navigation & Overlays ================= */
-const ui = { tab: 'cal', calMode: 'next', trainId: null, exSearch: '', attEvent: null };
-const TABS = [['cal', 'Termine', 'cal'], ['team', 'Spieler', 'team'], ['drill', 'Übungen', 'drill'], ['plan', 'Training', 'plan'], ['board', 'Playbook', 'board']];
+const ui = { setId: null, tab: 'cal', calMode: 'next', trainId: null, exSearch: '', attEvent: null };
+const TABS = [['cal', 'Termine', 'cal'], ['team', 'Spieler', 'team'], ['teams', 'Teams', 'teams'], ['drill', 'Übungen', 'drill'], ['plan', 'Training', 'plan'], ['board', 'Playbook', 'board']];
 const VIEWS = {};
 function render() {
   if (!data) return;
@@ -401,7 +430,11 @@ function expandManual(e) {
   }
   return out;
 }
-function allEvents() {
+// Zwischenspeicher: wird bei jeder Änderung (save) und beim Laden neuer Daten ungültig
+const memo = (fn) => { let key = null, gen = -1, val; return () => { if (key !== data || gen !== dataGen) { val = fn(); key = data; gen = dataGen; } return val; }; };
+const allEvents = memo(allEventsRaw);
+const sinceMap = memo(() => { const m = {}; for (const p of data.players) m[p.id] = playerSinceRaw(p); return m; });
+function allEventsRaw() {
   const list = [...(data.icsCache || []).map(e => ({ ...e })), ...data.manualEvents.flatMap(expandManual)].map(e => {
     const o = data.events[e.id] || {};
     return { ...e, type: o.type || e.type || guessType(e.title), off: o.status === 'off', manual: !!e.sid };
@@ -412,27 +445,71 @@ const findEvent = id => allEvents().find(e => e.id === id);
 const isPast = e => e.start < Date.now();
 function evOverride(id) { return data.events[id] || (data.events[id] = {}); }
 
-/* Anwesenheit: data.att[eventId][playerId] = 1 (da) | 0 (nicht da). Ausgefallene Termine zählen nicht. */
+/* Anwesenheit: data.att[eventId][playerId] = 1 (da). Eingetragen werden nur die, die gekommen sind.
+   Sobald bei einem Termin mindestens ein Spieler als da eingetragen ist, hat er stattgefunden:
+   alle anderen Spieler haben automatisch gefehlt. Ausgefallene Termine zählen nicht.
+   Wer erst später dazugekommen ist (Spieler neu angelegt), zählt für frühere Termine nicht als gefehlt. */
+const isDa = (a, pid) => (a || {})[pid] === 1;
+const playerSince = p => sinceMap()[p.id] ?? playerSinceRaw(p);
+const attTaken = eid => { const a = data.att[eid] || {}; return data.players.some(p => a[p.id] === 1); };
+function playerSinceRaw(p) {
+  const t = parseInt(String(p.id).slice(0, 8), 36);
+  let since = t > 1.5e12 && t < Date.now() + 864e5 ? t : 0;
+  for (const e of allEvents()) if (isDa(data.att[e.id], p.id)) { since = Math.min(since || Infinity, e.start); break; }
+  return since;
+}
 function playerStats(pid) {
+  const p = data.players.find(x => x.id === pid); if (!p) return { yes: 0, no: 0, pct: null };
+  const since = playerSince(p), now = Date.now();
   let yes = 0, no = 0;
   for (const e of allEvents()) {
-    if (e.off) continue;
-    const v = (data.att[e.id] || {})[pid];
-    if (v === 1) yes++; else if (v === 0) no++;
+    if (e.off || e.start > now || !attTaken(e.id)) continue;
+    if (isDa(data.att[e.id], pid)) yes++; else if (e.end >= since) no++;
   }
   return { yes, no, pct: yes + no ? Math.round(yes / (yes + no) * 100) : null };
 }
-function setAtt(eid, pid, v) {
+function setAtt(eid, pid) {
   const a = data.att[eid] || (data.att[eid] = {});
-  if (a[pid] === v) delete a[pid]; else a[pid] = v;
+  if (a[pid] === 1) delete a[pid]; else a[pid] = 1;
   save();
 }
-const attCount = eid => { const a = data.att[eid] || {}; return { yes: Object.values(a).filter(v => v === 1).length, no: Object.values(a).filter(v => v === 0).length }; };
+function attCount(eid) {
+  const a = data.att[eid] || {}, yes = data.players.filter(p => a[p.id] === 1).length, guests = evGuests(eid).length;
+  if (!yes) return { yes: 0, no: 0, guests };
+  const e = findEvent(eid), no = data.players.filter(p => a[p.id] !== 1 && (!e || e.end >= playerSince(p))).length;
+  return { yes, no, guests };
+}
+// Gastspieler je Termin: data.events[eventId].guests = [{ id, name }]
+const evGuests = eid => (data.events[eid] && data.events[eid].guests) || [];
+function allGuestNames() {
+  const s = new Map();
+  for (const k in data.events) for (const g of data.events[k].guests || []) s.set(g.name.toLowerCase(), g.name);
+  return [...s.values()].sort((a, b) => a.localeCompare(b, 'de'));
+}
+function guestBlock(eid) {
+  const gs = evGuests(eid), have = new Set(gs.map(g => g.name.toLowerCase()));
+  const prev = allGuestNames().filter(n => !have.has(n.toLowerCase())).slice(0, 12);
+  return `<h3>Gastspieler${gs.length ? ' · ' + gs.length : ''}</h3>
+    ${gs.length ? `<div class="chips" style="margin-bottom:8px">${gs.map(g => `<button class="chip on" data-a="guestDel" data-e="${esc(eid)}" data-g="${g.id}">${esc(g.name)} ✕</button>`).join('')}</div>` : ''}
+    <div class="row" style="border:0;padding:0"><input class="in-f grow" id="g-new" placeholder="Name des Gastes" style="margin:0"><button class="btn" data-a="guestAdd" data-e="${esc(eid)}">＋ Gast</button></div>
+    ${prev.length ? `<div class="tiny muted" style="margin:8px 0 4px">Frühere Gäste:</div><div class="chips">${prev.map(n => `<button class="chip" data-a="guestAdd" data-e="${esc(eid)}" data-n="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>` : ''}`;
+}
+ACTIONS.guestAdd = el => {
+  const name = (el.dataset.n || ($('g-new') && $('g-new').value) || '').trim(); if (!name) return toast('Name eingeben');
+  const o = evOverride(el.dataset.e); o.guests = o.guests || [];
+  if (o.guests.some(g => g.name.toLowerCase() === name.toLowerCase())) return toast(`${name} ist schon eingetragen`);
+  o.guests.push({ id: 'g' + uid(), name }); save(); render();
+  if ($('layer').innerHTML && ui.tab !== 'team') eventSheet(el.dataset.e);
+};
+ACTIONS.guestDel = el => {
+  const o = evOverride(el.dataset.e); o.guests = (o.guests || []).filter(g => g.id !== el.dataset.g); save(); render();
+  if ($('layer').innerHTML && ui.tab !== 'team') eventSheet(el.dataset.e);
+};
 
 /* ---------- Seite: Termine (Monatskalender) ---------- */
 function evRow(e) {
   const d = new Date(e.start), c = attCount(e.id), past = isPast(e);
-  const status = e.off ? '<span class="tag off">Ausgefallen</span>' : past && (c.yes || c.no) ? `<span class="tiny muted">✓ ${c.yes} · ✗ ${c.no}</span>` : '';
+  const status = e.off ? '<span class="tag off">Ausgefallen</span>' : (c.yes || c.guests) ? `<span class="tiny muted">✓ ${c.yes}${c.guests ? ' + ' + c.guests + ' Gast' + (c.guests > 1 ? 'e' : '') : ''}${past ? ' · ✗ ' + c.no : ''}</span>` : '';
   return `<div class="card" style="margin-bottom:8px"><button class="row" data-a="openEvent" data-id="${esc(e.id)}" style="${e.off ? 'opacity:.55' : ''}">
     <div class="ev-bar ${e.off ? 'off' : e.type}"></div>
     <div class="grow"><div class="ell" style="font-weight:650">${esc(e.title)}</div><div class="small muted ell">${e.allDay ? 'Ganztägig' : hm(d) + '–' + hm(new Date(e.end))}${e.loc ? ' · ' + esc(e.loc) : ''}</div></div>
@@ -500,9 +577,11 @@ function eventSheet(id) {
     <h3>Art</h3><div class="seg"><button data-a="evType" data-id="${esc(id)}" data-v="training" class="${e.type === 'training' ? 'on' : ''}">Training</button><button data-a="evType" data-id="${esc(id)}" data-v="match" class="${e.type === 'match' ? 'on' : ''}">Match</button></div>
     <h3>Stattgefunden?</h3><div class="seg"><button data-a="evOff" data-id="${esc(id)}" data-v="0" class="${!e.off ? 'on' : ''}">✓ Findet statt</button><button data-a="evOff" data-id="${esc(id)}" data-v="1" class="${e.off ? 'on' : ''}">✗ Ausgefallen</button></div>
     ${e.off ? '<p class="small muted">Ausgefallene Termine zählen nicht für die Anwesenheit.</p>' : `
-    <h3>Anwesenheit · ✓ ${c.yes} · ✗ ${c.no}</h3>
+    <h3>Wer war da? · ✓ ${c.yes}${c.yes ? ' · ✗ ' + c.no : ''}</h3>
+    <p class="tiny muted" style="margin-top:0">Nur antippen, wer gekommen ist. Alle anderen haben automatisch gefehlt.</p>
     ${players.length ? `<div class="chips" style="margin-bottom:8px"><button class="chip" data-a="attAll" data-id="${esc(id)}">Alle da</button><button class="chip" data-a="attClear" data-id="${esc(id)}">Zurücksetzen</button></div>
-    <div class="card">${players.map(p => attRow(id, p, a[p.id])).join('')}</div>` : '<p class="small muted">Lege zuerst Spieler an (Reiter „Spieler“).</p>'}`}
+    <div class="card">${players.map(p => attRow(id, p, a[p.id])).join('')}</div>` : '<p class="small muted">Lege zuerst Spieler an (Reiter „Spieler“).</p>'}
+    ${guestBlock(id)}`}
     <h3>Trainingsplan</h3>
     ${plans.map(t => `<button class="btn block" data-a="openPlan" data-id="${t.id}">📋 ${esc(t.title)}</button>`).join('')}
     <button class="btn block" data-a="planForEvent" data-id="${esc(id)}">+ Plan für diesen Termin</button>
@@ -513,12 +592,13 @@ function eventSheet(id) {
 function attRow(eid, p, v) {
   const [short, col] = posBadge(p);
   return `<div class="row"><div class="pos" style="background:${col}">${p.num ? esc(p.num) : short}</div><div class="grow ell">${esc(p.name)}</div>
-    <div class="pm"><button class="${v === 1 ? 'yes' : ''}" data-a="att" data-e="${esc(eid)}" data-p="${p.id}" data-v="1" aria-label="anwesend">+</button><button class="${v === 0 ? 'no' : ''}" data-a="att" data-e="${esc(eid)}" data-p="${p.id}" data-v="0" aria-label="nicht anwesend">−</button></div></div>`;
+    ${daBtn(eid, p.id, v)}</div>`;
 }
 ACTIONS.openEvent = el => eventSheet(el.dataset.id);
 ACTIONS.evType = el => { evOverride(el.dataset.id).type = el.dataset.v; save(); render(); eventSheet(el.dataset.id); };
 ACTIONS.evOff = el => { const o = evOverride(el.dataset.id); if (el.dataset.v === '1') o.status = 'off'; else delete o.status; save(); render(); eventSheet(el.dataset.id); };
-ACTIONS.att = el => { setAtt(el.dataset.e, el.dataset.p, +el.dataset.v); render(); if ($('layer').innerHTML) { if (ui.tab === 'team') return; eventSheet(el.dataset.e); } };
+const daBtn = (eid, pid, v) => `<button class="da ${v === 1 ? 'on' : ''}" data-a="att" data-e="${esc(eid)}" data-p="${pid}" aria-label="war da">${v === 1 ? '✓ da' : 'da?'}</button>`;
+ACTIONS.att = el => { setAtt(el.dataset.e, el.dataset.p); render(); if ($('layer').innerHTML) { if (ui.tab === 'team') return; eventSheet(el.dataset.e); } };
 ACTIONS.attAll = el => { const a = data.att[el.dataset.id] = {}; data.players.forEach(p => a[p.id] = 1); save(); render(); eventSheet(el.dataset.id); };
 ACTIONS.attClear = el => { delete data.att[el.dataset.id]; save(); render(); eventSheet(el.dataset.id); };
 ACTIONS.delEvent = el => sheet(`${sheetHead('Löschen?')}<p>Die eingetragene Anwesenheit dieser Termine zählt danach nicht mehr.</p><button class="btn block danger" data-a="delEventYes" data-id="${esc(el.dataset.id)}">Löschen</button><button class="btn block" data-close="1">Abbrechen</button>`);
@@ -604,16 +684,18 @@ VIEWS.team = function () {
   let html = `<div class="wrap"><div class="top"><h1>Spieler</h1><span class="muted small">${players.length}</span></div>`;
   if (ev) {
     const d = new Date(ev.start);
-    html += `<button class="card row" data-a="pickAttEvent" style="padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="tiny muted" style="font-weight:700;text-transform:uppercase;letter-spacing:1px">Anwesenheit eintragen für</div>
+    html += `<button class="card row" data-a="pickAttEvent" style="padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="tiny muted" style="font-weight:700;text-transform:uppercase;letter-spacing:1px">Wer war da? – Termin</div>
       <div style="font-weight:650">${esc(ev.title)} <span class="tag ${ev.type}">${ev.type === 'match' ? 'Match' : 'Training'}</span></div><div class="small muted">${dstr(d)}${ev.allDay ? '' : ', ' + hm(d)}</div></div><span class="muted">Ändern ›</span></button>`;
-  } else html += `<p class="small muted">Sobald Termine da sind, kannst du hier mit + und − die Anwesenheit eintragen.</p>`;
+    html += `<p class="tiny muted" style="margin:-4px 2px 10px">Tippe bei allen auf „da?“, die gekommen sind. Wer nicht eingetragen ist, hat automatisch gefehlt.</p>`;
+  } else html += `<p class="small muted">Sobald Termine da sind, kannst du hier eintragen, wer da war.</p>`;
   html += players.length ? `<div class="card">${players.map(p => {
     const s = playerStats(p.id), [short, col] = posBadge(p), v = a[p.id];
     return `<div class="row"><button class="pos" style="background:${col}" data-a="editPlayer" data-id="${p.id}">${p.num ? esc(p.num) : short}</button>
       <button class="grow" data-a="editPlayer" data-id="${p.id}"><div class="ell" style="font-weight:650">${esc(p.name)}</div>
       <div class="tiny muted">${esc(posText(p) || '—')} · ✓ ${s.yes} · ✗ ${s.no}${s.pct != null ? ` · ${s.pct} %` : ''}</div>${s.pct != null ? `<div class="bar"><i style="width:${s.pct}%"></i></div>` : ''}</button>
-      ${ev ? `<div class="pm"><button class="${v === 1 ? 'yes' : ''}" data-a="att" data-e="${esc(ev.id)}" data-p="${p.id}" data-v="1">+</button><button class="${v === 0 ? 'no' : ''}" data-a="att" data-e="${esc(ev.id)}" data-p="${p.id}" data-v="0">−</button></div>` : ''}</div>`;
+      ${ev && !ev.off ? daBtn(ev.id, p.id, v) : ''}</div>`;
   }).join('')}</div>` : `<div class="empty">Noch keine Spieler. Tippe auf +.</div>`;
+  if (ev && !ev.off) html += guestBlock(ev.id) + '<div style="height:64px"></div>';
   html += `</div><button class="fab" data-a="editPlayer" aria-label="Spieler hinzufügen">+</button>`;
   $('app').innerHTML = html;
 };
@@ -652,6 +734,7 @@ ACTIONS.plDelYes = el => {
   for (const k in data.att) delete data.att[k][id];
   for (const t of data.trainings) for (const it of t.items) if (Array.isArray(it.who)) it.who = it.who.filter(x => x !== id);
   for (const r in data.settings.lineup) if (data.settings.lineup[r] === id) delete data.settings.lineup[r];
+  for (const s of data.teamSets) for (const t of s.teams) t.players = t.players.filter(x => x !== id);
   save(); closeSheet(); render();
 };
 
@@ -1253,6 +1336,415 @@ function simplify(pts, eps = .12) {
   return [...simplify(pts.slice(0, mi + 1), eps).slice(0, -1), ...simplify(pts.slice(mi), eps)];
 }
 
+/* ================= Seite: Teams =================
+   Ordner (z. B. „Training 7. Dez.“) enthalten Teams. Modus:
+   - 3er: je zwei Dreierteams bilden ein 6er-Team. Spielplan: jedes Dreierteam spielt genau einmal mit jedem
+     anderen zusammen und mindestens einmal gegen jedes andere.
+   - 6er: feste 6er-Teams, jeder gegen jeden.
+   - Beach: beliebig große Teams, jeder gegen jeden.
+   Turnierbaum: K.-o.-System mit Freilosen. */
+const TMODES = { '3': { label: '3er-Teams', size: 3, short: '3er' }, '6': { label: '6er-Teams', size: 6, short: '6er' }, beach: { label: 'Beachvolleyball', size: 0, short: 'Beach' } };
+const curSet = () => data.teamSets.find(s => s.id === ui.setId);
+const teamName = (s, t) => t.name || `Team ${s.teams.indexOf(t) + 1}`;
+const tById = (s, id) => s.teams.find(t => t.id === id);
+// Gastspieler: aus dem Ordner selbst oder von einem Trainingstag (Termine → Gastspieler)
+function guestById(id) {
+  for (const s of data.teamSets) for (const g of s.guests || []) if (g.id === id) return g;
+  for (const k in data.events) for (const g of data.events[k].guests || []) if (g.id === id) return g;
+  return null;
+}
+const pName = id => { const p = data.players.find(x => x.id === id); if (p) return p.name; const g = guestById(id); return g ? g.name : '?'; };
+const isGuest = id => !data.players.some(p => p.id === id);
+const nameHtml = id => esc(pName(id)) + (isGuest(id) ? ' <span class="gast">Gast</span>' : '');
+// Wer kann in diesem Ordner eingeteilt werden: alle Spieler + Gäste des aktuellen Trainings + Gäste des Ordners
+function candidates(s) {
+  const ev = typeof attTargetEvent === 'function' ? attTargetEvent() : null;
+  const gs = [...(ev ? evGuests(ev.id) : []), ...(s.guests || [])], seen = new Set();
+  const guests = gs.filter(g => !seen.has(g.id) && seen.add(g.id)).map(g => ({ id: g.id, name: g.name, guest: true }));
+  for (const t of s.teams) for (const id of t.players) if (isGuest(id) && !seen.has(id)) { seen.add(id); guests.push({ id, name: pName(id), guest: true }); }
+  return [...sortedPlayers(), ...guests];
+}
+const candRow = (c, on, act, extra = '') => `<button class="row tm-pick ${on ? 'on' : ''}" data-a="${act}" data-id="${c.id}"><span class="tm-box">${on ? '✓' : ''}</span>
+  <div class="grow"><div class="ell">${esc(c.name)}${c.guest ? ' <span class="gast">Gast</span>' : ''}</div>${extra}</div><span class="tiny muted">${c.guest ? '' : esc(posText(c))}</span></button>`;
+const firstNames = t => t.players.map(id => pName(id).split(' ')[0]).join(', ');
+
+/* ---------- Algorithmen (rein, ohne DOM) ---------- */
+function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// Jeder gegen jeden (Kreis-Methode). Einheiten = Arrays von Team-Indizes. Ergebnis: Runden mit höchstens `courts` Spielen.
+function roundRobin(n, courts) {
+  const ids = [...Array(n).keys()]; if (n % 2) ids.push(-1);
+  const m = ids.length, rounds = [];
+  for (let r = 0; r < m - 1; r++) {
+    const games = [];
+    for (let i = 0; i < m / 2; i++) { const a = ids[i], b = ids[m - 1 - i]; if (a >= 0 && b >= 0) games.push({ a: [a], b: [b] }); }
+    for (let i = 0; i < games.length; i += courts) rounds.push(games.slice(i, i + courts));
+    ids.splice(1, 0, ids.pop());
+  }
+  return rounds;
+}
+// 3er-Modus: Spiele (A+B) gegen (C+D). Jede Partnerschaft genau einmal (bei ungerader Anzahl Paare: eine doppelt),
+// möglichst jedes Paar mindestens einmal als Gegner, Pausen gleichmäßig verteilt.
+function pairUp(edges, budget) {
+  // Zufällige Tiefensuche: alle Partnerschaften paarweise zu Spielen kombinieren (zwei Paare ohne gemeinsames Team)
+  const out = [];
+  const go = rest => {
+    if (!rest.length) return true;
+    if (--budget.n < 0) return false;
+    const [e, ...others] = rest;
+    for (const k of shuffle(others.map((_, i) => i))) {
+      const f = others[k]; if (f.includes(e[0]) || f.includes(e[1])) continue;
+      out.push({ a: e, b: f });
+      if (go(others.filter((_, i) => i !== k))) return true;
+      out.pop();
+    }
+    return false;
+  };
+  return go(edges) ? out : null;
+}
+// Variante 2: Runde für Runde gierig aufbauen (gut bei mehreren Feldern)
+function greedy3(n, courts, edges) {
+  const left = shuffle(edges), opp = Array.from({ length: n }, () => Array(n).fill(0)), games = Array(n).fill(0), rounds = [];
+  let repeats = 0;
+  const gain = (e, f) => { let g = 0; for (const x of e) for (const y of f) if (!opp[x][y]) g++; return g; };
+  while (left.length) {
+    const round = [], used = new Set();
+    for (let c = 0; c < courts; c++) {
+      let pick = null, ps = -1e9;
+      for (let i = 0; i < left.length; i++) {
+        const e = left[i]; if (used.has(e[0]) || used.has(e[1])) continue;
+        for (let j = i + 1; j < left.length; j++) {
+          const f = left[j]; if (used.has(f[0]) || used.has(f[1]) || f.includes(e[0]) || f.includes(e[1])) continue;
+          const sc = gain(e, f) * 10 - (games[e[0]] + games[e[1]] + games[f[0]] + games[f[1]]) * 3 + Math.random();
+          if (sc > ps) { ps = sc; pick = [i, j]; }
+        }
+      }
+      if (!pick) break;
+      const e = left[pick[0]], f = left[pick[1]];
+      left.splice(pick[1], 1); left.splice(pick[0], 1);
+      round.push({ a: e, b: f }); [...e, ...f].forEach(x => used.add(x));
+    }
+    if (!round.length) {
+      const e = left.shift(); let f = null, fs = -1e9;
+      for (const g of edges) { if (g.includes(e[0]) || g.includes(e[1])) continue; const sc = gain(e, g) * 10 - (games[g[0]] + games[g[1]]) * 3 + Math.random(); if (sc > fs) { fs = sc; f = g; } }
+      if (!f) return null;
+      round.push({ a: e, b: f }); repeats++;
+    }
+    for (const g of round) { for (const x of g.a) for (const y of g.b) { opp[x][y]++; opp[y][x]++; } [...g.a, ...g.b].forEach(x => games[x]++); }
+    rounds.push(round);
+  }
+  return { rounds, repeats };
+}
+function rate(n, courts, rounds, repeats) {
+  const opp = Array.from({ length: n }, () => Array(n).fill(0)), seen = Array(n).fill(-1);
+  let gap = 0;
+  rounds.forEach((r, ri) => r.forEach(g => { for (const x of g.a) for (const y of g.b) { opp[x][y] = opp[y][x] = 1; } [...g.a, ...g.b].forEach(x => { gap = Math.max(gap, ri - seen[x] - 1); seen[x] = ri; }); }));
+  let missing = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (!opp[i][j]) missing++;
+  return { rounds, repeats, missing, gap, score: missing * 1000 + repeats * 100 + rounds.length * 10 + gap };
+}
+function plan3(n, courts, tries = 3000) {
+  const t0 = Date.now();
+  const edges = []; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) edges.push([i, j]);
+  let best = null;
+  for (let t = 0; t < tries; t++) {
+    let list = shuffle(edges), repeats = 0;
+    if (list.length % 2) { list.push(list[Math.floor(Math.random() * list.length)].slice()); repeats = 1; }
+    const games = pairUp(list, { n: 4000 });
+    if (!games) continue;
+    // Reihenfolge: in Runden packen (höchstens `courts` Spiele, kein Team doppelt), wer am längsten pausiert hat, zuerst
+    const left = [...games], rounds = [], last = Array(n).fill(-1);
+    while (left.length) {
+      const round = [], used = new Set(), ri = rounds.length;
+      while (round.length < courts) {
+        let pi = -1, ps = -1e9;
+        left.forEach((g, i) => {
+          const tm = [...g.a, ...g.b]; if (tm.some(x => used.has(x))) return;
+          const sc = tm.reduce((a, x) => a + (ri - last[x]), 0) + Math.random(); if (sc > ps) { ps = sc; pi = i; }
+        });
+        if (pi < 0) break;
+        const g = left.splice(pi, 1)[0]; round.push(g); [...g.a, ...g.b].forEach(x => { used.add(x); last[x] = ri; });
+      }
+      rounds.push(round);
+    }
+    const r = rate(n, courts, rounds, repeats);
+    if (!best || r.score < best.score) best = r;
+    if (courts > 1) { const g = greedy3(n, courts, edges); if (g) { const q = rate(n, courts, g.rounds, g.repeats); if (q.score < best.score) best = q; } }
+    const ideal = Math.ceil(games.length / courts);
+    if (!best.missing && best.rounds.length === ideal && best.gap <= 2) break;
+    if (Date.now() - t0 > 600) break;
+  }
+  return best;
+}
+// K.-o.-Baum: Einheiten in Reihenfolge, auf 2er-Potenz mit Freilosen aufgefüllt (Freilose verteilt, kein Freilos gegen Freilos)
+function makeBracket(k) {
+  let P = 1; while (P < k) P *= 2;
+  const byes = P - k, first = [];
+  let u = 0;
+  for (let i = 0; i < P / 2; i++) { if (i < byes) first.push({ a: u++, b: null }); else { first.push({ a: u++, b: u++ }); } }
+  // Freilos-Spiele gleichmäßig verteilen
+  const withBye = first.filter(m => m.b === null), full = first.filter(m => m.b !== null), mixed = [];
+  while (withBye.length || full.length) { if (withBye.length) mixed.push(withBye.shift()); if (full.length) mixed.push(full.shift()); }
+  const rounds = [mixed.map(m => ({ a: m.a, b: m.b, w: m.b === null ? m.a : null }))];
+  for (let n = P / 4; n >= 1; n /= 2) rounds.push(Array.from({ length: n }, () => ({ a: null, b: null, w: null })));
+  propagate(rounds);
+  return rounds;
+}
+function propagate(rounds) {
+  for (let r = 1; r < rounds.length; r++) rounds[r].forEach((m, i) => {
+    const a = rounds[r - 1][2 * i].w, b = rounds[r - 1][2 * i + 1].w;
+    if (m.a !== a || m.b !== b) { m.a = a; m.b = b; m.w = null; }
+  });
+}
+
+/* ---------- Ansicht ---------- */
+VIEWS.teams = function () {
+  const s = curSet();
+  if (s) return setView(s);
+  ui.setId = null;
+  const sets = [...data.teamSets].sort((a, b) => (b.created || 0) - (a.created || 0));
+  let html = `<div class="wrap"><div class="top"><h1>Teams</h1><span class="muted small">${sets.length ? sets.length + ' Ordner' : ''}</span></div>`;
+  html += sets.length ? `<div class="card">${sets.map(x => {
+    const np = x.teams.reduce((a, t) => a + t.players.length, 0);
+    return `<button class="row" data-a="openSet" data-id="${x.id}"><div class="tm-ic">${TMODES[x.mode].short}</div><div class="grow"><div class="ell" style="font-weight:650">${esc(x.name)}</div>
+      <div class="tiny muted">${x.teams.length} Teams · ${np} Spieler${x.plan ? ' · Spielplan' : ''}${x.bracket ? ' · Turnier' : ''}</div></div><span class="muted">›</span></button>`;
+  }).join('')}</div>` : `<div class="empty">Noch keine Teams.<br>Tippe auf +, um einen Ordner anzulegen (z. B. für das Training heute).</div>`;
+  html += `</div><button class="fab" data-a="newSet" aria-label="Ordner anlegen">+</button>`;
+  $('app').innerHTML = html;
+};
+function setView(s) {
+  const size = TMODES[s.mode].size, inTeams = new Set(s.teams.flatMap(t => t.players));
+  let html = `<div class="wrap"><div class="top"><button class="ib" data-a="closeSet" aria-label="Zurück">${icon.back}</button><h1 class="ell" style="font-size:23px">${esc(s.name)}</h1>
+    <button class="ib" data-a="editSet" aria-label="Ordner bearbeiten">⋯</button></div>
+    <div class="chips" style="margin-bottom:12px"><span class="chip on">${TMODES[s.mode].label}</span><span class="chip">${s.teams.length} Teams · ${inTeams.size} Spieler</span></div>`;
+  html += s.teams.length ? s.teams.map(t => {
+    const warn = size && t.players.length !== size;
+    return `<button class="card tm-team" data-a="editTeam" data-id="${t.id}"><div class="row" style="border:0"><div class="grow"><div style="font-weight:700">${esc(teamName(s, t))}</div>
+      <div class="small ${t.players.length ? '' : 'muted'}">${t.players.length ? t.players.map(nameHtml).join(', ') : 'Noch keine Spieler'}</div></div>
+      <span class="tag ${warn ? 'off' : 'training'}">${t.players.length}${size ? '/' + size : ''}</span></div></button>`;
+  }).join('') : `<div class="empty">Noch keine Teams. Lege Teams an oder teile Spieler zufällig ein.</div>`;
+  html += `<div class="tm-acts"><button class="btn" data-a="editTeam">＋ Team</button><button class="btn" data-a="autoTeams">🎲 Zufällig einteilen</button></div>`;
+  if (s.teams.length >= 2) html += `<div class="tm-acts"><button class="btn primary" data-a="makePlan">📋 Spielplan</button><button class="btn primary" data-a="makeBracket">🏆 Turnierbaum</button></div>`;
+  if (s.plan) html += planView(s);
+  if (s.bracket) html += bracketView(s);
+  html += `</div>`;
+  $('app').innerHTML = html;
+}
+const unitLabel = (s, ids) => ids.map(id => { const t = tById(s, id); return t ? esc(teamName(s, t)) : '?'; }).join(' + ');
+const unitPlayers = (s, ids) => ids.map(id => { const t = tById(s, id); return t ? esc(firstNames(t)) : ''; }).filter(Boolean).join(' · ');
+function planView(s) {
+  const p = s.plan; let html = `<h3>Spielplan</h3>`;
+  if (p.note) html += `<p class="small" style="margin-top:0">${p.note}</p>`;
+  p.rounds.forEach((r, ri) => {
+    const playing = new Set(r.flatMap(g => [...g.a, ...g.b])), rest = s.teams.filter(t => p.units.includes(t.id) && !playing.has(t.id));
+    html += `<div class="card tm-round"><div class="tm-rh"><b>Runde ${ri + 1}</b>${rest.length ? `<span class="tiny muted">Pause: ${rest.map(t => esc(teamName(s, t))).join(', ')}</span>` : ''}</div>`;
+    html += r.map((g, gi) => `<button class="row tm-game ${g.done ? 'done' : ''}" data-a="gameDone" data-r="${ri}" data-g="${gi}">
+      ${r.length > 1 ? `<span class="tm-court">Feld ${gi + 1}</span>` : ''}
+      <div class="grow tm-vs"><div><b>${unitLabel(s, g.a)}</b><div class="tiny muted">${unitPlayers(s, g.a)}</div></div><span class="tm-x">vs</span>
+      <div><b>${unitLabel(s, g.b)}</b><div class="tiny muted">${unitPlayers(s, g.b)}</div></div></div><span class="tm-check">${g.done ? '✓' : ''}</span></button>`).join('');
+    html += `</div>`;
+  });
+  html += `<button class="btn block" data-a="delPlan">Spielplan löschen</button>`;
+  return html;
+}
+const RNAMES = { 1: 'Finale', 2: 'Halbfinale', 4: 'Viertelfinale', 8: 'Achtelfinale' };
+function bracketView(s) {
+  const br = s.bracket, units = br.units;
+  const lab = u => u === null ? '' : unitLabel(s, units[u]);
+  let html = `<h3>Turnierbaum</h3>`;
+  if (br.note) html += `<p class="small" style="margin-top:0">${br.note}</p>`;
+  br.rounds.forEach((r, ri) => {
+    html += `<div class="tiny muted tm-bh">${RNAMES[r.length] || 'Runde ' + (ri + 1)}</div><div class="card tm-round">`;
+    html += r.map((m, mi) => {
+      if (ri === 0 && m.b === null) return `<div class="row tm-bye"><div class="grow"><b>${lab(m.a)}</b> <span class="tiny muted">Freilos, weiter</span></div></div>`;
+      const side = (u, k) => u === null ? `<div class="tm-slot muted">offen</div>`
+        : `<button class="tm-slot ${m.w === u ? 'win' : m.w !== null ? 'lose' : ''}" data-a="setWinner" data-r="${ri}" data-m="${mi}" data-u="${u}"><b>${lab(u)}</b><div class="tiny muted">${unitPlayers(s, units[u])}</div></button>`;
+      return `<div class="row tm-match">${side(m.a)}<span class="tm-x">vs</span>${side(m.b)}</div>`;
+    }).join('');
+    html += `</div>`;
+  });
+  const fin = br.rounds[br.rounds.length - 1][0];
+  if (fin.w !== null) html += `<div class="card tm-champ">🏆 Sieger: <b>${lab(fin.w)}</b></div>`;
+  html += `<p class="tiny muted">Tippe auf das Team, das gewonnen hat. Es rückt automatisch in die nächste Runde.</p><button class="btn block" data-a="delBracket">Turnierbaum löschen</button>`;
+  return html;
+}
+
+/* ---------- Aktionen ---------- */
+ACTIONS.openSet = el => { ui.setId = el.dataset.id; render(); window.scrollTo(0, 0); };
+ACTIONS.closeSet = () => { ui.setId = null; render(); window.scrollTo(0, 0); };
+function setForm(s) {
+  const d = new Date();
+  return `<label class="f">Name<input class="in-f" id="ts-n" value="${esc(s ? s.name : 'Training ' + d.getDate() + '. ' + MON[d.getMonth()])}"></label>
+    <label class="f">Modus</label><div class="seg" style="margin-top:6px" id="ts-m">${Object.entries(TMODES).map(([k, m]) => `<button class="${(s ? s.mode : '3') === k ? 'on' : ''}" data-a="tsMode" data-v="${k}">${m.short}</button>`).join('')}</div>
+    <p class="tiny muted" id="ts-h">${modeHint(s ? s.mode : '3')}</p>`;
+}
+const modeHint = m => m === '3' ? 'Dreierteams. Für Spiele werden je zwei Dreierteams zu einem 6er-Team zusammengestellt.'
+  : m === '6' ? 'Feste 6er-Teams. Spielplan: jeder gegen jeden.' : 'Beliebig große Teams. Spielplan: jeder gegen jeden.';
+ACTIONS.tsMode = el => { $('ts-m').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); $('ts-h').textContent = modeHint(el.dataset.v); };
+const tsModeVal = () => $('ts-m').querySelector('.on').dataset.v;
+ACTIONS.newSet = () => sheet(`${sheetHead('Neuer Ordner')}${setForm(null)}<div style="height:14px"></div><button class="btn primary block" data-a="tsCreate">Anlegen</button>`);
+ACTIONS.tsCreate = () => {
+  const name = $('ts-n').value.trim() || 'Teams';
+  const s = { id: uid(), name, mode: tsModeVal(), teams: [], created: Date.now() };
+  data.teamSets.push(s); ui.setId = s.id; save(); closeSheet(); render();
+};
+ACTIONS.editSet = () => {
+  const s = curSet();
+  sheet(`${sheetHead('Ordner')}${setForm(s)}<div style="height:14px"></div><button class="btn primary block" data-a="tsSave">Speichern</button>
+    <button class="btn block" data-a="tsCopy">Kopie anlegen</button><button class="btn block danger" data-a="tsDel">Ordner löschen</button>`);
+};
+ACTIONS.tsSave = () => {
+  const s = curSet(), mode = tsModeVal();
+  s.name = $('ts-n').value.trim() || s.name;
+  if (mode !== s.mode) { s.mode = mode; delete s.plan; delete s.bracket; }
+  save(); closeSheet(); render();
+};
+ACTIONS.tsCopy = () => {
+  const s = curSet(), c = JSON.parse(JSON.stringify(s));
+  Object.assign(c, { id: uid(), name: s.name + ' (Kopie)', created: Date.now() }); delete c.plan; delete c.bracket;
+  c.teams.forEach(t => t.id = uid());
+  data.teamSets.push(c); ui.setId = c.id; save(); closeSheet(); render(); toast('Kopie angelegt');
+};
+ACTIONS.tsDel = () => sheet(`${sheetHead('Ordner löschen?')}<p>„${esc(curSet().name)}“ mit allen Teams, Spielplan und Turnierbaum wird gelöscht. Die Spieler bleiben erhalten.</p>
+  <button class="btn block danger" data-a="tsDelYes">Löschen</button><button class="btn block" data-close="1">Abbrechen</button>`);
+ACTIONS.tsDelYes = () => { data.teamSets = data.teamSets.filter(x => x.id !== ui.setId); ui.setId = null; save(); closeSheet(); render(); };
+
+// Team bearbeiten: Name + Spieler wählen (auch neue Spieler direkt anlegen)
+function teamSheet(t, sel) {
+  const s = curSet(), size = TMODES[s.mode].size, other = {};
+  for (const x of s.teams) if (x !== t) for (const id of x.players) other[id] = teamName(s, x);
+  const list = candidates(s);
+  sheet(`${sheetHead(t ? teamName(s, t) : 'Neues Team')}
+    <label class="f">Name (optional)<input class="in-f" id="tm-n" value="${esc(t ? t.name || '' : '')}" placeholder="${esc(t ? `Team ${s.teams.indexOf(t) + 1}` : `Team ${s.teams.length + 1}`)}"></label>
+    <label class="f">Spieler <span id="tm-c" style="font-weight:500">${sel.size}${size ? ' von ' + size : ''} gewählt</span></label>
+    <input class="in-f" id="tm-new" placeholder="Name" style="margin-top:6px">
+    <div class="tm-acts" style="margin:8px 0 0"><button class="btn" data-a="tmAddPlayer">＋ Neuer Spieler</button><button class="btn" data-a="tmAddPlayer" data-guest="1">＋ Gastspieler</button></div>
+    <div class="card" id="tm-list" style="margin-top:8px">${list.map(p => candRow(p, sel.has(p.id), 'tmPick', other[p.id] ? `<div class="tiny muted">jetzt in ${esc(other[p.id])} – wird verschoben</div>` : '')).join('') || '<div class="empty">Noch keine Spieler. Oben einen Namen eingeben.</div>'}</div>
+    <div style="height:14px"></div><button class="btn primary block" data-a="tmSave" data-id="${t ? t.id : ''}">Speichern</button>
+    ${t ? `<button class="btn block danger" data-a="tmDel" data-id="${t.id}">Team löschen</button>` : ''}`);
+}
+let tmSel = new Set(), tmEdit = null;
+ACTIONS.editTeam = el => { const s = curSet(); tmEdit = el.dataset.id ? tById(s, el.dataset.id) : null; tmSel = new Set(tmEdit ? tmEdit.players : []); teamSheet(tmEdit, tmSel); };
+ACTIONS.tmPick = el => {
+  const id = el.dataset.id; if (tmSel.has(id)) tmSel.delete(id); else tmSel.add(id);
+  el.classList.toggle('on', tmSel.has(id)); el.querySelector('.tm-box').textContent = tmSel.has(id) ? '✓' : '';
+  const size = TMODES[curSet().mode].size; $('tm-c').textContent = `${tmSel.size}${size ? ' von ' + size : ''} gewählt`;
+};
+ACTIONS.tmAddPlayer = el => {
+  const name = $('tm-new').value.trim(); if (!name) return toast('Name eingeben');
+  let p;
+  if (el.dataset.guest) {
+    const s = curSet(); s.guests = s.guests || [];
+    p = candidates(s).find(x => x.guest && x.name.toLowerCase() === name.toLowerCase());
+    if (!p) { p = { id: 'g' + uid(), name }; s.guests.push(p); save(); toast(`Gast ${name} hinzugefügt`); }
+  } else {
+    p = data.players.find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (!p) { p = { id: uid(), name, num: '', pos: [] }; data.players.push(p); save(); toast(`${name} angelegt`); }
+  }
+  tmSel.add(p.id); const nm = $('tm-n').value; teamSheet(tmEdit, tmSel); $('tm-n').value = nm;
+};
+ACTIONS.tmSave = () => {
+  const s = curSet(); let t = tmEdit;
+  if (!t) { t = { id: uid(), name: '', players: [] }; s.teams.push(t); }
+  t.name = $('tm-n').value.trim(); t.players = [...tmSel];
+  for (const x of s.teams) if (x !== t) x.players = x.players.filter(id => !tmSel.has(id));
+  save(); closeSheet(); render();
+};
+ACTIONS.tmDel = el => { const s = curSet(); s.teams = s.teams.filter(t => t.id !== el.dataset.id); delete s.plan; delete s.bracket; save(); closeSheet(); render(); };
+
+// Zufällig einteilen: Spieler wählen (vorausgewählt: heute als anwesend eingetragen)
+let autoSel = new Set();
+ACTIONS.autoTeams = () => {
+  const s = curSet(), ev = typeof attTargetEvent === 'function' ? attTargetEvent() : null, a = ev ? data.att[ev.id] || {} : {};
+  const inSet = s.teams.flatMap(t => t.players);
+  autoSel = new Set(inSet.length ? inSet : [...Object.keys(a).filter(id => a[id] === 1 && data.players.some(p => p.id === id)), ...(ev ? evGuests(ev.id).map(g => g.id) : [])]);
+  autoSheet();
+};
+function autoSheet() {
+  const s = curSet(), size = TMODES[s.mode].size, n = autoSel.size;
+  const teams = size ? Math.max(1, Math.round(n / size)) : Math.max(2, +(autoSheet.k || 2));
+  sheet(`${sheetHead('Zufällig einteilen')}
+    <p class="small" style="margin-top:0">Wähle, wer heute da ist (vorausgewählt: beim Training als da eingetragen, inkl. Gastspieler). Die Spieler werden zufällig auf die Teams verteilt, Positionen möglichst gleichmäßig.</p>
+    ${size ? '' : `<label class="f">Anzahl Teams</label><div class="row" style="border:0;padding:6px 0"><button class="mini-b" data-a="autoK" data-d="-1">−</button><b>${teams}</b><button class="mini-b" data-a="autoK" data-d="1">+</button></div>`}
+    <div class="card"><button class="row" data-a="autoAll"><div class="grow"><b>${n} gewählt</b>${size ? ` → ${teams} ${TMODES[s.mode].short}-Teams${n % size ? ` <span class="muted">(${n - (teams - 1) * size > size ? 'ein Team größer' : 'ein Team kleiner'})</span>` : ''}` : ''}</div><span class="muted small">Alle / keine</span></button>
+    ${candidates(s).map(p => candRow(p, autoSel.has(p.id), 'autoPick')).join('')}</div>
+    ${s.teams.length ? '<p class="tiny muted">Die bisherigen Teams in diesem Ordner werden ersetzt.</p>' : ''}
+    <button class="btn primary block" data-a="autoGo" ${n < 2 ? 'disabled' : ''}>Einteilen</button>`);
+}
+ACTIONS.autoPick = el => { const id = el.dataset.id; autoSel.has(id) ? autoSel.delete(id) : autoSel.add(id); autoSheet(); };
+ACTIONS.autoAll = () => { const all = candidates(curSet()).map(p => p.id); autoSel = autoSel.size === all.length ? new Set() : new Set(all); autoSheet(); };
+ACTIONS.autoK = el => { autoSheet.k = Math.max(2, (+autoSheet.k || 2) + +el.dataset.d); autoSheet(); };
+ACTIONS.autoGo = () => {
+  const s = curSet(), size = TMODES[s.mode].size, ids = [...autoSel];
+  if (ids.length < 2) return;
+  const k = size ? Math.max(1, Math.round(ids.length / size)) : Math.max(2, +(autoSheet.k || 2));
+  // Nach Hauptposition gruppiert, innerhalb zufällig, dann reihum verteilen → Positionen gleichmäßig
+  const order = [];
+  for (const [pos] of [...POSITIONS, ['']]) order.push(...shuffle(ids.filter(id => { const p = data.players.find(x => x.id === id); return ((p && posList(p)[0]) || '') === pos; })));
+  const teams = Array.from({ length: k }, () => ({ id: uid(), name: '', players: [] }));
+  order.forEach((id, i) => teams[i % k].players.push(id));
+  s.teams = shuffle(teams); delete s.plan; delete s.bracket;
+  save(); closeSheet(); render(); toast(`${k} Teams eingeteilt`);
+};
+
+// Spielplan
+ACTIONS.makePlan = () => {
+  const s = curSet(), n = s.teams.length, per = s.mode === '3' && n >= 4 ? 4 : 2, maxC = Math.max(1, Math.floor(n / per));
+  if (s.plan && !ACTIONS.makePlan.ok) return sheet(`${sheetHead('Neuer Spielplan?')}<p>Der bisherige Spielplan wird ersetzt.</p><button class="btn block primary" data-a="planYes">Neu erstellen</button><button class="btn block" data-close="1">Abbrechen</button>`);
+  ACTIONS.makePlan.ok = false;
+  if (maxC === 1) return buildPlan(1);
+  sheet(`${sheetHead('Spielplan')}<p class="small" style="margin-top:0">Auf wie vielen Feldern wird gleichzeitig gespielt?</p>
+    <div class="chips">${Array.from({ length: Math.min(maxC, 4) }, (_, i) => `<button class="chip" data-a="planCourts" data-v="${i + 1}">${i + 1} ${i ? 'Felder' : 'Feld'}</button>`).join('')}</div>`);
+};
+ACTIONS.planYes = () => { ACTIONS.makePlan.ok = true; closeSheet(); ACTIONS.makePlan(); };
+ACTIONS.planCourts = el => { closeSheet(); buildPlan(+el.dataset.v); };
+function buildPlan(courts) {
+  const s = curSet(), ids = s.teams.map(t => t.id), n = ids.length;
+  let rounds, note = '';
+  if (s.mode === '3' && n >= 4) {
+    const r = plan3(n, courts);
+    rounds = r.rounds;
+    note = `Jedes Dreierteam spielt einmal mit jedem anderen zusammen${r.missing ? '' : ' und mindestens einmal gegen jedes andere'}.`;
+    if (r.repeats) note += ` Weil die Anzahl der Paarungen ungerade ist, spielt ${r.repeats === 1 ? 'eine Paarung' : r.repeats + ' Paarungen'} zweimal zusammen.`;
+    if (r.missing) note += ` ${r.missing} Paar${r.missing > 1 ? 'e' : ''} treffen nicht als Gegner aufeinander.`;
+  } else {
+    rounds = roundRobin(n, courts);
+    note = s.mode === '3' ? 'Mit weniger als 4 Dreierteams wird 3 gegen 3 gespielt, jeder gegen jeden.' : 'Jedes Team spielt einmal gegen jedes andere.';
+  }
+  s.plan = { units: ids, courts, note, rounds: rounds.map(r => r.map(g => ({ a: g.a.map(i => ids[i]), b: g.b.map(i => ids[i]), done: false }))) };
+  save(); render(); toast(`Spielplan: ${s.plan.rounds.reduce((a, r) => a + r.length, 0)} Spiele`);
+}
+ACTIONS.gameDone = el => { const g = curSet().plan.rounds[+el.dataset.r][+el.dataset.g]; g.done = !g.done; save(); render(); };
+ACTIONS.delPlan = () => { delete curSet().plan; save(); render(); };
+
+// Turnierbaum
+ACTIONS.makeBracket = () => {
+  const s = curSet(), n = s.teams.length;
+  if (s.bracket && !ACTIONS.makeBracket.ok) return sheet(`${sheetHead('Neuer Turnierbaum?')}<p>Der bisherige Turnierbaum mit allen Ergebnissen wird ersetzt.</p><button class="btn block primary" data-a="brYes">Neu erstellen</button><button class="btn block" data-close="1">Abbrechen</button>`);
+  ACTIONS.makeBracket.ok = false;
+  if (s.mode === '3' && n >= 4) {
+    return sheet(`${sheetHead('Turnierbaum')}<p class="small" style="margin-top:0">Wie sollen die Dreierteams im Turnier spielen?</p>
+      <button class="btn block primary" data-a="brGo" data-v="pair" ${n % 2 ? 'disabled' : ''}>Je 2 Dreier = ein 6er-Team (ausgelost)</button>
+      ${n % 2 ? '<p class="tiny muted">Geht nur mit einer geraden Anzahl Dreierteams.</p>' : ''}
+      <button class="btn block" data-a="brGo" data-v="single">3 gegen 3</button>`);
+  }
+  startBracket('single');
+};
+ACTIONS.brYes = () => { ACTIONS.makeBracket.ok = true; closeSheet(); ACTIONS.makeBracket(); };
+ACTIONS.brGo = el => { closeSheet(); startBracket(el.dataset.v); };
+function startBracket(kind) {
+  const s = curSet(), ids = shuffle(s.teams.map(t => t.id));
+  let units;
+  if (kind === 'pair') { units = []; for (let i = 0; i + 1 < ids.length; i += 2) units.push([ids[i], ids[i + 1]]); }
+  else units = ids.map(id => [id]);
+  if (units.length < 2) return toast('Zu wenige Teams');
+  s.bracket = { units, kind, note: kind === 'pair' ? 'Die 6er-Teams wurden aus je zwei Dreierteams ausgelost.' : '', rounds: makeBracket(units.length) };
+  save(); render(); toast('Turnierbaum erstellt');
+}
+ACTIONS.setWinner = el => {
+  const br = curSet().bracket, m = br.rounds[+el.dataset.r][+el.dataset.m], u = +el.dataset.u;
+  m.w = m.w === u ? null : u; propagate(br.rounds); save(); render();
+};
+ACTIONS.delBracket = () => { delete curSet().bracket; save(); render(); };
+
 /* ================= Abgleich iPhone ↔ iPad über eine Datei in iCloud Drive =================
    Jeder Eintrag (Spieler, Übung, Plan, Board, Termin, Anwesenheit je Termin …) bekommt einen
    Änderungszeitstempel. Beim Laden einer Sync-Datei gewinnt pro Eintrag die neuere Version,
@@ -1265,6 +1757,7 @@ function syncMap(d) {
   for (const x of d.trainings || []) m['t:' + x.id] = x;
   for (const x of d.boards || []) m['b:' + x.id] = x;
   for (const x of d.manualEvents || []) m['m:' + x.id] = x;
+  for (const x of d.teamSets || []) m['g:' + x.id] = x;
   for (const k in d.events || {}) m['e:' + k] = d.events[k];
   for (const k in d.att || {}) m['a:' + k] = d.att[k];
   m['s:lineup'] = (d.settings && d.settings.lineup) || {};
@@ -1283,10 +1776,10 @@ function mergeData(a, b) {
   const ma = syncMap(a), mb = syncMap(b), sa = a.stamps || {}, sb = b.stamps || {}, ga = a.gone || {}, gb = b.gone || {};
   const keys = new Set([...Object.keys(ma), ...Object.keys(mb), ...Object.keys(ga), ...Object.keys(gb)]);
   const out = JSON.parse(JSON.stringify(a));
-  Object.assign(out, { players: [], exercises: [], trainings: [], boards: [], manualEvents: [], events: {}, att: {}, stamps: {}, gone: {} });
+  Object.assign(out, { players: [], exercises: [], trainings: [], boards: [], manualEvents: [], teamSets: [], events: {}, att: {}, stamps: {}, gone: {} });
   out.settings = Object.assign({}, a.settings, { lineup: {} });
   const stat = { neu: 0, geändert: 0, gelöscht: 0 };
-  const lists = { p: 'players', x: 'exercises', t: 'trainings', b: 'boards', m: 'manualEvents' };
+  const lists = { p: 'players', x: 'exercises', t: 'trainings', b: 'boards', m: 'manualEvents', g: 'teamSets' };
   for (const k of keys) {
     const ta = sa[k] || 0, tb = sb[k] || 0;
     let src, t;
