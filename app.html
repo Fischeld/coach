@@ -190,6 +190,25 @@ video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; ma
 .tm-ed { width: 30px; height: 30px; border-radius: 9px; background: var(--card2); color: var(--muted); display: grid; place-items: center; font-size: 14px; }
 .tm-new { padding: 16px; text-align: center; font-weight: 700; color: var(--accent); border: 2px dashed var(--line); }
 .drop { border-color: var(--accent) !important; border-style: dashed !important; }
+.rl { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; font-size: 11px; font-weight: 800; color: #0b1020; margin-right: 6px; vertical-align: 1px; }
+.rl-Z { background: #a78bfa; } .rl-M { background: #34d399; } .rl-A { background: #60a5fa; }
+.tp.sel .rl { box-shadow: 0 0 0 2px #fff; }
+.tp-r { font-size: 12px; font-weight: 800; opacity: .7; margin-left: 2px; }
+.tm-avg { font-size: 13px; font-weight: 750; color: var(--muted); margin-right: 8px; }
+.tm-miss { color: var(--danger, #ef4444); font-weight: 650; margin: -4px 0 10px; }
+.ovr { display: inline-block; min-width: 26px; text-align: center; font-size: 12px; font-weight: 850; padding: 1px 5px; border-radius: 6px; vertical-align: 1px; }
+.ovr.gold, .fut.gold .fut-ovr { background: linear-gradient(135deg, #f8e08e, #c9a227); color: #2a2205; }
+.ovr.silver, .fut.silver .fut-ovr { background: linear-gradient(135deg, #e8edf3, #9aa5b1); color: #1d232b; }
+.ovr.bronze, .fut.bronze .fut-ovr { background: linear-gradient(135deg, #e7b58c, #a5683f); color: #2a1606; }
+.fut { background: var(--card); border-radius: 18px; padding: 14px; border: 1px solid var(--line); }
+.fut-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.fut-ovr { font-size: 34px; font-weight: 900; min-width: 64px; text-align: center; border-radius: 14px; padding: 6px 8px; }
+.fut-pos { font-size: 20px; font-weight: 850; color: var(--muted); }
+.fut-row { display: grid; grid-template-columns: 46px 1fr 30px; align-items: center; gap: 10px; padding: 3px 0; }
+.fut-row .fut-n { grid-column: 2; margin-top: -6px; }
+.fut-k { font-weight: 800; font-size: 13px; }
+.fut-row input { width: 100%; accent-color: var(--accent); }
+.fut-row b { text-align: right; font-size: 16px; }
 </style>
 </head>
 <body>
@@ -292,6 +311,20 @@ const posList = p => Array.isArray(p.pos) ? p.pos : (p.pos ? [p.pos] : []);
 const posText = p => posList(p).join(' · ');
 const posBadge = p => { const l = posList(p); return [l.map(x => posInfo(x)[1]).join('') || '?', posInfo(l[0])[2]]; };
 const posInfo = p => POSITIONS.find(x => x[0] === p) || ['—', '?', '#6b7280'];
+// Bewertung wie in EA FIFA: Einzelwerte 1–99, Gesamt je nach Position gewichtet. Ohne Bewertung: 50.
+const STATS = [['ann', 'Annahme', 'ANN'], ['set', 'Zuspiel', 'SET'], ['ang', 'Angriff', 'ANG'], ['ser', 'Service', 'SER'], ['team', 'Teamfähigkeit', 'TEAM']];
+const ROLE_OF = { Zuspiel: 'Z', Mitte: 'M', Außen: 'A' }; // Libero und Diagonal zählen für die Team-Einteilung nicht
+const ROLE_NAME = { Z: 'Zuspiel', M: 'Mitte', A: 'Außen' };
+const WEIGHTS = { Z: { ann: .15, set: .45, ang: .05, ser: .15, team: .20 }, M: { ann: .05, set: .10, ang: .40, ser: .20, team: .25 },
+  A: { ann: .35, set: .05, ang: .30, ser: .15, team: .15 }, '': { ann: .2, set: .2, ang: .2, ser: .2, team: .2 } };
+const playerRoles = p => p ? [...new Set(posList(p).map(x => ROLE_OF[x]).filter(Boolean))] : [];
+const isRated = p => !!(p && p.stats && STATS.some(([k]) => p.stats[k]));
+const statVal = (p, k) => (p && p.stats && p.stats[k]) || 50;
+function overall(p, role) {
+  const w = WEIGHTS[role ?? (playerRoles(p)[0] || '')] || WEIGHTS[''];
+  return Math.round(STATS.reduce((a, [k]) => a + statVal(p, k) * w[k], 0));
+}
+const ovrClass = v => v >= 80 ? 'gold' : v >= 65 ? 'silver' : 'bronze';
 const icon = {
   cal: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   team: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6.1 4.6 1.8 5.4 5"/></svg>',
@@ -718,7 +751,7 @@ VIEWS.team = function () {
   html += players.length ? `<div class="card">${players.map(p => {
     const s = playerStats(p.id), [short, col] = posBadge(p), v = a[p.id];
     return `<div class="row"><button class="pos" style="background:${col}" data-a="editPlayer" data-id="${p.id}">${p.num ? esc(p.num) : short}</button>
-      <button class="grow" data-a="editPlayer" data-id="${p.id}"><div class="ell" style="font-weight:650">${esc(p.name)}</div>
+      <button class="grow" data-a="editPlayer" data-id="${p.id}"><div class="ell" style="font-weight:650">${isRated(p) ? `<span class="ovr ${ovrClass(overall(p))}">${overall(p)}</span> ` : ''}${esc(p.name)}</div>
       <div class="tiny muted">${esc(posText(p) || '—')} · ✓ ${s.yes} · ✗ ${s.no}${s.pct != null ? ` · ${s.pct} %` : ''}</div>${s.pct != null ? `<div class="bar"><i style="width:${s.pct}%"></i></div>` : ''}</button>
       ${ev && !ev.off ? daBtn(ev.id, p.id, v) : ''}</div>`;
   }).join('')}</div>` : `<div class="empty">Noch keine Spieler. Tippe auf +.</div>`;
@@ -737,18 +770,38 @@ ACTIONS.editPlayer = el => {
   sheet(`${sheetHead(p.id ? p.name : 'Neuer Spieler')}
     <label class="f">Name<input class="in-f" id="pl-n" value="${esc(p.name)}"></label>
     <label class="f">Trikotnummer (optional)<input class="in-f" id="pl-u" value="${esc(p.num)}" inputmode="numeric"></label>
-    <label class="f">Positionen <span style="font-weight:500">(mehrere möglich)</span></label><div class="chips" style="margin-top:6px" id="pl-p">${POSITIONS.map(([n]) => `<button class="chip ${posList(p).includes(n) ? 'on' : ''}" data-a="plPos" data-v="${n}">${n}</button>`).join('')}</div>
+    <label class="f">Positionen <span style="font-weight:500">(mehrere möglich, ★ = Hauptposition: die zuerst gewählte)</span></label><div class="chips" style="margin-top:6px" id="pl-p">${POSITIONS.map(([n]) => { const i = posList(p).indexOf(n); return `<button class="chip ${i >= 0 ? 'on' : ''}" data-a="plPos" data-v="${n}" data-ord="${i >= 0 ? i : ''}">${i === 0 ? '★ ' : ''}${n}</button>`; }).join('')}</div>
+    <h3>Bewertung</h3>${ratingCard(p)}
     ${s ? `<h3>Anwesenheit</h3><p style="margin:0">✓ ${s.yes} da · ✗ ${s.no} nicht da${s.pct != null ? ` · <b>${s.pct} %</b>` : ''}</p>` : ''}
     <div style="height:14px"></div><button class="btn primary block" data-a="plSave" data-id="${p.id}">Speichern</button>
     ${p.id ? `<button class="btn block danger" data-a="plDel" data-id="${p.id}">Spieler entfernen</button>` : ''}`);
 };
-ACTIONS.plPos = el => el.classList.toggle('on');
+// FIFA-artige Karte mit Schiebereglern; Gesamt wird live nach Position berechnet
+function ratingCard(p) {
+  const v = k => (p.stats && p.stats[k]) || 50;
+  return `<div class="fut ${ovrClass(overall(p))}" id="fut"><div class="fut-top"><div class="fut-ovr" id="fut-o">${overall(p)}</div><div class="fut-pos" id="fut-p">${playerRoles(p)[0] || posBadge(p)[0]}</div></div>
+    ${STATS.map(([k, n, s]) => `<label class="fut-row"><span class="fut-k">${s}</span><input type="range" min="1" max="99" value="${v(k)}" data-k="${k}" oninput="plStatIn(this)"><b id="fut-${k}">${v(k)}</b><span class="tiny muted fut-n">${n}</span></label>`).join('')}
+    <p class="tiny muted" style="margin:8px 0 0">${isRated(p) ? 'Gesamt = nach Hauptposition gewichtet.' : 'Noch nicht bewertet (alle Werte 50). Gesamt = nach Hauptposition gewichtet.'}</p></div>`;
+}
+function plRead() {
+  const st = {}; document.querySelectorAll('#fut input[type=range]').forEach(i => st[i.dataset.k] = +i.value);
+  return { st, pos: plPosList() };
+}
+window.plStatIn = el => {
+  $('fut-' + el.dataset.k).textContent = el.value;
+  const { st, pos } = plRead(), q = { stats: st, pos }; const o = overall(q);
+  $('fut-o').textContent = o; $('fut').className = 'fut ' + ovrClass(o); $('fut').dataset.touched = '1';
+};
+const plPosList = () => [...$('pl-p').querySelectorAll('.on')].sort((a, b) => +a.dataset.ord - +b.dataset.ord).map(b => b.dataset.v);
+ACTIONS.plPos = el => { el.classList.toggle('on'); el.dataset.ord = el.classList.contains('on') ? Date.now() : '';
+  const main = plPosList()[0]; $('pl-p').querySelectorAll('button').forEach(b => b.textContent = (b.dataset.v === main ? '★ ' : '') + b.dataset.v); const { st, pos } = plRead(), q = { stats: st, pos }, o = overall(q); $('fut-o').textContent = o; $('fut-p').textContent = playerRoles(q)[0] || posBadge(q)[0]; $('fut').className = 'fut ' + ovrClass(o); };
 ACTIONS.plSave = el => {
   const name = $('pl-n').value.trim(); if (!name) return toast('Name fehlt');
-  const pos = [...$('pl-p').querySelectorAll('.on')].map(b => b.dataset.v);
+  const pos = plPosList();
   let p = data.players.find(x => x.id === el.dataset.id);
   if (!p) { p = { id: uid() }; data.players.push(p); }
   Object.assign(p, { name, num: $('pl-u').value.trim(), pos });
+  if ($('fut').dataset.touched || isRated(p)) p.stats = plRead().st;
   save(); closeSheet(); render();
 };
 ACTIONS.plDel = el => {
@@ -1538,6 +1591,71 @@ function propagate(rounds) {
   });
 }
 
+/* ---------- Faire Einteilung ----------
+   3er: pro Team 1 Zuspiel, 1 Mitte, 1 Außen. 6er: je 2. Libero/Diagonal zählen nicht (füllen nur Lücken).
+   Stärke = Gesamt-Bewertung in der Rolle, die der Spieler im Team hat. Ziel: möglichst gleiche Team-Durchschnitte. */
+const pById = id => data.players.find(x => x.id === id);
+const rolesOf = id => playerRoles(pById(id));
+const ratingOf = (id, role) => overall(pById(id) || {}, role);
+const memberRole = (t, id) => (t.roles && t.roles[id]) || rolesOf(id)[0] || '';
+const teamAvg = t => t.players.length ? Math.round(t.players.reduce((a, id) => a + ratingOf(id, memberRole(t, id) || undefined), 0) / t.players.length) : 0;
+function teamMissing(s, t) {
+  const size = TMODES[s.mode].size; if (!size) return [];
+  const per = size / 3, cnt = { Z: 0, M: 0, A: 0 };
+  t.players.forEach(id => { const r = memberRole(t, id); if (cnt[r] !== undefined) cnt[r]++; });
+  return ['Z', 'M', 'A'].filter(r => cnt[r] < per);
+}
+function fairTeams(ids, mode, kWanted) {
+  const size = TMODES[mode].size, n = ids.length;
+  if (!size) return balance(ids.map(id => ({ id, role: '', r: ratingOf(id) })), Math.max(2, kWanted || 2), [], 0);
+  const per = size / 3, k = Math.max(1, Math.floor(n / size)), need = per * k;
+  const pool = shuffle(ids).map(id => ({ id, roles: rolesOf(id) })), taken = new Set(), got = { Z: [], M: [], A: [] };
+  const take = (x, role) => { taken.add(x.id); got[role].push({ id: x.id, role, r: ratingOf(x.id, role) }); };
+  const fill = (role, filter) => pool.filter(x => !taken.has(x.id) && filter(x)).sort((a, b) => ratingOf(b.id, role) - ratingOf(a.id, role))
+    .forEach(x => { if (got[role].length < need) take(x, role); });
+  // 0. Fehlt eine Position, zuerst Spieler nehmen, die sie als Nebenposition haben und deren Hauptposition überbesetzt ist
+  const prim = r => pool.filter(x => !taken.has(x.id) && x.roles[0] === r).length;
+  for (const r of ['Z', 'M', 'A']) {
+    let short = need - prim(r);
+    for (const x of pool.filter(x => x.roles[0] && x.roles[0] !== r && x.roles.includes(r)).sort((a, b) => ratingOf(b.id, r) - ratingOf(a.id, r))) {
+      if (short <= 0) break;
+      if (!taken.has(x.id) && prim(x.roles[0]) > need) { take(x, r); short--; }
+    }
+  }
+  for (const r of ['Z', 'M', 'A']) fill(r, x => x.roles[0] === r);      // 1. Hauptposition
+  for (const r of ['Z', 'M', 'A']) fill(r, x => x.roles.includes(r));   // 2. Nebenposition
+  for (const r of ['Z', 'M', 'A']) fill(r, x => !x.roles.length);       // 3. Libero/Diagonal/Gäste
+  for (const r of ['Z', 'M', 'A']) fill(r, () => true);                 // 4. notfalls andere
+  const extras = pool.filter(x => !taken.has(x.id)).map(x => ({ id: x.id, role: x.roles[0] || '', r: ratingOf(x.id) }));
+  return balance([...got.Z, ...got.M, ...got.A], k, extras, per);
+}
+function balance(players, k, extras, per) {
+  const T = Array.from({ length: k }, () => []), sum = t => t.reduce((a, m) => a + m.r, 0), avg = t => t.length ? sum(t) / t.length : 0;
+  const cnt = (t, role) => t.filter(m => m.role === role && !m.extra).length;
+  for (const role of ['Z', 'M', 'A', '']) {
+    for (const m of players.filter(x => x.role === role).sort((a, b) => b.r - a.r)) {
+      const ok = T.filter(t => !per || cnt(t, role) < per);
+      (ok.length ? ok : T).sort((a, b) => a.length - b.length || sum(a) - sum(b) || Math.random() - .5)[0].push(m);
+    }
+  }
+  for (const m of extras.sort((a, b) => b.r - a.r)) { m.extra = true; [...T].sort((a, b) => a.length - b.length || avg(a) - avg(b))[0].push(m); }
+  const all = T.flat(), mean = all.reduce((a, m) => a + m.r, 0) / (all.length || 1);
+  const cost = () => T.reduce((a, t) => a + (avg(t) - mean) ** 2, 0);
+  // Tauschen: gleiche Rolle (oder beide Zusatzspieler) zwischen zwei Teams, solange es fairer wird
+  let best = cost();
+  for (let it = 0; it < 60; it++) {
+    let improved = false;
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) for (let a = 0; a < T[i].length; a++) for (let b = 0; b < T[j].length; b++) {
+      const x = T[i][a], y = T[j][b];
+      if (per && (x.role !== y.role || !!x.extra !== !!y.extra)) continue;
+      T[i][a] = y; T[j][b] = x; const c = cost();
+      if (c < best - 1e-9) { best = c; improved = true; } else { T[i][a] = x; T[j][b] = y; }
+    }
+    if (!improved) break;
+  }
+  return shuffle(T).map(t => ({ id: uid(), name: '', players: t.map(m => m.id), roles: Object.fromEntries(t.filter(m => m.role).map(m => [m.id, m.role])) }));
+}
+
 /* ---------- Ansicht ---------- */
 // Teams-Tab: öffnet direkt das aktuelle Training. Oben: wer beim Training ist (noch ohne Team),
 // darunter die Teams. Spieler antippen → Team antippen = einteilen.
@@ -1570,25 +1688,28 @@ function setView(s) {
   const size = TMODES[s.mode].size, ev = setEvent(s), sel = ui.tmPick;
   const teamOf = {}; s.teams.forEach(t => t.players.forEach(id => teamOf[id] = t));
   const pres = presentIds(s), pool = pres.filter(id => !teamOf[id]);
-  const chip = id => `<button class="tp ${sel === id ? 'sel' : ''} ${isGuest(id) ? 'g' : ''}" data-a="tpPick" data-id="${id}">${esc(pName(id))}</button>`;
+  const chip = (id, t) => { const r = t ? memberRole(t, id) : rolesOf(id)[0] || '', p = pById(id);
+    return `<button class="tp ${sel === id ? 'sel' : ''} ${isGuest(id) ? 'g' : ''}" data-a="tpPick" data-id="${id}">${r ? `<span class="rl rl-${r}">${r}</span>` : ''}${esc(pName(id))}${isRated(p) ? ` <span class="tp-r">${ratingOf(id, r || undefined)}</span>` : ''}</button>`; };
   let html = `<div class="wrap"><div class="top"><button class="ib" data-a="showSets" aria-label="Alle Teams">☰</button>
     <div class="grow" style="min-width:0"><h1 class="ell" style="font-size:22px">${ev ? esc(ev.title) : esc(s.name)}</h1>${ev ? `<div class="small muted">${dstr(new Date(ev.start))}${ev.allDay ? '' : ', ' + hm(new Date(ev.start))}</div>` : ''}</div>
     <button class="ib" data-a="editSet" aria-label="Einstellungen">⋯</button></div>
     <div class="seg" style="margin-bottom:12px">${Object.entries(TMODES).map(([k, m]) => `<button class="${s.mode === k ? 'on' : ''}" data-a="setMode" data-v="${k}">${m.short}</button>`).join('')}</div>`;
   // Beim Training
   html += `<div class="card tm-pool ${sel && teamOf[sel] ? 'drop' : ''}" data-a="tpDropPool"><div class="tm-rh"><b>${ev ? 'Beim Training' : 'Spieler'} · ${pres.length}</b><span class="tiny muted">${pool.length ? pool.length + ' ohne Team' : pres.length ? 'alle eingeteilt ✓' : ''}</span></div>
-    <div class="tp-wrap">${pool.map(chip).join('') || `<span class="small muted">${pres.length ? '' : ev ? 'Noch niemand eingetragen. Füge Spieler hinzu.' : 'Noch keine Spieler.'}</span>`}</div>
+    <div class="tp-wrap">${pool.map(id => chip(id)).join('') || `<span class="small muted">${pres.length ? '' : ev ? 'Noch niemand eingetragen. Füge Spieler hinzu.' : 'Noch keine Spieler.'}</span>`}</div>
     <div class="tm-acts" style="margin:8px 0 10px">${ev ? '<button class="btn" data-a="tpAddPlayers">＋ Spieler</button>' : ''}<button class="btn" data-a="tpAddGuest">＋ Gast</button></div></div>`;
   html += `<p class="tiny muted tm-hint">${sel ? (teamOf[sel] ? `<b>${esc(pName(sel))}</b>: Team antippen zum Verschieben, oder oben „Beim Training“ antippen zum Herausnehmen.` : `<b>${esc(pName(sel))}</b>: jetzt ein Team antippen.`) : 'Spieler antippen, dann das Team antippen.'}</p>`;
   // Teams
   html += `<div class="tm-grid">${s.teams.map(t => {
-    const warn = size && t.players.length !== size;
+    const warn = size && t.players.length !== size, miss = teamMissing(s, t);
     return `<div class="card tm-box2 ${sel && teamOf[sel] !== t ? 'drop' : ''}" data-a="tpDropTeam" data-id="${t.id}"><div class="tm-rh"><b>${esc(teamName(s, t))}</b>
-      <span class="tag ${warn ? 'off' : 'training'}">${t.players.length}${size ? '/' + size : ''}</span><button class="tm-ed" data-a="editTeam" data-id="${t.id}" aria-label="Team bearbeiten">✎</button></div>
-      <div class="tp-wrap">${t.players.map(chip).join('') || '<span class="small muted">leer</span>'}</div></div>`;
+      ${t.players.length ? `<span class="tm-avg">Ø ${teamAvg(t)}</span>` : ''}<span class="tag ${warn ? 'off' : 'training'}">${t.players.length}${size ? '/' + size : ''}</span><button class="tm-ed" data-a="editTeam" data-id="${t.id}" aria-label="Team bearbeiten">✎</button></div>
+      <div class="tp-wrap">${t.players.map(id => chip(id, t)).join('') || '<span class="small muted">leer</span>'}</div>${miss.length && t.players.length ? `<div class="tiny tm-miss">fehlt: ${miss.map(r => ROLE_NAME[r]).join(', ')}</div>` : ''}</div>`;
   }).join('')}<button class="card tm-new ${sel ? 'drop' : ''}" data-a="tpNewTeam">＋ Neues Team</button></div>`;
-  if (pool.length && s.teams.length) html += `<button class="btn block" data-a="tpFill">🎲 Rest zufällig verteilen</button>`;
-  if (!s.teams.length && pres.length >= 2) html += `<button class="btn block" data-a="autoTeams">🎲 Alle zufällig einteilen</button>`;
+  if (s.teams.length > 1) { const av = s.teams.filter(t => t.players.length).map(teamAvg); if (av.length > 1) html += `<p class="tiny muted" style="margin:0 2px 10px">Stärke: Ø ${Math.min(...av)}–${Math.max(...av)}${Math.max(...av) - Math.min(...av) <= 3 ? ' · ausgeglichen ✓' : ''}</p>`; }
+  if (pres.length >= 2 && pres.filter(id => isRated(pById(id))).length < pres.length / 2) html += `<p class="tiny muted" style="margin:0 2px 10px">Tipp: Spieler im Tab „Spieler“ bewerten, dann werden die Teams fairer.</p>`;
+  if (pool.length && s.teams.length) html += `<button class="btn block" data-a="tpFill">⚖️ Rest fair verteilen</button>`;
+  if (pres.length >= 2) html += `<button class="btn block ${s.teams.length ? '' : 'primary'}" data-a="fairAll">⚖️ ${s.teams.length ? 'Neu fair einteilen' : 'Fair einteilen'}</button>`;
   if (s.teams.length >= 2) html += `<div class="tm-acts"><button class="btn primary" data-a="makePlan">📋 Spielplan</button><button class="btn primary" data-a="makeBracket">🏆 Turnierbaum</button></div>`;
   if (s.plan) html += planView(s);
   if (s.bracket) html += bracketView(s);
@@ -1608,17 +1729,34 @@ function tpMove(target) {
 ACTIONS.tpDropTeam = el => { const t = tById(curSet(), el.dataset.id); if (!ui.tmPick) return toast('Erst einen Spieler antippen'); if (t.players.includes(ui.tmPick)) { ui.tmPick = null; return render(); } tpMove(t); };
 ACTIONS.tpDropPool = () => { const s = curSet(); if (ui.tmPick && s.teams.some(t => t.players.includes(ui.tmPick))) tpMove(null); };
 ACTIONS.tpNewTeam = () => { const s = curSet(), t = { id: uid(), name: '', players: [] }; s.teams.push(t); if (!tpMove(t)) { save(); render(); } };
+ACTIONS.fairAll = () => {
+  const s = curSet();
+  if (s.mode === 'beach') return ACTIONS.autoTeams();
+  if (s.teams.some(t => t.players.length) && !ACTIONS.fairAll.ok) return sheet(`${sheetHead('Neu einteilen?')}<p>Alle Eingetragenen werden fair auf neue Teams verteilt (${TMODES[s.mode].size === 3 ? 'je 1 Zuspiel, 1 Mitte, 1 Außen' : 'je 2 Zuspiel, 2 Mitte, 2 Außen'}). Die bisherige Einteilung wird ersetzt.</p>
+    <button class="btn block primary" data-a="fairYes">Neu einteilen</button><button class="btn block" data-close="1">Abbrechen</button>`);
+  ACTIONS.fairAll.ok = false;
+  s.teams = fairTeams(presentIds(s), s.mode); delete s.plan; delete s.bracket; ui.tmPick = null;
+  save(); closeSheet(); render(); toast(`${s.teams.length} faire Teams`);
+};
+ACTIONS.fairYes = () => { ACTIONS.fairAll.ok = true; ACTIONS.fairAll(); };
 ACTIONS.tpFill = () => {
+  // Übrige Spieler (beste zuerst) dorthin, wo ihre Position fehlt und das Team am schwächsten ist
   const s = curSet(), size = TMODES[s.mode].size, inT = new Set(s.teams.flatMap(t => t.players));
-  for (const id of shuffle(presentIds(s).filter(x => !inT.has(x)))) {
-    const open = s.teams.filter(t => !size || t.players.length < size).sort((a, b) => a.players.length - b.players.length);
-    let t = open[0];
-    if (!t) { t = { id: uid(), name: '', players: [] }; s.teams.push(t); }
-    t.players.push(id);
+  const rest = presentIds(s).filter(x => !inT.has(x)).sort((a, b) => ratingOf(b) - ratingOf(a));
+  for (const id of rest) {
+    const roles = rolesOf(id);
+    const lack = s.teams.map(t => ({ t, r: teamMissing(s, t).find(r => roles.includes(r)) })).filter(x => x.r);
+    let t, role;
+    if (lack.length) ({ t, r: role } = lack.sort((a, b) => teamAvg(a.t) - teamAvg(b.t))[0]);
+    else {
+      const open = s.teams.filter(x => !size || x.players.length < size);
+      t = (open.length ? open : s.teams).sort((a, b) => a.players.length - b.players.length || teamAvg(a) - teamAvg(b))[0];
+      role = teamMissing(s, t)[0] || roles[0];
+    }
+    t.players.push(id); if (role) (t.roles = t.roles || {})[id] = role;
   }
   save(); render();
 };
-ACTIONS.tpSetGuest = () => { const n = $('g-new').value.trim(); if (!n) return toast('Name eingeben'); const s = curSet(); (s.guests = s.guests || []).push({ id: 'g' + uid(), name: n }); save(); closeSheet(); render(); };
 // Spieler zum Training hinzufügen (= als da eintragen) und Gäste
 ACTIONS.tpAddPlayers = () => {
   const s = curSet(), ev = setEvent(s), a = data.att[ev.id] || {};
@@ -1781,28 +1919,22 @@ ACTIONS.autoTeams = () => {
 function autoSheet() {
   const s = curSet(), size = TMODES[s.mode].size, n = autoSel.size;
   const teams = size ? Math.max(1, Math.round(n / size)) : Math.max(2, +(autoSheet.k || 2));
-  sheet(`${sheetHead('Zufällig einteilen')}
-    <p class="small" style="margin-top:0">Vorausgewählt sind alle, die beim Training eingetragen sind (inkl. Gastspieler). Die Spieler werden zufällig auf die Teams verteilt, Positionen möglichst gleichmäßig.</p>
+  sheet(`${sheetHead('Fair einteilen')}
+    <p class="small" style="margin-top:0">Vorausgewählt sind alle, die beim Training eingetragen sind (inkl. Gastspieler). Die Teams werden nach Bewertung möglichst fair verteilt.</p>
     ${size ? '' : `<label class="f">Anzahl Teams</label><div class="row" style="border:0;padding:6px 0"><button class="mini-b" data-a="autoK" data-d="-1">−</button><b>${teams}</b><button class="mini-b" data-a="autoK" data-d="1">+</button></div>`}
     <div class="card"><button class="row" data-a="autoAll"><div class="grow"><b>${n} gewählt</b>${size ? ` → ${teams} ${TMODES[s.mode].short}-Teams${n % size ? ` <span class="muted">(${n - (teams - 1) * size > size ? 'ein Team größer' : 'ein Team kleiner'})</span>` : ''}` : ''}</div><span class="muted small">Alle / keine</span></button>
     ${candList(s, autoSel, 'autoPick')}</div>
     ${s.teams.length ? '<p class="tiny muted">Die bisherigen Teams in diesem Ordner werden ersetzt.</p>' : ''}
-    <button class="btn primary block" data-a="autoGo" ${n < 2 ? 'disabled' : ''}>Einteilen</button>`);
+    <button class="btn primary block" data-a="autoGo" ${n < 2 ? 'disabled' : ''}>Fair einteilen</button>`);
 }
 ACTIONS.autoPick = el => { const id = el.dataset.id; autoSel.has(id) ? autoSel.delete(id) : autoSel.add(id); autoSheet(); };
 ACTIONS.autoAll = () => { const all = candidates(curSet()).map(p => p.id); autoSel = autoSel.size === all.length ? new Set() : new Set(all); autoSheet(); };
 ACTIONS.autoK = el => { autoSheet.k = Math.max(2, (+autoSheet.k || 2) + +el.dataset.d); autoSheet(); };
 ACTIONS.autoGo = () => {
-  const s = curSet(), size = TMODES[s.mode].size, ids = [...autoSel];
+  const s = curSet(), ids = [...autoSel];
   if (ids.length < 2) return;
-  const k = size ? Math.max(1, Math.round(ids.length / size)) : Math.max(2, +(autoSheet.k || 2));
-  // Nach Hauptposition gruppiert, innerhalb zufällig, dann reihum verteilen → Positionen gleichmäßig
-  const order = [];
-  for (const [pos] of [...POSITIONS, ['']]) order.push(...shuffle(ids.filter(id => { const p = data.players.find(x => x.id === id); return ((p && posList(p)[0]) || '') === pos; })));
-  const teams = Array.from({ length: k }, () => ({ id: uid(), name: '', players: [] }));
-  order.forEach((id, i) => teams[i % k].players.push(id));
-  s.teams = shuffle(teams); delete s.plan; delete s.bracket;
-  save(); closeSheet(); render(); toast(`${k} Teams eingeteilt`);
+  s.teams = fairTeams(ids, s.mode, +(autoSheet.k || 2)); delete s.plan; delete s.bracket;
+  save(); closeSheet(); render(); toast(`${s.teams.length} faire Teams`);
 };
 
 // Spielplan
