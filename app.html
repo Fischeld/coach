@@ -204,11 +204,22 @@ video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; ma
 .fut-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .fut-ovr { font-size: 34px; font-weight: 900; min-width: 64px; text-align: center; border-radius: 14px; padding: 6px 8px; }
 .fut-pos { font-size: 20px; font-weight: 850; color: var(--muted); }
-.fut-row { display: grid; grid-template-columns: 46px 1fr 30px; align-items: center; gap: 10px; padding: 3px 0; }
-.fut-row .fut-n { grid-column: 2; margin-top: -6px; }
-.fut-k { font-weight: 800; font-size: 13px; }
-.fut-row input { width: 100%; accent-color: var(--accent); }
-.fut-row b { text-align: right; font-size: 16px; }
+.fut-row { padding: 8px 0 4px; border-top: 1px solid var(--line); }
+.fut-row:first-of-type { border-top: 0; }
+.fut-l { display: flex; align-items: center; gap: 8px; }
+.fut-k { font-weight: 850; font-size: 14px; width: 44px; flex: none; }
+.fut-n { flex: 1; min-width: 0; font-size: 13px; line-height: 1.15; color: var(--muted); }
+.fut-st { width: 36px; height: 36px; border-radius: 10px; background: var(--card2); font-size: 20px; font-weight: 700; flex: none; display: grid; place-items: center; }
+.fut-num { width: 58px; height: 38px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--text); font-size: 18px; font-weight: 800; text-align: center; padding: 0; -moz-appearance: textfield; }
+.fut-num:focus { outline: none; border-color: var(--accent); }
+.fut-num::-webkit-outer-spin-button, .fut-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.fut-rng { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; background: transparent; margin: 2px 0 0; touch-action: pan-y; cursor: pointer; }
+.fut-rng::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(to right, var(--accent) var(--p, 50%), var(--card2) var(--p, 50%)); }
+.fut-rng::-moz-range-track { height: 10px; border-radius: 5px; background: var(--card2); }
+.fut-rng::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--accent); }
+.fut-rng::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.fut-rng::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); }
+.fut-rng:active::-webkit-slider-thumb { transform: scale(1.15); }
 .ses { padding: 4px 14px 12px; margin-bottom: 14px; }
 .ses-head { padding: 10px 0; }
 .ses-stat { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0 2px; }
@@ -845,18 +856,32 @@ ACTIONS.editPlayer = el => {
 function ratingCard(p) {
   const v = k => (p.stats && p.stats[k]) || 50;
   return `<div class="fut ${ovrClass(overall(p))}" id="fut"><div class="fut-top"><div class="fut-ovr" id="fut-o">${overall(p)}</div><div class="fut-pos" id="fut-p">${playerRoles(p)[0] || posBadge(p)[0]}</div></div>
-    ${STATS.map(([k, n, s]) => `<label class="fut-row"><span class="fut-k">${s}</span><input type="range" min="1" max="99" value="${v(k)}" data-k="${k}" oninput="plStatIn(this)"><b id="fut-${k}">${v(k)}</b><span class="tiny muted fut-n">${n}</span></label>`).join('')}
+    ${STATS.map(([k, n, s]) => `<div class="fut-row"><div class="fut-l"><span class="fut-k">${s}</span><span class="fut-n">${n}</span>
+      <button class="fut-st" data-a="plStep" data-k="${k}" data-d="-1" aria-label="weniger">−</button><input class="fut-num" id="fut-${k}" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="99" value="${v(k)}" data-k="${k}" oninput="plNumIn(this)" onchange="plNumIn(this, true)" onblur="plNumIn(this, true)" onfocus="this.select()" aria-label="${n}">
+      <button class="fut-st" data-a="plStep" data-k="${k}" data-d="1" aria-label="mehr">+</button></div>
+      <input class="fut-rng" type="range" min="1" max="99" value="${v(k)}" data-k="${k}" oninput="plStatIn(this)" style="--p:${(v(k) - 1) / 98 * 100}%" aria-label="${n}"></div>`).join('')}
     <p class="tiny muted" style="margin:8px 0 0">${isRated(p) ? 'Gesamt = nach Hauptposition gewichtet, ohne Teamfähigkeit. Teamfähigkeit sorgt nur dafür, dass nie 2 Spieler unter 50 im selben Team landen.' : 'Noch nicht bewertet (alle Werte 50). Gesamt = nach Hauptposition gewichtet, ohne Teamfähigkeit.'}</p></div>`;
 }
 function plRead() {
   const st = {}; document.querySelectorAll('#fut input[type=range]').forEach(i => st[i.dataset.k] = +i.value);
   return { st, pos: plPosList() };
 }
-window.plStatIn = el => {
-  $('fut-' + el.dataset.k).textContent = el.value;
+function plUpd() {
   const { st, pos } = plRead(), q = { stats: st, pos }; const o = overall(q);
   $('fut-o').textContent = o; $('fut').className = 'fut ' + ovrClass(o); $('fut').dataset.touched = '1';
+}
+const plRng = k => document.querySelector(`#fut input[type=range][data-k="${k}"]`);
+const plSetRng = (r, v) => { r.value = v; r.style.setProperty('--p', (v - 1) / 98 * 100 + '%'); };
+// Regler bewegt → Zahl mitziehen
+window.plStatIn = el => { $('fut-' + el.dataset.k).value = el.value; el.style.setProperty('--p', (el.value - 1) / 98 * 100 + '%'); plUpd(); };
+// Zahl eingetippt → Regler mitziehen (beim Verlassen auf 1–99 begrenzen)
+window.plNumIn = (el, fin) => {
+  let v = parseInt(el.value, 10);
+  if (isNaN(v)) { if (fin) el.value = plRng(el.dataset.k).value; return; }
+  if (fin || v > 99) { v = Math.max(1, Math.min(99, v)); el.value = v; }
+  if (v >= 1 && v <= 99) { plSetRng(plRng(el.dataset.k), v); plUpd(); }
 };
+ACTIONS.plStep = el => { const r = plRng(el.dataset.k), v = Math.max(1, Math.min(99, +r.value + +el.dataset.d)); plSetRng(r, v); $('fut-' + el.dataset.k).value = v; plUpd(); };
 const plPosList = () => [...$('pl-p').querySelectorAll('.on')].sort((a, b) => +a.dataset.ord - +b.dataset.ord).map(b => b.dataset.v);
 ACTIONS.plPos = el => { el.classList.toggle('on'); el.dataset.ord = el.classList.contains('on') ? Date.now() : '';
   const main = plPosList()[0]; $('pl-p').querySelectorAll('button').forEach(b => b.textContent = (b.dataset.v === main ? '★ ' : '') + b.dataset.v); const { st, pos } = plRead(), q = { stats: st, pos }, o = overall(q); $('fut-o').textContent = o; $('fut-p').textContent = playerRoles(q)[0] || posBadge(q)[0]; $('fut').className = 'fut ' + ovrClass(o); };
