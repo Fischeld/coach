@@ -312,11 +312,11 @@ const posText = p => posList(p).join(' · ');
 const posBadge = p => { const l = posList(p); return [l.map(x => posInfo(x)[1]).join('') || '?', posInfo(l[0])[2]]; };
 const posInfo = p => POSITIONS.find(x => x[0] === p) || ['—', '?', '#6b7280'];
 // Bewertung wie in EA FIFA: Einzelwerte 1–99, Gesamt je nach Position gewichtet. Ohne Bewertung: 50.
-const STATS = [['ann', 'Annahme', 'ANN'], ['set', 'Zuspiel', 'SET'], ['ang', 'Angriff', 'ANG'], ['ser', 'Service', 'SER'], ['team', 'Teamfähigkeit', 'TEAM']];
+const STATS = [['ann', 'Annahme', 'ANN'], ['set', 'Zuspiel', 'SET'], ['ang', 'Angriff', 'ANG'], ['blk', 'Block / Blockdeckung', 'BLK'], ['ser', 'Service', 'SER'], ['team', 'Teamfähigkeit', 'TEAM']];
 const ROLE_OF = { Zuspiel: 'Z', Mitte: 'M', Außen: 'A' }; // Libero und Diagonal zählen für die Team-Einteilung nicht
 const ROLE_NAME = { Z: 'Zuspiel', M: 'Mitte', A: 'Außen' };
-const WEIGHTS = { Z: { ann: .15, set: .45, ang: .05, ser: .15, team: .20 }, M: { ann: .05, set: .10, ang: .40, ser: .20, team: .25 },
-  A: { ann: .35, set: .05, ang: .30, ser: .15, team: .15 }, '': { ann: .2, set: .2, ang: .2, ser: .2, team: .2 } };
+const WEIGHTS = { Z: { ann: .15, set: .40, ang: .05, blk: .05, ser: .15, team: .20 }, M: { ann: .05, set: .05, ang: .30, blk: .30, ser: .15, team: .15 },
+  A: { ann: .30, set: .05, ang: .25, blk: .10, ser: .15, team: .15 }, '': { ann: 1 / 6, set: 1 / 6, ang: 1 / 6, blk: 1 / 6, ser: 1 / 6, team: 1 / 6 } };
 const playerRoles = p => p ? [...new Set(posList(p).map(x => ROLE_OF[x]).filter(Boolean))] : [];
 const isRated = p => !!(p && p.stats && STATS.some(([k]) => p.stats[k]));
 const statVal = (p, k) => (p && p.stats && p.stats[k]) || 50;
