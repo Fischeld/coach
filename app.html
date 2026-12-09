@@ -16,258 +16,340 @@
 /* VCSETUP-STRIP-END */
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="theme-color" content="#0d0f12">
+<meta name="theme-color" content="#110e22">
+<meta name="theme-color" content="#f4f2fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#110e22" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Volleyball Coach</title>
+<link rel="icon" href="icon-192.png" type="image/png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Coach">
-<style>:root {
-  --bg: #0d0f12; --card: #171a1f; --card2: #21252c; --text: #f1f3f6; --muted: #8a919d; --line: #262a31;
-  --accent: #60a5fa; --on-accent: #06192e; --train: #22c55e; --match: #fb923c; --ok: #34d399; --no: #f87171;
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #110e22;
+  --card: #1c1734;
+  --card2: #2a2348;
+  --text: #f6f3ff;
+  --muted: #a79ec4;
+  --line: rgba(255,255,255,.08);
+  --indigo: #1e1466;
+  --violet: #7c3aed;
+  --coral: #ff5a2a;
+  --accent: #c4b5fd;
+  --accent-fill: #7c3aed;
+  --on-accent: #fff;
+  --grad: linear-gradient(135deg, #2a1b78 0%, #7c3aed 46%, #ff5a2a 100%);
+  --shadow: 0 10px 28px rgba(0,0,0,.28);
+  --shadow-soft: 0 4px 14px rgba(0,0,0,.22);
+  --train: #34d399;
+  --match: #ff7a45;
+  --ok: #34d399;
+  --no: #fb7185;
   --court: #c7834a; --court2: #b87640; --courtline: #fff;
+  --tab: rgba(22, 16, 42, .86);
+  --ok-ink: #05261a;
+  --no-ink: #2b0505;
+  --radius: 22px;
 }
 @media (prefers-color-scheme: light) {
-  :root { --bg: #f4f5f8; --card: #fff; --card2: #eceef2; --text: #111317; --muted: #6b7280; --line: #e3e6ea; --accent: #2563eb; --on-accent: #fff; --train: #16a34a; --match: #ea580c; --ok: #10b981; --no: #dc2626; }
+  :root {
+    color-scheme: light;
+    --bg: #f4f2fb;
+    --card: #ffffff;
+    --card2: #efeaf8;
+    --text: #1a1433;
+    --muted: #6d6588;
+    --line: rgba(30, 20, 102, .08);
+    --accent: #5b21b6;
+    --accent-fill: #6d28d9;
+    --on-accent: #fff;
+    --grad: linear-gradient(135deg, #1e1466 0%, #7c3aed 52%, #ff5a2a 100%);
+    --shadow: 0 10px 28px rgba(30, 20, 102, .08);
+    --shadow-soft: 0 3px 12px rgba(30, 20, 102, .06);
+    --train: #059669;
+    --match: #ea580c;
+    --ok: #059669;
+    --no: #e11d48;
+    --tab: rgba(255,255,255,.88);
+    --ok-ink: #05261a;
+    --no-ink: #fff;
+  }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-html, body { overflow-x: hidden; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
-body { -webkit-user-select: none; user-select: none; }
+html, body { overflow-x: hidden; margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+body {
+  -webkit-user-select: none; user-select: none;
+  background:
+    radial-gradient(900px 420px at 110% -10%, rgba(255, 90, 42, .18), transparent 55%),
+    radial-gradient(720px 380px at -20% -10%, rgba(124, 58, 237, .28), transparent 50%),
+    var(--bg);
+  background-attachment: fixed;
+}
 input, textarea, select { -webkit-user-select: text; user-select: text; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; text-align: inherit; }
-.wrap { max-width: 900px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px); }
-h1 { font-size: 28px; margin: 0; letter-spacing: -.4px; }
-h2 { font-size: 21px; margin: 0 0 8px; }
-h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--muted); margin: 18px 0 8px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; }
+.wrap { max-width: 900px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 118px); }
+h1 { font-size: 28px; margin: 0; letter-spacing: -.5px; font-weight: 760; }
+h2 { font-size: 21px; margin: 0 0 8px; letter-spacing: -.3px; font-weight: 740; }
+h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--muted); margin: 22px 0 10px; font-weight: 750; }
 .muted { color: var(--muted); } .small { font-size: 14px; } .tiny { font-size: 12px; }
-.top { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 12px; }
-.top h1 { flex: 1; }
-.ib { width: 40px; height: 40px; border-radius: 50%; background: var(--card); display: grid; place-items: center; flex: none; font-size: 18px; }
+.top { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 14px; }
+.top h1 { flex: 1; min-width: 0; }
+.brand-kicker { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.logo { width: 40px; height: 40px; border-radius: 13px; flex: none; box-shadow: 0 8px 18px rgba(30, 20, 102, .28); object-fit: cover; }
+.logo.sm { width: 32px; height: 32px; border-radius: 10px; }
+.count-pill { margin-left: auto; background: var(--card); color: var(--muted); border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 750; box-shadow: var(--shadow-soft); border: 1px solid var(--line); }
+.ib { width: 42px; height: 42px; border-radius: 50%; background: var(--card); display: grid; place-items: center; flex: none; font-size: 18px; box-shadow: var(--shadow-soft); border: 1px solid var(--line); }
 .ib svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.card { background: var(--card); border-radius: 18px; padding: 4px 14px; }
+.card { background: var(--card); border-radius: var(--radius); padding: 4px 14px; box-shadow: var(--shadow); border: 1px solid var(--line); }
 .row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); width: 100%; }
 .card > .row:first-child, .card > :first-child .row { border-top: 0; }
 .grow { flex: 1; min-width: 0; }
 .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 16px; border-radius: 14px; background: var(--card2); font-weight: 650; font-size: 15px; }
-.btn.primary { background: var(--accent); color: var(--on-accent); }
-.btn.block { display: flex; width: 100%; padding: 15px; font-size: 16px; }
-.btn.danger { color: var(--no); }
+.name-line { display: flex; align-items: center; min-width: 0; gap: 4px; }
+.name-line .ell { min-width: 0; font-weight: 680; }
+.name-line .kn { flex: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 12px 16px; border-radius: 16px; background: var(--card2); font-weight: 680; font-size: 15px; border: 1px solid transparent; transition: transform .12s ease, filter .12s ease; }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--grad); color: #fff; box-shadow: 0 8px 20px rgba(255, 90, 42, .28); }
+.btn.block { display: flex; width: 100%; padding: 14px; font-size: 16px; }
+.btn.danger { color: var(--no); background: color-mix(in srgb, var(--no) 12%, var(--card)); }
+.btn:disabled { opacity: .45; }
 .btn + .btn.block, .btn.block + .btn.block { margin-top: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 99px; background: var(--card2); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
-.chip.on { background: var(--accent); color: var(--on-accent); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; background: var(--card2); font-size: 13.5px; font-weight: 650; white-space: nowrap; border: 1px solid transparent; }
+.chip.on { background: var(--grad); color: #fff; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.seg { display: flex; background: var(--card); border-radius: 12px; padding: 3px; gap: 2px; }
-.seg button { flex: 1; text-align: center; padding: 8px 6px; border-radius: 10px; font-weight: 650; font-size: 14px; color: var(--muted); }
-.seg button.on { background: var(--card2); color: var(--text); }
-.tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+.seg { display: flex; background: var(--card2); border-radius: 14px; padding: 3px; gap: 2px; }
+.seg button { flex: 1; text-align: center; padding: 9px 6px; border-radius: 11px; font-weight: 680; font-size: 14px; color: var(--muted); }
+.seg button.on { background: var(--card); color: var(--text); box-shadow: var(--shadow-soft); }
+.tag { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 750; }
 .tag.training { background: color-mix(in srgb, var(--train) 20%, transparent); color: var(--train); }
 .tag.match { background: color-mix(in srgb, var(--match) 22%, transparent); color: var(--match); }
 .tag.off { background: color-mix(in srgb, var(--no) 18%, transparent); color: var(--no); }
-.date { width: 46px; flex: none; text-align: center; }
-.date b { display: block; font-size: 20px; line-height: 1.1; }
-.date span { font-size: 12px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+.date { width: 54px; flex: none; text-align: center; }
+.date b { display: block; font-size: 20px; line-height: 1.05; letter-spacing: -.4px; }
+.date span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 750; letter-spacing: .3px; }
 .pm { display: flex; gap: 6px; flex: none; }
-.pm button { width: 42px; height: 38px; border-radius: 11px; background: var(--card2); font-size: 20px; font-weight: 800; color: var(--muted); }
-.pm button.yes { background: var(--ok); color: #05261a; }
-.pm button.no { background: var(--no); color: #2b0505; }
-.bar { height: 5px; border-radius: 3px; background: var(--card2); overflow: hidden; margin-top: 5px; }
-.bar i { display: block; height: 100%; background: var(--ok); }
-.pos { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; color: #fff; }
-.empty { text-align: center; color: var(--muted); padding: 34px 10px; }
-.fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 84px); width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 30px; font-weight: 500; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 6; }
-.search { width: 100%; font: inherit; color: var(--text); background: var(--card); border: 0; border-radius: 12px; padding: 11px 14px; outline: none; }
-details.cat { background: var(--card); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
-details.cat summary { list-style: none; padding: 14px; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+.pm button { width: 42px; height: 38px; border-radius: 12px; background: var(--card2); font-size: 20px; font-weight: 800; color: var(--muted); }
+.pm button.yes { background: var(--ok); color: var(--ok-ink); }
+.pm button.no { background: var(--no); color: var(--no-ink); }
+.bar { height: 6px; border-radius: 99px; background: var(--card2); overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; background: var(--grad); border-radius: 99px; }
+.pos { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; color: #fff; }
+.av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 760; font-size: 15px; color: #fff; letter-spacing: -.3px; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 4px 10px rgba(0,0,0,.12); }
+.av.sm { width: 32px; height: 32px; font-size: 12px; }
+.av.lg { width: 56px; height: 56px; font-size: 20px; }
+.kn { display: inline-flex; align-items: center; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 750; letter-spacing: .35px; color: var(--muted); background: color-mix(in srgb, var(--muted) 16%, transparent); vertical-align: 2px; font-variant-numeric: tabular-nums; }
+.who-line { margin-top: 3px; white-space: normal; line-height: 1.35; }
+.who-sep { color: var(--muted); }
+.empty { text-align: center; color: var(--muted); padding: 28px 12px 20px; }
+.empty-logo { width: 76px; height: 76px; border-radius: 22px; margin: 0 auto 12px; display: block; box-shadow: var(--shadow); }
+.empty-title { font-size: 18px; font-weight: 760; color: var(--text); margin: 0 0 6px; letter-spacing: -.3px; }
+.fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 92px); width: 58px; height: 58px; border-radius: 50%; background: var(--grad); color: #fff; font-size: 32px; font-weight: 450; display: grid; place-items: center; box-shadow: 0 10px 24px rgba(255, 90, 42, .38); z-index: 6; }
+.fab:active { transform: scale(.96); }
+.search { width: 100%; font: inherit; font-size: 16px; color: var(--text); background-color: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px 13px 42px; outline: none; box-shadow: var(--shadow-soft); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b84a8' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.2-3.2'/></svg>"); background-repeat: no-repeat; background-position: 14px 50%; background-size: 18px; }
+.search:focus { border-color: var(--accent-fill); }
+.filters { margin: 0 0 12px; }
+details.cat { background: var(--card); border-radius: 20px; margin-bottom: 10px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); }
+details.cat summary { list-style: none; padding: 14px 16px; display: flex; align-items: center; gap: 10px; font-weight: 740; font-size: 17px; }
 details.cat summary::-webkit-details-marker { display: none; }
-details.cat summary .n { margin-left: auto; color: var(--muted); font-weight: 600; font-size: 14px; }
-details.cat .sub { padding: 0 14px 6px; }
-details.cat .sub h4 { margin: 8px 0 2px; font-size: 13px; color: var(--accent); }
-.ex { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); width: 100%; }
+details.cat summary .n { margin-left: auto; color: var(--muted); font-weight: 650; font-size: 13px; background: var(--card2); border-radius: 999px; padding: 2px 8px; }
+details.cat .sub { padding: 0 16px 8px; }
+details.cat .sub h4 { margin: 10px 0 2px; font-size: 13px; color: var(--accent); }
+.ex { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); width: 100%; }
+.date-read { display: block; margin-top: 6px; color: var(--accent); font-weight: 650; }
 
-/* Tabs */
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--line); padding: 5px 6px calc(env(safe-area-inset-bottom) + 5px); }
-.tabs .in { display: flex; max-width: 900px; margin: 0 auto; height: 52px; }
-.tabs button { flex: 1; min-width: 0; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; font-size: 11px; line-height: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
-.tabs button svg { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.tabs button.on { color: var(--accent); }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--tab); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); border-top: 1px solid var(--line); padding: 4px 4px calc(env(safe-area-inset-bottom) + 4px); padding-left: max(4px, env(safe-area-inset-left)); padding-right: max(4px, env(safe-area-inset-right)); box-shadow: 0 -8px 24px rgba(0,0,0,.12); }
+.tabs .in { display: flex; max-width: 900px; margin: 0 auto; height: 54px; gap: 2px; }
+.tabs button { flex: 1; min-width: 0; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 1px; font-size: 10px; line-height: 12px; font-weight: 680; letter-spacing: -.15px; color: var(--muted); white-space: nowrap; border-radius: 16px; }
+.tabs button svg { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tabs button.on { color: var(--accent); background: color-mix(in srgb, var(--accent-fill) 16%, transparent); }
 
-/* Sheet */
-.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 640px; max-height: 92dvh; overflow-y: auto; background: var(--bg); border-radius: 22px 22px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px); }
-@media (min-width: 700px) { .overlay { align-items: center; } .sheet { border-radius: 22px; } }
-.sheet .head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.overlay { position: fixed; inset: 0; background: rgba(12, 8, 28, .52); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 640px; max-height: 92dvh; overflow-y: auto; background: var(--bg); border-radius: 26px 26px 0 0; padding: 10px 16px calc(env(safe-area-inset-bottom) + 20px); box-shadow: 0 -16px 40px rgba(0,0,0,.28); }
+.sheet::before { content: ""; display: block; width: 42px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 45%, transparent); margin: 2px auto 12px; }
+@media (min-width: 700px) { .overlay { align-items: center; padding: 24px; } .sheet { border-radius: 26px; max-height: 86dvh; } .sheet::before { display: none; } }
+.sheet .head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .sheet .head h2 { flex: 1; margin: 0; }
-label.f { display: block; margin: 12px 0 0; font-size: 13px; color: var(--muted); font-weight: 600; }
-.in-f { display: block; width: 100%; margin-top: 5px; font: inherit; font-size: 16px; color: var(--text); background: var(--card); border: 1.5px solid transparent; border-radius: 12px; padding: 11px 12px; outline: none; }
-.in-f:focus { border-color: var(--accent); }
-textarea.in-f { min-height: 90px; resize: vertical; }
-video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; max-height: 60dvh; }
-.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 86px); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 11px 16px; border-radius: 14px; font-weight: 600; font-size: 14px; z-index: 30; white-space: nowrap; }
+label.f { display: block; margin: 14px 0 0; font-size: 13px; color: var(--muted); font-weight: 680; }
+.in-f { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; color: var(--text); background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 12px; outline: none; min-width: 0; box-shadow: var(--shadow-soft); }
+.in-f:focus { border-color: var(--accent-fill); }
+textarea.in-f { min-height: 96px; resize: vertical; }
+video { width: 100%; border-radius: 16px; background: #000; margin-top: 10px; max-height: 60dvh; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 92px); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: 16px; font-weight: 650; font-size: 14px; z-index: 40; max-width: calc(100% - 32px); text-align: center; box-shadow: var(--shadow); }
 
-/* Training-Editor */
-.item { background: var(--card); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.item { background: var(--card); border-radius: 20px; padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow-soft); border: 1px solid var(--line); }
 .item .t { display: flex; align-items: center; gap: 10px; }
-.item .n { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; }
-.mini-b { width: 32px; height: 32px; border-radius: 9px; background: var(--card2); display: grid; place-items: center; font-weight: 800; color: var(--muted); flex: none; }
-.who { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.item .n { width: 28px; height: 28px; border-radius: 50%; background: var(--grad); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; }
+.mini-b { width: 34px; height: 34px; border-radius: 11px; background: var(--card2); display: grid; place-items: center; font-weight: 800; color: var(--muted); flex: none; }
+.who { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
-/* Playbook */
-.pb { position: fixed; inset: 0; bottom: calc(env(safe-area-inset-bottom) + 62px); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 8px) 10px 6px; gap: 8px; }
+.pb { position: fixed; inset: 0; bottom: calc(env(safe-area-inset-bottom) + 72px); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 8px) 10px 6px; gap: 8px; }
 .pb-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .pb-main { flex: 1; min-height: 0; display: flex; gap: 10px; }
 .pb-court { flex: 1; min-width: 0; min-height: 0; display: grid; place-items: center; }
 .pb-court svg { width: 100%; height: 100%; touch-action: none; }
 .pb-side { overflow-y: auto; font-size: 15px; }
 .pb-side p { margin: 6px 0; }
-@media (orientation: portrait) { .pb-main { flex-direction: column; gap: 6px; } .pb-side { max-height: 42dvh; overflow-y: auto; flex: none; } }
+@media (orientation: portrait) { .pb-main { flex-direction: column; gap: 6px; } .pb-side { max-height: 38dvh; overflow-y: auto; flex: none; } }
 .pb-bar.rots { flex-wrap: nowrap; gap: 4px; }
 .pb-bar.rots .tool { flex: 1; text-align: center; padding: 5px 0; line-height: 1.15; font-weight: 800; }
 .pb-bar.rots small { display: block; font-size: 10px; font-weight: 600; opacity: .75; }
 @media (orientation: landscape) { .pb-side { width: 34%; max-width: 360px; } }
-.tool { padding: 7px 11px; border-radius: 10px; background: var(--card); font-size: 13.5px; font-weight: 650; }
-.tool.on { background: var(--accent); color: var(--on-accent); }
+.tool { padding: 7px 11px; border-radius: 12px; background: var(--card); font-size: 13.5px; font-weight: 650; border: 1px solid var(--line); box-shadow: var(--shadow-soft); }
+.tool.on { background: var(--accent-fill); color: #fff; border-color: transparent; }
 .tok text { font-weight: 800; pointer-events: none; }
 .route { fill: none; stroke-width: .09; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .25 .18; }
 .route-hit { fill: none; stroke: transparent; stroke-width: .6; }
 
-/* Monatskalender */
-.top .cal-title { font-size: 20px; flex: none; white-space: nowrap; min-width: 0; }
-.top .today-btn { padding: 8px 11px; }
+.top .cal-title { font-size: 22px; flex: none; white-space: nowrap; min-width: 0; letter-spacing: -.3px; }
+.top .today-btn { padding: 8px 12px; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; touch-action: pan-y; }
-.cal-wd { font-size: 12px; color: var(--muted); text-align: center; font-weight: 700; padding: 2px 0 4px; }
-.cal-d { min-height: 50px; border-radius: 12px; background: var(--card); padding: 5px 2px; display: flex; flex-direction: column; align-items: center; gap: 4px; overflow: hidden; border: 2px solid transparent; }
-.cal-d.out { opacity: .35; }
-.cal-d .num { font-weight: 700; font-size: 15px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
-.cal-d.today .num { background: var(--accent); color: var(--on-accent); }
-.cal-d.sel { border-color: var(--accent); }
-.dots { display: flex; gap: 3px; }
+.cal-wd { font-size: 11px; color: var(--muted); text-align: center; font-weight: 750; padding: 2px 0 6px; letter-spacing: .4px; }
+.cal-d { min-height: 52px; border-radius: 14px; background: var(--card); padding: 5px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; overflow: hidden; border: 2px solid transparent; box-shadow: var(--shadow-soft); }
+.cal-d.out { opacity: .38; }
+.cal-d .num { font-weight: 750; font-size: 14px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
+.cal-d.today .num { background: var(--grad); color: #fff; }
+.cal-d.sel { border-color: var(--text); }
+.dots { display: flex; gap: 3px; min-height: 7px; }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; }
 .dot.training { background: var(--train); } .dot.match { background: var(--match); } .dot.off { background: var(--muted); opacity: .6; }
 .cal-ev { display: none; }
-.legend { display: flex; gap: 14px; justify-content: center; margin-top: 8px; }
+.legend { display: flex; gap: 12px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
-.ev-bar { width: 5px; align-self: stretch; border-radius: 3px; flex: none; }
+.ev-bar { width: 5px; align-self: stretch; border-radius: 99px; flex: none; }
 .ev-bar.training { background: var(--train); } .ev-bar.match { background: var(--match); } .ev-bar.off { background: var(--muted); }
 @media (min-width: 700px) {
-  .cal-d { min-height: 92px; align-items: stretch; padding: 5px; }
+  .cal-d { min-height: 92px; align-items: stretch; padding: 6px; }
   .cal-d .num { align-self: flex-end; font-size: 14px; }
   .dots { display: none; }
-  .cal-ev { display: block; font-size: 11.5px; font-weight: 600; padding: 2px 5px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .cal-ev { display: block; font-size: 11.5px; font-weight: 650; padding: 2px 5px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
   .cal-ev.training { background: color-mix(in srgb, var(--train) 20%, transparent); color: var(--train); }
   .cal-ev.match { background: color-mix(in srgb, var(--match) 22%, transparent); color: var(--match); }
   .cal-ev.off { color: var(--muted); text-decoration: line-through; }
 }
 
-/* Teams */
-.tm-ic { width: 42px; height: 34px; border-radius: 10px; background: var(--card2); display: grid; place-items: center; font-weight: 800; font-size: 12.5px; color: var(--accent); flex: none; }
+.tm-ic { width: 44px; height: 36px; border-radius: 12px; background: var(--card2); display: grid; place-items: center; font-weight: 800; font-size: 12px; color: var(--accent); flex: none; }
 .tm-team { display: block; width: 100%; margin-bottom: 8px; }
-.tm-acts { display: flex; gap: 8px; margin: 10px 0; }
+.tm-acts { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
 .tm-acts .btn { flex: 1; padding: 12px 8px; }
-.tm-pick .tm-box { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
-.tm-pick.on .tm-box { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.tm-pick .tm-box { width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; background: var(--card); }
+.tm-pick.on .tm-box { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
 .tm-round { margin-bottom: 10px; }
 .tm-rh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 0 2px; }
 .tm-vs { display: grid; grid-template-columns: 1fr; gap: 2px; }
 .tm-vs .tm-x { margin: 1px 0; }
-.tm-x { color: var(--muted); font-size: 12px; font-weight: 700; }
-.tm-court { font-size: 11px; font-weight: 700; color: var(--accent); writing-mode: vertical-rl; transform: rotate(180deg); flex: none; }
+.tm-x { color: var(--muted); font-size: 12px; font-weight: 750; }
+.tm-court { font-size: 11px; font-weight: 750; color: var(--accent); writing-mode: vertical-rl; transform: rotate(180deg); flex: none; }
 .tm-check { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 800; flex: none; font-size: 14px; }
-.tm-game.done .tm-check { background: var(--ok); border-color: var(--ok); color: #05261a; }
+.tm-game.done .tm-check { background: var(--ok); border-color: var(--ok); color: var(--ok-ink); }
 .tm-game.done .tm-vs { opacity: .55; }
-.tm-bh { font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 6px; }
+.tm-bh { font-weight: 750; text-transform: uppercase; letter-spacing: 1px; margin: 12px 0 6px; }
 .tm-match { gap: 8px; }
-.tm-slot { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 12px; background: var(--card2); border: 2px solid transparent; }
+.tm-slot { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 14px; background: var(--card2); border: 2px solid transparent; text-align: left; }
 .tm-slot.win { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, var(--card2)); }
 .tm-slot.lose { opacity: .45; }
-.tm-champ { padding: 14px; margin: 4px 0 10px; font-size: 17px; text-align: center; }
-.da { min-width: 62px; height: 38px; border-radius: 11px; background: var(--card2); font-weight: 750; font-size: 14px; color: var(--muted); flex: none; padding: 0 10px; }
-.da.on { background: var(--ok); color: #05261a; }
-.gast { display: inline-block; font-size: 10.5px; font-weight: 750; padding: 1px 6px; border-radius: 5px; background: color-mix(in srgb, var(--match) 22%, transparent); color: var(--match); vertical-align: 1px; }
+.tm-champ { padding: 16px; margin: 4px 0 10px; font-size: 17px; text-align: center; }
+.da { min-width: 64px; height: 40px; border-radius: 12px; background: var(--card2); font-weight: 750; font-size: 14px; color: var(--muted); flex: none; padding: 0 10px; }
+.da.on { background: var(--ok); color: var(--ok-ink); }
+.gast { display: inline-block; font-size: 10.5px; font-weight: 750; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--match) 22%, transparent); color: var(--match); vertical-align: 1px; margin-left: 4px; }
 .tm-sec { font-size: 12px; font-weight: 750; color: var(--accent); text-transform: uppercase; letter-spacing: .8px; padding: 12px 0 2px; }
-.in-f { min-width: 0; }
 .tm-pool { margin-bottom: 6px; border: 2px solid transparent; }
 .tp-wrap { display: flex; flex-wrap: wrap; gap: 7px; padding: 6px 0 12px; }
-.tp { padding: 8px 12px; border-radius: 12px; background: var(--card2); font-weight: 650; font-size: 15px; border: 2px solid transparent; }
+.tp { padding: 8px 12px; border-radius: 14px; background: var(--card2); font-weight: 650; font-size: 14px; border: 2px solid transparent; }
 .tp.g { color: var(--match); }
-.tp.sel { background: var(--accent); color: var(--on-accent); }
+.tp.sel { background: var(--grad); color: #fff; }
 .tm-hint { margin: 4px 2px 10px; }
 .tm-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
 @media (min-width: 640px) { .tm-grid { grid-template-columns: 1fr 1fr; } }
 .tm-box2 { border: 2px solid transparent; }
 .tm-box2 .tm-rh { align-items: center; }
 .tm-box2 .tm-rh b { flex: 1; }
-.tm-ed { width: 30px; height: 30px; border-radius: 9px; background: var(--card2); color: var(--muted); display: grid; place-items: center; font-size: 14px; }
-.tm-new { padding: 16px; text-align: center; font-weight: 700; color: var(--accent); border: 2px dashed var(--line); }
-.drop { border-color: var(--accent) !important; border-style: dashed !important; }
-.rl { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; font-size: 11px; font-weight: 800; color: #0b1020; margin-right: 6px; vertical-align: 1px; }
-.rl-Z { background: #a78bfa; } .rl-M { background: #34d399; } .rl-A { background: #60a5fa; }
+.tm-ed { width: 32px; height: 32px; border-radius: 10px; background: var(--card2); color: var(--muted); display: grid; place-items: center; font-size: 14px; }
+.tm-new { padding: 16px; text-align: center; font-weight: 750; color: var(--accent); border: 2px dashed var(--line); background: transparent; box-shadow: none; }
+.drop { border-color: var(--accent-fill) !important; border-style: dashed !important; }
+.rl { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; font-size: 11px; font-weight: 800; color: #1a1433; margin-right: 6px; vertical-align: 1px; }
+.rl-Z { background: #c4b5fd; } .rl-M { background: #6ee7b7; } .rl-A { background: #93c5fd; }
 .tp.sel .rl { box-shadow: 0 0 0 2px #fff; }
-.tp-r { font-size: 12px; font-weight: 800; opacity: .7; margin-left: 2px; }
+.tp-r { font-size: 12px; font-weight: 800; opacity: .75; margin-left: 2px; }
 .tm-avg { font-size: 13px; font-weight: 750; color: var(--muted); margin-right: 8px; }
-.tm-miss { color: var(--danger, #ef4444); font-weight: 650; margin: -4px 0 10px; }
-.ovr { display: inline-block; min-width: 26px; text-align: center; font-size: 12px; font-weight: 850; padding: 1px 5px; border-radius: 6px; vertical-align: 1px; }
+.tm-miss { color: var(--no); font-weight: 650; margin: -4px 0 10px; }
+.ovr { display: inline-block; min-width: 26px; text-align: center; font-size: 12px; font-weight: 850; padding: 1px 5px; border-radius: 7px; vertical-align: 1px; }
 .ovr.gold, .fut.gold .fut-ovr { background: linear-gradient(135deg, #f8e08e, #c9a227); color: #2a2205; }
 .ovr.silver, .fut.silver .fut-ovr { background: linear-gradient(135deg, #e8edf3, #9aa5b1); color: #1d232b; }
 .ovr.bronze, .fut.bronze .fut-ovr { background: linear-gradient(135deg, #e7b58c, #a5683f); color: #2a1606; }
-.fut { background: var(--card); border-radius: 18px; padding: 14px; border: 1px solid var(--line); }
+.fut { background: var(--card); border-radius: 22px; padding: 14px; border: 1px solid var(--line); box-shadow: var(--shadow-soft); }
 .fut-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-.fut-ovr { font-size: 34px; font-weight: 900; min-width: 64px; text-align: center; border-radius: 14px; padding: 6px 8px; }
+.fut-ovr { font-size: 34px; font-weight: 900; min-width: 64px; text-align: center; border-radius: 16px; padding: 6px 8px; }
 .fut-pos { font-size: 20px; font-weight: 850; color: var(--muted); }
 .fut-row { padding: 8px 0 4px; border-top: 1px solid var(--line); }
 .fut-row:first-of-type { border-top: 0; }
 .fut-l { display: flex; align-items: center; gap: 8px; }
-.fut-k { font-weight: 850; font-size: 14px; width: 44px; flex: none; }
+.fut-k { font-weight: 850; font-size: 13px; width: 44px; flex: none; }
 .fut-n { flex: 1; min-width: 0; font-size: 13px; line-height: 1.15; color: var(--muted); }
-.fut-st { width: 36px; height: 36px; border-radius: 10px; background: var(--card2); font-size: 20px; font-weight: 700; flex: none; display: grid; place-items: center; }
-.fut-num { width: 58px; height: 38px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--text); font-size: 18px; font-weight: 800; text-align: center; padding: 0; -moz-appearance: textfield; }
-.fut-num:focus { outline: none; border-color: var(--accent); }
+.fut-st { width: 36px; height: 36px; border-radius: 12px; background: var(--card2); font-size: 20px; font-weight: 700; flex: none; display: grid; place-items: center; }
+.fut-num { width: 58px; height: 38px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--text); font-size: 18px; font-weight: 800; text-align: center; padding: 0; -moz-appearance: textfield; }
+.fut-num:focus { outline: none; border-color: var(--accent-fill); }
 .fut-num::-webkit-outer-spin-button, .fut-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .fut-rng { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; background: transparent; margin: 2px 0 0; touch-action: pan-y; cursor: pointer; }
-.fut-rng::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(to right, var(--accent) var(--p, 50%), var(--card2) var(--p, 50%)); }
-.fut-rng::-moz-range-track { height: 10px; border-radius: 5px; background: var(--card2); }
-.fut-rng::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--accent); }
-.fut-rng::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -10px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
-.fut-rng::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); }
-.fut-rng:active::-webkit-slider-thumb { transform: scale(1.15); }
-.ses { padding: 4px 14px 12px; margin-bottom: 14px; }
-.ses-head { padding: 10px 0; }
+.fut-rng::-webkit-slider-runnable-track { height: 10px; border-radius: 99px; background: linear-gradient(to right, var(--accent-fill) var(--p, 50%), var(--card2) var(--p, 50%)); }
+.fut-rng::-moz-range-track { height: 10px; border-radius: 99px; background: var(--card2); }
+.fut-rng::-moz-range-progress { height: 10px; border-radius: 99px; background: var(--accent-fill); }
+.fut-rng::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -9px; border-radius: 50%; background: #fff; border: 3px solid var(--accent-fill); box-shadow: 0 2px 6px rgba(0,0,0,.28); }
+.fut-rng::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 3px solid var(--accent-fill); }
+.fut-rng:active::-webkit-slider-thumb { transform: scale(1.12); }
+.ses { padding: 6px 14px 14px; margin-bottom: 16px; }
+.ses-head { padding: 12px 0; }
 .ses-stat { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0 2px; }
 .ses-badge { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--card2); }
-.ses-live .ses-badge { background: var(--ok); color: #05261a; }
+.ses-live .ses-badge { background: var(--ok); color: var(--ok-ink); }
 .ses-done .ses-badge { background: var(--train); color: #fff; }
 .ses-open .ses-badge { background: color-mix(in srgb, var(--match) 25%, transparent); color: var(--match); }
 .ses-cnt { font-size: 14px; } b.ok { color: var(--ok); } b.no { color: var(--no); }
-.ses-done .tiles { opacity: .75; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.tile { display: flex; align-items: center; gap: 8px; padding: 10px; min-height: 52px; border-radius: 14px; background: var(--card2); border: 2px solid transparent; text-align: left; }
-.tile-pos { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #0b1020; flex: none; }
-.tile-n { flex: 1; min-width: 0; font-weight: 650; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile-c { font-weight: 900; font-size: 16px; flex: none; }
-.tile.on { background: color-mix(in srgb, var(--ok) 22%, var(--card2)); border-color: var(--ok); }
-.tile.on .tile-c { color: var(--ok); }
-.tile.gast-t { background: color-mix(in srgb, var(--match) 18%, var(--card2)); border-color: var(--match); }
-.tile.gast-t .tile-c { color: var(--muted); font-size: 13px; }
-.tile-add { justify-content: center; color: var(--accent); font-weight: 700; border: 2px dashed var(--line); background: none; }
-.remi-badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .2px; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, #a78bfa 28%, transparent); color: #ddd6fe; vertical-align: 1px; }
-@media (prefers-color-scheme: light) { .remi-badge { color: #5b21b6; } }
-.card.remi-card, button.btn.remi-card { border: 2px dashed #a78bfa; background: color-mix(in srgb, #a78bfa 12%, var(--card)); }
-/* Kalender: Tage mit Training grün, mit Match orange, beendet ausgeblichen */
-.cal-d.has-t { background: var(--train); color: #fff; }
-.cal-d.has-m { background: var(--match); color: #fff; }
-.cal-d.has-t.has-m { background: linear-gradient(135deg, var(--train) 50%, var(--match) 50%); }
-.cal-d.fin { opacity: .42; }
-.cal-d.has-off { background: repeating-linear-gradient(135deg, var(--card2) 0 6px, var(--card) 6px 12px); }
+.ses-done .tiles { opacity: .8; }
+.tiles { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 520px) { .tiles { grid-template-columns: 1fr 1fr; } }
+.tile { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 58px; border-radius: 16px; background: var(--card2); border: 2px solid transparent; text-align: left; transition: transform .12s ease, background .15s ease, border-color .15s ease; }
+.tile:active { transform: scale(.985); }
+.tile-pos { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #1a1433; flex: none; }
+.tile-n { flex: 1; min-width: 0; font-weight: 680; font-size: 15px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.tile-n .ell { max-width: 100%; }
+.tile-n .kn { margin-left: 0; }
+.tile-c { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 900; font-size: 14px; flex: none; color: transparent; }
+.tile.on { background: color-mix(in srgb, var(--ok) 20%, var(--card2)); border-color: var(--ok); }
+.tile.on .tile-c { background: var(--ok); border-color: var(--ok); color: var(--ok-ink); }
+.tile.gast-t { background: color-mix(in srgb, var(--match) 16%, var(--card2)); border-color: var(--match); }
+.tile.gast-t .tile-c { color: var(--muted); font-size: 13px; border-color: transparent; background: transparent; }
+.tile-add { justify-content: center; color: var(--accent); font-weight: 750; border: 2px dashed var(--line); background: transparent; }
+.remi-badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .2px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, #7c3aed 28%, transparent); color: #ddd6fe; vertical-align: 1px; }
+@media (prefers-color-scheme: light) { .remi-badge { color: #5b21b6; background: color-mix(in srgb, #7c3aed 14%, white); } }
+.card.remi-card, button.btn.remi-card { border: 1.5px dashed #a78bfa; background: color-mix(in srgb, #7c3aed 12%, var(--card)); }
+.cal-d.has-t { background: color-mix(in srgb, var(--train) 78%, #064e3b); color: #fff; }
+.cal-d.has-m { background: color-mix(in srgb, var(--match) 82%, #7c2d12); color: #fff; }
+.cal-d.has-t.has-m { background: linear-gradient(135deg, color-mix(in srgb, var(--train) 80%, #064e3b) 50%, color-mix(in srgb, var(--match) 84%, #7c2d12) 50%); }
+.cal-d.fin { opacity: .45; }
+.cal-d.has-off { background: repeating-linear-gradient(135deg, var(--card2) 0 6px, var(--card) 6px 12px); color: var(--text); }
 .cal-d.has-off .num { text-decoration: line-through; color: var(--muted); }
-.cal-d.today.has-t .num, .cal-d.today.has-m .num { background: #fff; color: #111; }
-.cal-d.sel { border-color: var(--text); }
+.cal-d.today.has-t .num, .cal-d.today.has-m .num { background: #fff; color: #1a1433; }
 .cal-d.has-t .dots, .cal-d.has-m .dots { display: none; }
 .cal-d.has-t .cal-ev, .cal-d.has-m .cal-ev { background: rgba(255,255,255,.22) !important; color: #fff !important; }
 button, .chip, .tile, .tp, input, a { touch-action: manipulation; }
 .overlay, .sheet { overscroll-behavior: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  .overlay { animation: vcFade .18s ease; }
+  .sheet { animation: vcSheet .34s cubic-bezier(.22,.9,.28,1); }
+  .toast { animation: vcFade .18s ease; }
+}
+@keyframes vcFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vcSheet { from { transform: translateY(110%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .overlay, .sheet, .toast, .tile, .btn, .fab { animation: none; transition: none; }
+}
+
 </style>
 </head>
 <body>
@@ -368,6 +450,54 @@ async function checkRemote() {
 /* ================= Hilfen ================= */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const initials = name => {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  const ch = s => Array.from(s)[0] || '';
+  if (parts.length === 1) return (ch(parts[0]) + (Array.from(parts[0])[1] || '')).toUpperCase();
+  return (ch(parts[0]) + ch(parts[parts.length - 1])).toUpperCase();
+};
+function aliasPill(alias) {
+  const a = String(alias || '');
+  if (!/^[SG]\d+$/.test(a)) return '';
+  return `<span class="kn" title="Kennnummer">${esc(a)}</span>`;
+}
+function avatarHtml(name, color, size) {
+  return `<span class="av ${size || ''}" style="background:${color || '#6b7280'}">${esc(initials(name))}</span>`;
+}
+const logoHtml = cls => `<img class="logo ${cls || ''}" src="icon-180.png" alt="" width="40" height="40">`;
+function aliasOfToken(token, eventId) {
+  const key = String(token || '');
+  if (!data) return '';
+  const p = (data.players || []).find(x => x && (x.id === key || x.alias === key));
+  if (p && /^S\d+$/.test(p.alias || '')) return p.alias;
+  const events = data.events || {};
+  const fromEv = ev => {
+    const g = ev && ev.guests && ev.guests.find(x => x && (x.id === key || x.alias === key));
+    return g && /^G\d+$/.test(g.alias || '') ? g.alias : '';
+  };
+  if (eventId && events[eventId]) { const a = fromEv(events[eventId]); if (a) return a; }
+  for (const k in events) { const a = fromEv(events[k]); if (a) return a; }
+  for (const s of data.teamSets || []) for (const g of s.guests || []) if (g && (g.id === key || g.alias === key) && /^G\d+$/.test(g.alias || '')) return g.alias;
+  return /^[SG]\d+$/.test(key) ? key : '';
+}
+function whoHtml(who, eventId) {
+  if (!Array.isArray(who) || !who.length) return 'Für alle';
+  const bits = who.map(id => {
+    const name = ghNameForAlias(data, id, eventId);
+    const alias = aliasOfToken(id, eventId);
+    const pill = alias && alias !== name ? aliasPill(alias) : '';
+    return `<span class="who-bit">${esc(name)}${pill}</span>`;
+  }).filter(Boolean);
+  return bits.join('<span class="who-sep">, </span>') || 'Für alle';
+}
+function dateLong(d) {
+  if (!(d instanceof Date) || isNaN(+d)) return '';
+  return `${WDL[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} ${d.getFullYear()}`;
+}
+function emptyState(title, text, action) {
+  return `<div class="empty"><img class="empty-logo" src="icon-180.png" alt="">${title ? `<p class="empty-title">${title}</p>` : ''}${text ? `<p class="small" style="margin:0 0 14px">${text}</p>` : ''}${action || ''}</div>`;
+}
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -415,11 +545,12 @@ const icon = {
 };
 
 /* ================= Navigation & Overlays ================= */
-const ui = { setId: null, tab: 'cal', calMode: 'next', trainId: null, exSearch: '', attEvent: null };
+const ui = { setId: null, tab: 'cal', calMode: 'next', trainId: null, exSearch: '', exCat: '', attEvent: null, plSearch: '', plPos: '', attFilter: 'all' };
 const TABS = [['cal', 'Termine', 'cal'], ['team', 'Spieler', 'team'], ['teams', 'Teams', 'teams'], ['drill', 'Übungen', 'drill'], ['plan', 'Training', 'plan'], ['board', 'Playbook', 'board']];
 const VIEWS = {};
 function render() {
   if (!data) return;
+  try { if (ensureAliases(data)) save(); } catch (e) {}
   (VIEWS[ui.tab] || VIEWS.cal)();
   $('tabbox').innerHTML = `<nav class="tabs"><div class="in">${TABS.map(([k, n, ic]) =>
     `<button data-tab="${k}" class="${ui.tab === k ? 'on' : ''}">${icon[ic]}${n}</button>`).join('')}</div></nav>`;
@@ -639,18 +770,28 @@ function evState(e) {
 function sessionBlock(e, inSheet) {
   const a = data.att[e.id] || {}, players = sortedPlayers(), gs = evGuests(e.id), d = new Date(e.start), [st, stTxt] = evState(e);
   const da = players.filter(p => a[p.id] === 1).length, fehlt = players.length - da;
+  const filt = ui.attFilter || 'all';
+  const shown = players.filter(p => filt === 'here' ? a[p.id] === 1 : filt === 'open' ? a[p.id] !== 1 : true);
   let h = `<div class="card ses ses-${st}">
-    ${inSheet ? '' : `<button class="row ses-head" data-a="pickAttEvent"><div class="grow"><div style="font-weight:750;font-size:17px">${esc(e.title)}</div><div class="small muted">${dstr(d)}${e.allDay ? '' : ', ' + hm(d) + '–' + hm(new Date(e.end))}</div></div><span class="small muted">Ändern ›</span></button>`}
+    ${inSheet ? '' : `<button class="row ses-head" data-a="pickAttEvent"><div class="grow"><div style="font-weight:750;font-size:17px">${esc(e.title)}</div><div class="small muted">${esc(dateLong(d))}</div><div class="small muted">${e.allDay ? 'Ganztägig' : hm(d) + '–' + hm(new Date(e.end))}</div></div><span class="small muted">Ändern ›</span></button>`}
     <div class="ses-stat"><span class="ses-badge">${stTxt}</span><span class="ses-cnt"><b class="ok">${da + gs.length}</b> da${gs.length ? ` <span class="muted">(davon ${gs.length} Gast${gs.length > 1 ? 'e' : ''})</span>` : ''} · <b class="no">${da ? fehlt : '–'}</b> fehlt</span></div>
     <p class="tiny muted" style="margin:2px 0 10px">${e.done ? 'Abgeschlossen. Wer nicht grün ist, hat gefehlt.' : 'Tippe auf alle, die da sind – sie werden grün. Wer am Ende nicht grün ist, hat gefehlt.'}</p>
-    <div class="tiles">${players.map(p => { const on = a[p.id] === 1, [short, col] = posBadge(p);
-      return `<button class="tile ${on ? 'on' : ''}" data-a="att" data-e="${esc(e.id)}" data-p="${p.id}"><span class="tile-pos" style="background:${col}">${short}</span><span class="tile-n">${esc(p.name)}</span><span class="tile-c">${on ? '✓' : ''}</span></button>`; }).join('')}
-      ${gs.map(g => `<button class="tile on gast-t" data-a="guestDel" data-e="${esc(e.id)}" data-g="${g.id}"><span class="tile-pos" style="background:var(--match)">G</span><span class="tile-n">${esc(g.name)}</span><span class="tile-c">✕</span></button>`).join('')}
+    ${players.length > 6 ? `<div class="chips" style="margin-bottom:10px">${[['all', 'Alle'], ['open', 'Offen'], ['here', 'Da']].map(([v, n]) => `<button class="chip ${filt === v ? 'on' : ''}" data-a="attFilter" data-v="${v}" data-e="${esc(e.id)}">${n}</button>`).join('')}</div>` : ''}
+    <div class="tiles">${shown.map(p => { const on = a[p.id] === 1, [short, col] = posBadge(p);
+      return `<button class="tile ${on ? 'on' : ''}" data-a="att" data-e="${esc(e.id)}" data-p="${p.id}">${avatarHtml(p.name, col, 'sm')}<span class="tile-n"><span class="ell">${esc(p.name)}</span>${aliasPill(p.alias)}</span><span class="tile-c" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('')}
+      ${(filt === 'open' ? [] : gs).map(g => `<button class="tile on gast-t" data-a="guestDel" data-e="${esc(e.id)}" data-g="${g.id}">${avatarHtml(g.name, 'var(--match)', 'sm')}<span class="tile-n"><span class="ell">${esc(g.name)} <span class="gast">Gast</span></span>${aliasPill(g.alias)}</span><span class="tile-c">✕</span></button>`).join('')}
       <button class="tile tile-add" data-a="sesGuest" data-e="${esc(e.id)}">＋ Gast</button></div>
-    ${players.length ? `<div class="tm-acts" style="margin:12px 0 4px">${e.done ? `<button class="btn" data-a="reopenTraining" data-id="${esc(e.id)}">Wieder öffnen</button>` : `<button class="btn" data-a="attAll" data-id="${esc(e.id)}">Alle da</button><button class="btn primary" data-a="endTraining" data-id="${esc(e.id)}">✓ ${e.type === 'match' ? 'Match' : 'Training'} beenden</button>`}</div>` : '<p class="small muted">Lege zuerst Spieler an (unten auf +).</p>'}
+    ${players.length ? (e.done ? `<div class="tm-acts" style="margin:12px 0 4px"><button class="btn" data-a="reopenTraining" data-id="${esc(e.id)}">Wieder öffnen</button></div>` : `<div class="tm-acts" style="margin:12px 0 4px"><button class="btn" data-a="attAll" data-id="${esc(e.id)}">Alle da</button><button class="btn" data-a="attNone" data-id="${esc(e.id)}">Zurücksetzen</button></div><button class="btn primary block" data-a="endTraining" data-id="${esc(e.id)}">✓ ${e.type === 'match' ? 'Match' : 'Training'} beenden</button>`) : '<p class="small muted">Lege zuerst Spieler an (unten auf +).</p>'}
   </div>`;
   return h;
 }
+ACTIONS.attFilter = el => { ui.attFilter = el.dataset.v || 'all'; reshow(el.dataset.e); };
+ACTIONS.attNone = el => {
+  const id = el.dataset.id, a = data.att[id] || {};
+  if (!data.players.some(p => a[p.id] === 1)) return toast('Noch niemand als da markiert');
+  sheet(`${sheetHead('Anwesenheit zurücksetzen?')}<p>Die Häkchen dieses Termins werden entfernt. Gäste bleiben. Solange niemand als da markiert ist, zählt der Termin nicht als gefehlt.</p>
+    <button class="btn block danger" data-a="attClear" data-id="${esc(id)}">Zurücksetzen</button><button class="btn block" data-close="1">Abbrechen</button>`);
+};
 const reshow = id => { render(); if ($('layer').innerHTML && ui.tab === 'cal') eventSheet(id); };
 ACTIONS.endTraining = el => {
   const id = el.dataset.id, a = data.att[id] || {}, players = sortedPlayers(), da = players.filter(p => a[p.id] === 1), miss = players.filter(p => a[p.id] !== 1);
@@ -725,18 +866,20 @@ VIEWS.cal = function () {
   const sel = new Date(ui.calDay + 'T12:00'), selEvs = byDay[ui.calDay] || [];
   const isCur = y === today.getFullYear() && mo === today.getMonth();
   $('app').innerHTML = `<div class="wrap">
+    <div class="top brand">${logoHtml()}
+      <div class="grow"><div class="brand-kicker">Volleyball</div><h1>Coach</h1></div>
+      <button class="ib" data-a="${Host.inScriptable ? 'calRefresh' : 'syncSheet'}" aria-label="Abgleich" style="position:relative">${icon.sync}${!Host.inScriptable && unsyncedChanges() ? '<span style="position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--match)"></span>' : ''}</button>
+      <button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button></div>
     <div class="top"><button class="ib" data-a="calNav" data-d="-1" aria-label="Voriger Monat">${icon.back}</button>
       <h1 class="cal-title">${MONL[mo]}${y !== today.getFullYear() ? ` <span class="muted" style="font-weight:500">${y}</span>` : ''}</h1>
       <button class="ib" data-a="calNav" data-d="1" aria-label="Nächster Monat" style="transform:scaleX(-1)">${icon.back}</button>
       <span style="flex:1"></span>
-      ${!isCur || ui.calDay !== tk ? '<button class="chip today-btn" data-a="calToday">Heute</button>' : ''}
-      <button class="ib" data-a="${Host.inScriptable ? 'calRefresh' : 'syncSheet'}" aria-label="Abgleich" style="position:relative">${icon.sync}${!Host.inScriptable && unsyncedChanges() ? '<span style="position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--match)"></span>' : ''}</button>
-      <button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button></div>
+      ${!isCur || ui.calDay !== tk ? '<button class="chip today-btn" data-a="calToday">Heute</button>' : ''}</div>
     <div class="cal-grid" id="calgrid">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(w => `<div class="cal-wd">${w}</div>`).join('')}${cells}</div>
     <div class="legend tiny muted"><span><i class="dot training"></i> Training</span><span><i class="dot match"></i> Match</span><span><i class="dot training" style="opacity:.4"></i> Beendet</span><span><i class="dot off"></i> Ausgefallen</span></div>
-    <h3>${ui.calDay === tk ? 'Heute · ' : ''}${WDL[sel.getDay()]}, ${sel.getDate()}. ${MONL[sel.getMonth()]}</h3>
-    ${selEvs.length ? selEvs.map(evRow).join('') : `<div class="card" style="padding:16px;text-align:center"><span class="muted">Kein Termin</span></div>`}
-    ${!data.manualEvents.length && !(data.icsCache || []).length ? `<div class="empty" style="padding:18px 6px"><p style="margin:0 0 10px">Trag dein Training einmal ein – es wiederholt sich dann jede Woche.</p><button class="btn primary" data-a="newEvent">Training anlegen</button></div>` : ''}
+    <h3>${ui.calDay === tk ? 'Heute · ' : ''}${WDL[sel.getDay()]}, ${sel.getDate()}. ${MONL[sel.getMonth()]} ${sel.getFullYear()}</h3>
+    ${selEvs.length ? selEvs.map(evRow).join('') : `<div class="card" style="padding:18px;text-align:center"><span class="muted">Kein Termin an diesem Tag</span></div>`}
+    ${!data.manualEvents.length && !(data.icsCache || []).length ? emptyState('Noch keine Termine', 'Trag dein Training einmal ein – es wiederholt sich dann jede Woche.', '<button class="btn primary" data-a="newEvent">Training anlegen</button>') : ''}
     </div><button class="fab" data-a="newEvent" aria-label="Termin hinzufügen">+</button>`;
   const g = $('calgrid'); let sx = null;
   g.addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; }, { passive: true });
@@ -763,7 +906,7 @@ function eventSheet(id) {
   const plans = data.trainings.filter(t => t.eventId === id);
   const players = sortedPlayers();
   sheet(`${sheetHead(e.title)}
-    <div class="muted">${WDL[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} ${d.getFullYear()}${e.allDay ? '' : ' · ' + hm(d) + '–' + hm(new Date(e.end))}${e.loc ? '<br>' + esc(e.loc) : ''}</div>
+    <div class="muted">${esc(dateLong(d))}${e.allDay ? ' · Ganztägig' : ' · ' + hm(d) + '–' + hm(new Date(e.end))}${e.loc ? '<br>' + esc(e.loc) : ''}</div>
     <h3>Art</h3><div class="seg"><button data-a="evType" data-id="${esc(id)}" data-v="training" class="${e.type === 'training' ? 'on' : ''}">Training</button><button data-a="evType" data-id="${esc(id)}" data-v="match" class="${e.type === 'match' ? 'on' : ''}">Match</button></div>
     <h3>Stattgefunden?</h3><div class="seg"><button data-a="evOff" data-id="${esc(id)}" data-v="0" class="${!e.off ? 'on' : ''}">✓ Findet statt</button><button data-a="evOff" data-id="${esc(id)}" data-v="1" class="${e.off ? 'on' : ''}">✗ Ausgefallen</button></div>
     ${e.off ? '<p class="small muted">Ausgefallene Termine zählen nicht für die Anwesenheit.</p>' : `<h3>Wer ist da?</h3>${sessionBlock(e, true)}`}
@@ -786,7 +929,15 @@ ACTIONS.evOff = el => { const o = evOverride(el.dataset.id); if (el.dataset.v ==
 const daBtn = (eid, pid, v) => `<button class="da ${v === 1 ? 'on' : ''}" data-a="att" data-e="${esc(eid)}" data-p="${pid}" aria-label="war da">${v === 1 ? '✓ da' : 'da?'}</button>`;
 ACTIONS.att = el => { setAtt(el.dataset.e, el.dataset.p); reshow(el.dataset.e); };
 ACTIONS.attAll = el => { const a = data.att[el.dataset.id] = {}; data.players.forEach(p => a[p.id] = 1); save(); reshow(el.dataset.id); };
-ACTIONS.attClear = el => { delete data.att[el.dataset.id]; save(); reshow(el.dataset.id); };
+ACTIONS.attClear = el => {
+  const id = el.dataset.id;
+  delete data.att[id];
+  save();
+  closeSheet();
+  render();
+  if (ui.tab === 'cal') eventSheet(id);
+  toast('Anwesenheit zurückgesetzt');
+};
 ACTIONS.delEvent = el => sheet(`${sheetHead('Löschen?')}<p>Die eingetragene Anwesenheit dieser Termine zählt danach nicht mehr.</p><button class="btn block danger" data-a="delEventYes" data-id="${esc(el.dataset.id)}">Löschen</button><button class="btn block" data-close="1">Abbrechen</button>`);
 ACTIONS.delEventYes = el => { data.manualEvents = data.manualEvents.filter(e => e.id !== el.dataset.id); save(); closeSheet(); render(); };
 
@@ -801,8 +952,8 @@ ACTIONS.newEvent = el => {
     <label class="f">Art</label><div class="seg" id="ne-type" style="margin-top:5px"><button data-a="neType" data-v="training" class="${e.type !== 'match' ? 'on' : ''}">Training</button><button data-a="neType" data-v="match" class="${e.type === 'match' ? 'on' : ''}">Match</button></div>
     <label class="f">Wiederholen jeden …</label><div class="chips" id="ne-rep" style="margin-top:6px">${days.map(n => `<button class="chip ${rep.includes(n) ? 'on' : ''}" data-a="neDay" data-v="${n}">${WD[n]}</button>`).join('')}</div>
     <p class="tiny muted" style="margin:6px 0 0">Keinen Tag gewählt = einmaliger Termin.</p>
-    <label class="f" id="ne-dl">${rep.length ? 'Ab (erster Termin)' : 'Datum'}<input class="in-f" id="ne-d" type="date" value="${dkey(st)}"></label>
-    <label class="f" id="ne-ul" style="${rep.length ? '' : 'display:none'}">Bis (optional, z. B. Saisonende)<input class="in-f" id="ne-u" type="date" value="${esc(e.until || '')}"></label>
+    <label class="f" id="ne-dl">${rep.length ? 'Ab (erster Termin)' : 'Datum'}<input class="in-f" id="ne-d" type="date" value="${dkey(st)}" data-in="dateHint"><span class="date-read tiny">${esc(dateLong(st))}</span></label>
+    <label class="f" id="ne-ul" style="${rep.length ? '' : 'display:none'}">Bis (optional, z. B. Saisonende)<input class="in-f" id="ne-u" type="date" value="${esc(e.until || '')}" data-in="dateHint"><span class="date-read tiny">${e.until ? esc(dateLong(new Date(e.until + 'T12:00'))) : 'Kein Enddatum'}</span><button class="chip" data-a="dateClear" data-t="ne-u" style="margin-top:8px">Bis-Datum leeren</button></label>
     <label class="f">Beginn<input class="in-f" id="ne-s" type="time" value="${hm(st)}"></label>
     <label class="f">Dauer (Minuten)<input class="in-f" id="ne-l" type="number" value="${Math.round((e.end - e.start) / 60000)}" inputmode="numeric"></label>
     <label class="f">Ort (optional)<input class="in-f" id="ne-o" value="${esc(e.loc || '')}"></label>
@@ -815,13 +966,30 @@ ACTIONS.neDay = el => {
   $('ne-ul').style.display = any ? '' : 'none';
   $('ne-dl').firstChild.textContent = any ? 'Ab (erster Termin)' : 'Datum';
 };
+ACTIONS.dateHint = el => {
+  const lab = el.parentNode && el.parentNode.querySelector('.date-read');
+  if (!lab) return;
+  lab.textContent = el.value ? dateLong(new Date(el.value + 'T12:00')) : 'Kein Datum';
+};
+ACTIONS.dateClear = el => {
+  const inp = $(el.dataset.t);
+  if (!inp) return;
+  inp.value = '';
+  ACTIONS.dateHint(inp);
+};
 ACTIONS.neSave = el => {
-  const [y, m, d] = $('ne-d').value.split('-').map(Number), [h, mi] = ($('ne-s').value || '18:00').split(':').map(Number);
-  if (!y) return toast('Datum fehlt');
+  const parts = ($('ne-d').value || '').split('-').map(Number), [h, mi] = ($('ne-s').value || '18:00').split(':').map(Number);
+  const [y, m, d] = parts;
+  if (!y || !m || !d) return toast('Datum fehlt');
+  const mins = +$('ne-l').value;
+  if (!mins || mins < 15 || mins > 480) return toast('Dauer zwischen 15 und 480 Minuten');
   const st = new Date(y, m - 1, d, h || 0, mi || 0).getTime();
+  if (isNaN(st)) return toast('Datum ungültig');
   const type = $('ne-type').querySelector('.on').dataset.v;
   const rep = [...document.querySelectorAll('#ne-rep .on')].map(b => +b.dataset.v);
-  const vals = { title: $('ne-t').value.trim() || (type === 'match' ? 'Match' : 'Training'), type, loc: $('ne-o').value.trim(), start: st, end: st + (+$('ne-l').value || 90) * 60000, rep, until: rep.length ? $('ne-u').value : '' };
+  const until = rep.length ? $('ne-u').value : '';
+  if (until && until < $('ne-d').value) return toast('„Bis“ liegt vor dem ersten Termin');
+  const vals = { title: $('ne-t').value.trim() || (type === 'match' ? 'Match' : 'Training'), type, loc: $('ne-o').value.trim(), start: st, end: st + mins * 60000, rep, until };
   let e = data.manualEvents.find(x => x.id === el.dataset.id);
   if (e) Object.assign(e, vals); else data.manualEvents.push(e = { id: 'm-' + uid(), ...vals });
   save(); closeSheet(); render();
@@ -833,11 +1001,16 @@ ACTIONS.settings = () => {
   sheet(`${sheetHead('Einstellungen')}
     ${Host.inScriptable ? `<h3>Google-Kalender</h3>
     <p class="small muted" style="margin:0">Google Kalender (am Computer) → Einstellungen des Kalenders → „Privatadresse im iCal-Format“ kopieren und hier einfügen.</p>
-    <label class="f">iCal-Link<input class="in-f" id="set-ics" value="${esc(data.settings.icsUrl)}" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"></label>
+    <label class="f">iCal-Link<input class="in-f" id="set-ics" value="${esc(data.settings.icsUrl)}" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
     <div style="height:10px"></div><button class="btn primary block" data-a="setIcs">Speichern & laden</button>` : ''}
     <h3>Abgleich & Backup</h3>
     <p class="small" style="margin:0">Die Daten liegen auf diesem Gerät. Mit „Abgleich“ bringst du iPhone und iPad über eine Datei in deiner iCloud Drive auf denselben Stand. Die Datei ist gleichzeitig dein Backup.</p>
     <div style="height:10px"></div><button class="btn primary block" data-a="syncSheet">🔄 Abgleich iPhone ↔ iPad</button>
+    <h3>Sicherung auf diesem Gerät</h3>
+    <p class="small" style="margin:0">Export und Import bleiben auf diesem Gerät. Zugangsdaten sind nicht enthalten.</p>
+    <div style="height:10px"></div>
+    <button class="btn block" data-a="exportData">Backup exportieren</button>
+    <label class="btn block" for="imp-file">Backup importieren</label><input type="file" id="imp-file" data-ch="importData" accept="application/json,.json" hidden>
     ${ghSettingsHtml()}
     <h3>Installieren</h3>
     <p class="small" style="margin:0">Safari → Teilen → „Zum Home-Bildschirm“. Dann startet die App im Vollbild, funktioniert offline und Safari löscht die Daten nicht automatisch.</p>`);
@@ -876,20 +1049,37 @@ function currentEvent() {
 VIEWS.team = function () {
   const ev = attTargetEvent();
   const players = sortedPlayers();
-  const a = ev ? data.att[ev.id] || {} : {};
-  let html = `<div class="wrap"><div class="top"><h1>Spieler</h1><span class="muted small">${players.length}</span></div>`;
+  const q = (ui.plSearch || '').trim().toLowerCase();
+  const filtered = players.filter(p => {
+    if (ui.plPos && !posList(p).includes(ui.plPos)) return false;
+    if (!q) return true;
+    return (p.name + ' ' + (p.num || '') + ' ' + (p.alias || '') + ' ' + posText(p)).toLowerCase().includes(q);
+  });
+  let html = `<div class="wrap"><div class="top brand">${logoHtml()}<h1>Spieler</h1><span class="count-pill">${players.length}</span><button class="ib" data-a="editPlayer" aria-label="Spieler hinzufügen">+</button></div>`;
   if (ev) html += sessionBlock(ev);
-  else html += `<p class="small muted">Sobald Termine da sind, kannst du hier eintragen, wer da ist.</p>`;
-  html += `<h3>Kader · ${players.length}</h3>`;
-  html += players.length ? `<div class="card">${players.map(p => {
+  else html += `<div class="card" style="padding:16px;margin-bottom:14px"><span class="muted">Sobald Termine da sind, kannst du hier eintragen, wer da ist.</span></div>`;
+  html += `<h3>Kader · ${filtered.length}${filtered.length !== players.length ? ' von ' + players.length : ''}</h3>`;
+  if (players.length) {
+    html += `<input class="search" placeholder="Name, Nummer, Kennnummer …" value="${esc(ui.plSearch)}" data-in="plSearch" id="pl-q" style="margin-bottom:10px">`;
+    html += `<div class="chips filters">${['', ...POSITIONS.map(p => p[0])].map(p => `<button class="chip ${(ui.plPos || '') === p ? 'on' : ''}" data-a="plFilter" data-v="${esc(p)}">${p ? esc(p) : 'Alle'}</button>`).join('')}</div>`;
+  }
+  html += filtered.length ? `<div class="card">${filtered.map(p => {
     const s = playerStats(p.id), [short, col] = posBadge(p);
-    return `<div class="row"><button class="pos" style="background:${col}" data-a="editPlayer" data-id="${p.id}">${p.num ? esc(p.num) : short}</button>
-      <button class="grow" data-a="editPlayer" data-id="${p.id}"><div class="ell" style="font-weight:650">${isRated(p) ? `<span class="ovr ${ovrClass(overall(p))}">${overall(p)}</span> ` : ''}${esc(p.name)}</div>
-      <div class="tiny muted">${esc(posText(p) || '—')} · ✓ ${s.yes} · ✗ ${s.no}${s.pct != null ? ` · ${s.pct} %` : ''}</div>${s.pct != null ? `<div class="bar"><i style="width:${s.pct}%"></i></div>` : ''}</button><span class="muted">›</span></div>`;
-  }).join('')}</div><div style="height:64px"></div>` : `<div class="empty">Noch keine Spieler. Tippe auf +.</div>`;
-  html += `</div><button class="fab" data-a="editPlayer" aria-label="Spieler hinzufügen">+</button>`;
+    return `<div class="row"><button class="av" style="background:${col}" data-a="editPlayer" data-id="${p.id}" aria-label="${esc(p.name)}">${esc(initials(p.name))}</button>
+      <button class="grow" data-a="editPlayer" data-id="${p.id}"><div class="name-line">${isRated(p) ? `<span class="ovr ${ovrClass(overall(p))}">${overall(p)}</span>` : ''}<span class="ell">${esc(p.name)}</span>${aliasPill(p.alias)}</div>
+      <div class="tiny muted">${esc(posText(p) || '—')}${p.num ? ' · #' + esc(p.num) : ''} · ✓ ${s.yes} · ✗ ${s.no}${s.pct != null ? ` · ${s.pct} %` : ''}</div>${s.pct != null ? `<div class="bar"><i style="width:${s.pct}%"></i></div>` : ''}</button><span class="muted">›</span></div>`;
+  }).join('')}</div><div style="height:64px"></div>` : (players.length ? `<div class="empty">Nichts gefunden.</div>` : emptyState('Noch keine Spieler', 'Tippe auf +, um den Kader anzulegen.', ''));
+  html += `</div>`;
   $('app').innerHTML = html;
 };
+ACTIONS.plSearch = el => {
+  ui.plSearch = el.value;
+  const pos = el.selectionStart;
+  VIEWS.team();
+  const n = $('pl-q');
+  if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
+};
+ACTIONS.plFilter = el => { ui.plPos = el.dataset.v || ''; render(); };
 ACTIONS.pickAttEvent = () => {
   const evs = allEvents().filter(e => !e.off && e.start < Date.now() + 8 * 864e5).reverse().slice(0, 40);
   sheet(`${sheetHead('Termin wählen')}<div class="card">${evs.map(e => { const d = new Date(e.start); return `<button class="row" data-a="setAttEvent" data-id="${esc(e.id)}"><div class="grow"><div>${esc(e.title)}</div><div class="small muted">${dstr(d)}${e.allDay ? '' : ', ' + hm(d)}</div></div><span class="tag ${e.type}">${e.type === 'match' ? 'Match' : 'Training'}</span></button>`; }).join('') || '<div class="empty">Keine Termine</div>'}</div>`);
@@ -898,14 +1088,16 @@ ACTIONS.setAttEvent = el => { ui.attEvent = el.dataset.id; closeSheet(); render(
 ACTIONS.editPlayer = el => {
   const p = data.players.find(x => x.id === el.dataset.id) || { id: '', name: '', num: '', pos: [] };
   const s = p.id ? playerStats(p.id) : null;
-  sheet(`${sheetHead(p.id ? p.name : 'Neuer Spieler')}
-    <label class="f">Name<input class="in-f" id="pl-n" value="${esc(p.name)}"></label>
-    <label class="f">Trikotnummer (optional)<input class="in-f" id="pl-u" value="${esc(p.num)}" inputmode="numeric"></label>
+  const [, col] = p.id ? posBadge(p) : ['', '#6b7280'];
+  sheet(`<div class="head">${p.id ? avatarHtml(p.name, col, 'lg') : ''}<div class="grow"><h2>${esc(p.id ? p.name : 'Neuer Spieler')}</h2>${p.alias ? `<div class="tiny muted">Kennnummer ${aliasPill(p.alias)}</div>` : ''}</div><button class="ib" data-close="1" aria-label="Schließen">${icon.close}</button></div>
+    <label class="f">Name<input class="in-f" id="pl-n" value="${esc(p.name)}" autocomplete="name" maxlength="80"></label>
+    <label class="f">Trikotnummer (optional)<input class="in-f" id="pl-u" value="${esc(p.num)}" inputmode="numeric" maxlength="3" placeholder="z. B. 7"></label>
     <label class="f">Positionen <span style="font-weight:500">(mehrere möglich, ★ = Hauptposition: die zuerst gewählte)</span></label><div class="chips" style="margin-top:6px" id="pl-p">${POSITIONS.map(([n]) => { const i = posList(p).indexOf(n); return `<button class="chip ${i >= 0 ? 'on' : ''}" data-a="plPos" data-v="${n}" data-ord="${i >= 0 ? i : ''}">${i === 0 ? '★ ' : ''}${n}</button>`; }).join('')}</div>
     <h3>Bewertung</h3>${ratingCard(p)}
     ${s ? `<h3>Anwesenheit</h3><p style="margin:0">✓ ${s.yes} da · ✗ ${s.no} nicht da${s.pct != null ? ` · <b>${s.pct} %</b>` : ''}</p>` : ''}
     <div style="height:14px"></div><button class="btn primary block" data-a="plSave" data-id="${p.id}">Speichern</button>
-    ${p.id ? `<button class="btn block danger" data-a="plDel" data-id="${p.id}">Spieler entfernen</button>` : ''}`);
+    ${p.id ? `<button class="btn block danger" data-a="plDel" data-id="${p.id}">Spieler entfernen</button>` : ''}`,
+  box => { if (!p.id) setTimeout(() => { const i = box.querySelector('#pl-n'); if (i) i.focus(); }, 60); });
 };
 // FIFA-artige Karte mit Schiebereglern; Gesamt wird live nach Position berechnet
 function ratingCard(p) {
@@ -942,10 +1134,14 @@ ACTIONS.plPos = el => { el.classList.toggle('on'); el.dataset.ord = el.classList
   const main = plPosList()[0]; $('pl-p').querySelectorAll('button').forEach(b => b.textContent = (b.dataset.v === main ? '★ ' : '') + b.dataset.v); const { st, pos } = plRead(), q = { stats: st, pos }, o = overall(q); $('fut-o').textContent = o; $('fut-p').textContent = playerRoles(q)[0] || posBadge(q)[0]; $('fut').className = 'fut ' + ovrClass(o); };
 ACTIONS.plSave = el => {
   const name = $('pl-n').value.trim(); if (!name) return toast('Name fehlt');
+  if (name.length > 80) return toast('Name ist zu lang');
+  const num = $('pl-u').value.trim();
+  if (num && !/^\d{1,3}$/.test(num)) return toast('Trikotnummer: nur Ziffern, höchstens 3');
+  if (data.players.some(x => x.id !== el.dataset.id && x.name.trim().toLowerCase() === name.toLowerCase())) return toast('Diesen Namen gibt es schon');
   const pos = plPosList();
   let p = data.players.find(x => x.id === el.dataset.id);
   if (!p) { p = { id: uid() }; data.players.push(p); }
-  Object.assign(p, { name, num: $('pl-u').value.trim(), pos });
+  Object.assign(p, { name, num, pos });
   if ($('fut').dataset.touched || isRated(p)) p.stats = plRead().st;
   save(); closeSheet(); render();
 };
@@ -1030,33 +1226,34 @@ function embedLink(url) {
 /* ---------- Seite: Übungen ---------- */
 VIEWS.drill = function () {
   if (!data.exercises.length) {
-    $('app').innerHTML = `<div class="wrap"><div class="top"><h1>Übungen</h1></div>
-      <div class="empty"><div style="font-size:44px">🏐</div><p style="font-size:17px;color:var(--text);font-weight:650;margin:8px 0 4px">Noch keine Übungen</p>
-      <p class="small" style="margin:0 0 16px">Lege deine eigenen Übungen an – sortiert nach Kategorie (z. B. Annahme → Splitstep).</p>
-      <button class="btn primary" data-a="editEx">+ Erste Übung anlegen</button></div></div>`;
+    $('app').innerHTML = `<div class="wrap"><div class="top brand">${logoHtml()}<h1>Übungen</h1></div>
+      ${emptyState('Noch keine Übungen', 'Lege deine eigenen Übungen an – sortiert nach Kategorie (z. B. Annahme → Splitstep).', '<button class="btn primary" data-a="editEx">+ Erste Übung anlegen</button>')}</div>`;
     return;
   }
   const q = ui.exSearch.trim().toLowerCase();
-  const match = e => !q || (e.name + ' ' + e.desc + ' ' + e.sub + ' ' + e.cat).toLowerCase().includes(q);
+  const match = e => (!ui.exCat || e.cat === ui.exCat) && (!q || (e.name + ' ' + e.desc + ' ' + e.sub + ' ' + e.cat).toLowerCase().includes(q));
   const cats = [...CATS]; for (const e of data.exercises) if (!cats.find(c => c[0] === e.cat)) cats.push([e.cat, []]);
-  let html = `<div class="wrap"><div class="top"><h1>Übungen</h1><span class="muted small">${data.exercises.length}</span></div>
-    ${data.exercises.length >= 6 ? `<input class="search" placeholder="Suchen …" value="${esc(ui.exSearch)}" data-in="exSearch" id="ex-q" style="margin-bottom:12px">` : ''}`;
+  const usedCats = [...new Set(data.exercises.map(e => e.cat))];
+  let html = `<div class="wrap"><div class="top brand">${logoHtml()}<h1>Übungen</h1><span class="count-pill">${data.exercises.length}</span></div>
+    <input class="search" placeholder="Übungen suchen …" value="${esc(ui.exSearch)}" data-in="exSearch" id="ex-q" style="margin-bottom:10px">
+    <div class="chips filters"><button class="chip ${ui.exCat ? '' : 'on'}" data-a="exCat" data-v="">Alle</button>${usedCats.map(c => `<button class="chip ${ui.exCat === c ? 'on' : ''}" data-a="exCat" data-v="${esc(c)}">${CAT_EMOJI[c] || ''} ${esc(c)}</button>`).join('')}</div>`;
   for (const [cat, subs] of cats) {
     const list = data.exercises.filter(e => e.cat === cat && match(e)).sort(byName); if (!list.length) continue;
     const allSubs = [...subs]; for (const e of list) if (!allSubs.includes(e.sub)) allSubs.push(e.sub);
-    html += `<details class="cat" ${q || ui.openCat === cat ? 'open' : ''} data-cat="${esc(cat)}"><summary>${CAT_EMOJI[cat] || '•'} ${esc(cat)}<span class="n">${list.length}</span></summary><div class="sub">`;
+    html += `<details class="cat" ${q || ui.exCat || ui.openCat === cat ? 'open' : ''} data-cat="${esc(cat)}"><summary>${CAT_EMOJI[cat] || '•'} ${esc(cat)}<span class="n">${list.length}</span></summary><div class="sub">`;
     for (const sub of allSubs) {
       const ls = list.filter(e => e.sub === sub); if (!ls.length) continue;
       html += `<h4>${esc(sub || 'Allgemein')}</h4>` + ls.map(e => `<button class="ex" data-a="openEx" data-id="${e.id}"><div class="grow"><div class="ell" style="font-weight:600">${esc(e.name)}</div>${e.dur || e.video || e.link ? `<div class="tiny muted ell">${[e.dur ? e.dur + ' Min.' : '', e.video ? '🎬 Video' : '', e.link ? '🔗 Link' : ''].filter(Boolean).join(' · ')}</div>` : ''}</div><span class="muted">›</span></button>`).join('');
     }
     html += `</div></details>`;
   }
-  if (q && !data.exercises.some(match)) html += `<div class="empty">Nichts gefunden.</div>`;
+  if (!data.exercises.some(match)) html += `<div class="empty">Nichts gefunden.</div>`;
   html += `</div><button class="fab" data-a="editEx" aria-label="Übung hinzufügen">+</button>`;
   $('app').innerHTML = html;
   document.querySelectorAll('details.cat').forEach(d => d.addEventListener('toggle', () => { if (d.open) ui.openCat = d.dataset.cat; }));
 };
-ACTIONS.exSearch = el => { ui.exSearch = el.value; const pos = el.selectionStart; VIEWS.drill(); const n = $('ex-q'); n.focus(); n.setSelectionRange(pos, pos); };
+ACTIONS.exSearch = el => { ui.exSearch = el.value; const pos = el.selectionStart; VIEWS.drill(); const n = $('ex-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
+ACTIONS.exCat = el => { ui.exCat = el.dataset.v || ''; const pos = ($('ex-q') && $('ex-q').selectionStart) || 0; VIEWS.drill(); const n = $('ex-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
 ACTIONS.openEx = el => exSheet(el.dataset.id);
 function exSheet(id) {
   const e = data.exercises.find(x => x.id === id); if (!e) return closeSheet();
@@ -1114,7 +1311,11 @@ ACTIONS.exSave = async el => {
   let e = data.exercises.find(x => x.id === el.dataset.id);
   const fresh = !e; if (fresh) e = { id: uid() };
   const catEl = $('ex-cats').querySelector('.on'); if (!catEl) return toast('Kategorie wählen');
-  Object.assign(e, { name, cat: catEl.dataset.v, sub: $('ex-s').value.trim() || 'Allgemein', dur: +$('ex-d').value || 0, desc: $('ex-t').value.trim(), link: $('ex-l').value.trim() });
+  const link = $('ex-l').value.trim();
+  if (link && !/^https?:\/\/\S+$/i.test(link)) return toast('Link muss mit http:// oder https:// beginnen');
+  const dur = +$('ex-d').value || 0;
+  if ($('ex-d').value && (dur < 1 || dur > 300)) return toast('Dauer zwischen 1 und 300 Minuten');
+  Object.assign(e, { name, cat: catEl.dataset.v, sub: $('ex-s').value.trim() || 'Allgemein', dur, desc: $('ex-t').value.trim(), link });
   const f = $('ex-vf').files[0];
   if (f) {
     el.disabled = true;
@@ -1143,15 +1344,15 @@ VIEWS.plan = function () {
   const today = dkey(new Date());
   const list = [...data.trainings].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const up = list.filter(t => !t.date || t.date >= today).reverse(), past = list.filter(t => t.date && t.date < today);
-  const card = t => { const d = t.date ? new Date(t.date + 'T12:00') : null; return `<div class="card" style="margin-bottom:8px"><button class="row" data-a="openPlan" data-id="${t.id}">
-    <div class="date">${d ? `<span>${WD[d.getDay()]}</span><b>${d.getDate()}</b>` : '<b>—</b>'}</div>
-    <div class="grow"><div class="ell" style="font-weight:650">${esc(t.title)}</div><div class="small muted">${t.origin === 'remi' ? '<span class="remi-badge">von Remi</span> · ' : ''}${t.items.length} Übungen · ${planDur(t)} Min.${d ? ' · ' + MON[d.getMonth()] : ''}</div></div><span class="muted">›</span></button></div>`; };
+  const card = t => { const d = t.date ? new Date(t.date + 'T12:00') : null; const ok = d && !isNaN(+d); return `<div class="card" style="margin-bottom:8px"><button class="row" data-a="openPlan" data-id="${t.id}">
+    <div class="date">${ok ? `<span>${WD[d.getDay()]}</span><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span>` : '<b>—</b>'}</div>
+    <div class="grow"><div class="ell" style="font-weight:680">${esc(t.title)}</div><div class="small muted">${t.origin === 'remi' ? '<span class="remi-badge">Empfohlen von Remi</span> · ' : ''}${t.items.length} Übungen · ${planDur(t)} Min.${ok ? ' · ' + dateLong(d) : ''}</div></div><span class="muted">›</span></button></div>`; };
   const recs = remiVisible();
-  $('app').innerHTML = `<div class="wrap"><div class="top"><h1>Training</h1></div>
+  $('app').innerHTML = `<div class="wrap"><div class="top brand">${logoHtml()}<h1>Training</h1></div>
     ${recs.length ? `<h3>Empfohlen von Remi</h3>${recs.map(remiCard).join('')}` : ''}
     ${up.length ? `<h3>Geplant</h3>${up.map(card).join('')}` : ''}
     ${past.length ? `<h3>Vergangen</h3>${past.slice(0, 30).map(card).join('')}` : ''}
-    ${!list.length && !recs.length ? '<div class="empty">Noch keine Trainingspläne. Tippe auf +.</div>' : ''}
+    ${!list.length && !recs.length ? emptyState('Noch keine Trainingspläne', 'Tippe auf +, um einen Plan zu bauen. Empfehlungen von Remi erscheinen hier, sobald sie da sind.', '') : ''}
     </div><button class="fab" data-a="newPlan" aria-label="Trainingsplan anlegen">+</button>`;
 };
 function newPlan(eventId) {
@@ -1182,13 +1383,13 @@ function planEditor() {
     return `<div class="item"><div class="t"><div class="n">${i + 1}</div>
       <button class="grow"${open}><div style="font-weight:650">${esc(e.name)}</div><div class="tiny muted">${CAT_EMOJI[e.cat] || ''} ${esc(e.cat || '')}${e.sub ? ' · ' + esc(e.sub) : ''}${from ? ' · ab ' + from : ''}${inline ? ' · Vorschlag' : ''}</div></button>
       <input class="in-f" style="width:62px;margin:0;padding:7px;text-align:center" type="number" inputmode="numeric" value="${it.dur || ''}" data-ch="itDur" data-i="${i}" aria-label="Minuten"><span class="tiny muted">Min</span></div>
-      <div class="who"><button class="chip ${Array.isArray(it.who) && it.who.length ? 'on' : ''}" data-a="itWho" data-i="${i}">👤 ${esc(whoLabel(it, t.eventId))}</button>
+      <div class="who"><button class="chip ${Array.isArray(it.who) && it.who.length ? 'on' : ''}" data-a="itWho" data-i="${i}">👤 ${whoHtml(Array.isArray(it.who) ? it.who : [], t.eventId)}</button>
       ${inline ? `<button class="chip" data-a="planAddInline" data-i="${i}">In die Bibliothek</button>` : ''}
       <span style="flex:1"></span><button class="mini-b" data-a="itMove" data-i="${i}" data-d="-1" aria-label="nach oben">↑</button><button class="mini-b" data-a="itMove" data-i="${i}" data-d="1" aria-label="nach unten">↓</button><button class="mini-b" data-a="itDel" data-i="${i}" aria-label="entfernen" style="color:var(--no)">✕</button></div></div>`;
   }).join('');
-  $('app').innerHTML = `<div class="wrap"><div class="top"><button class="ib" data-a="planBack" aria-label="Zurück">${icon.back}</button><h1 style="font-size:22px" class="ell">${esc(t.title)}</h1><button class="ib" data-a="planMeta" aria-label="Details">${icon.gear}</button></div>
-    ${t.origin === 'remi' ? '<div style="margin:-4px 0 10px"><span class="remi-badge">von Remi</span></div>' : ''}
-    <div class="card row" style="padding:12px 14px;margin-bottom:12px;border:0"><div class="grow"><div class="small muted">${t.date ? dstr(new Date(t.date + 'T12:00')) : 'Ohne Datum'}${ev ? ' · ' + esc(ev.title) : ''}</div><div style="font-weight:700;font-size:18px">${t.items.length} Übungen · ${planDur(t)} Min.</div></div></div>
+  $('app').innerHTML = `<div class="wrap"><div class="top"><button class="ib" data-a="planBack" aria-label="Zurück">${icon.back}</button>${logoHtml('sm')}<h1 style="font-size:22px" class="ell">${esc(t.title)}</h1><button class="ib" data-a="planMeta" aria-label="Details">${icon.gear}</button></div>
+    ${t.origin === 'remi' ? '<div style="margin:-4px 0 10px"><span class="remi-badge">Empfohlen von Remi</span></div>' : ''}
+    <div class="card row" style="padding:12px 14px;margin-bottom:12px;border:0"><div class="grow"><div class="small muted">${t.date ? esc(dateLong(new Date(t.date + 'T12:00'))) : 'Ohne Datum'}${ev ? ' · ' + esc(ev.title) : ''}</div><div style="font-weight:750;font-size:18px">${t.items.length} Übungen · ${planDur(t)} Min.</div></div></div>
     ${t.rationale ? `<p class="small muted" style="white-space:pre-wrap">${esc(t.rationale)}</p>` : ''}
     ${t.note ? `<p class="small" style="white-space:pre-wrap">${esc(t.note)}</p>` : ''}
     ${items || '<div class="empty">Füge Übungen hinzu.</div>'}
@@ -1219,9 +1420,9 @@ ACTIONS.itWho = el => {
   sheet(`${sheetHead('Wer macht die Übung?')}
     <p class="small muted" style="margin-top:0">${esc(e.name || '')}</p>
     <div class="chips"><button class="chip ${!sel.size ? 'on' : ''}" data-a="whoAll" data-i="${i}">Für alle</button>
-    ${POSITIONS.map(([p]) => `<button class="chip ${sug && sug.includes(p) ? 'on' : ''}" style="${sug && sug.includes(p) ? '' : ''}" data-a="whoPos" data-i="${i}" data-p="${p}">Alle ${p}</button>`).join('')}</div>
+    ${POSITIONS.map(([p]) => { const ids = data.players.filter(pl => posList(pl).includes(p)).map(pl => pl.id); const on = ids.length && ids.every(id => sel.has(id)); return `<button class="chip ${on ? 'on' : ''}" data-a="whoPos" data-i="${i}" data-p="${p}">${sug && sug.includes(p) ? '★ ' : ''}Alle ${p}</button>`; }).join('')}</div>
     ${sug ? `<p class="tiny muted">Vorschlag für diese Übung: ${sug.join(', ')}</p>` : ''}
-    ${players.length ? `<div class="card" style="margin-top:10px">${players.map(p => { const [s, c] = posBadge(p); return `<button class="row" data-a="whoToggle" data-i="${i}" data-p="${p.id}"><div class="pos" style="background:${c}">${p.num ? esc(p.num) : s}</div><div class="grow">${esc(p.name)}<div class="tiny muted">${esc(posText(p))}</div></div><span style="font-size:22px;color:${sel.has(p.id) ? 'var(--ok)' : 'var(--muted)'}">${sel.has(p.id) ? '●' : '○'}</span></button>`; }).join('')}</div>` : '<p class="small muted">Noch keine Spieler angelegt.</p>'}
+    ${players.length ? `<div class="card" style="margin-top:10px">${players.map(p => { const [, c] = posBadge(p); return `<button class="row" data-a="whoToggle" data-i="${i}" data-p="${p.id}">${avatarHtml(p.name, c, 'sm')}<div class="grow">${esc(p.name)}${aliasPill(p.alias)}<div class="tiny muted">${esc(posText(p))}</div></div><span style="font-size:22px;color:${sel.has(p.id) ? 'var(--ok)' : 'var(--muted)'}">${sel.has(p.id) ? '●' : '○'}</span></button>`; }).join('')}</div>` : '<p class="small muted">Noch keine Spieler angelegt.</p>'}
     <div style="height:12px"></div><button class="btn primary block" data-close="1">Fertig</button>`);
 };
 function setWho(i, ids) { const t = data.trainings.find(x => x.id === ui.trainId); t.items[i].who = ids.length ? ids : 'all'; save(); render(); ACTIONS.itWho({ dataset: { i } }); }
@@ -1237,7 +1438,7 @@ ACTIONS.planMeta = () => {
   const evs = allEvents().filter(e => !e.off && Math.abs(e.start - Date.now()) < 60 * 864e5);
   sheet(`${sheetHead('Trainingsplan')}
     <label class="f">Titel<input class="in-f" id="pm-t" value="${esc(t.title)}"></label>
-    <label class="f">Datum<input class="in-f" id="pm-d" type="date" value="${t.date || ''}"></label>
+    <label class="f">Datum<input class="in-f" id="pm-d" type="date" value="${t.date || ''}" data-in="dateHint"><span class="date-read tiny">${t.date ? esc(dateLong(new Date(t.date + 'T12:00'))) : 'Kein Datum'}</span><button class="chip" data-a="dateClear" data-t="pm-d" style="margin-top:8px">Datum leeren</button></label>
     <label class="f">Termin verknüpfen<select class="in-f" id="pm-e"><option value="">— keiner —</option>${evs.map(e => `<option value="${esc(e.id)}" ${e.id === t.eventId ? 'selected' : ''}>${esc(dstr(new Date(e.start)) + ' · ' + e.title)}</option>`).join('')}</select></label>
     <label class="f">Notizen<textarea class="in-f" id="pm-n">${esc(t.note)}</textarea></label>
     <div style="height:14px"></div><button class="btn primary block" data-a="pmSave">Speichern</button>
@@ -1246,9 +1447,15 @@ ACTIONS.planMeta = () => {
 };
 ACTIONS.pmSave = () => {
   const t = data.trainings.find(x => x.id === ui.trainId);
-  t.title = $('pm-t').value.trim() || t.title; t.note = $('pm-n').value.trim(); t.eventId = $('pm-e').value || null;
-  t.date = $('pm-d').value || (t.eventId ? dkey(new Date(findEvent(t.eventId).start)) : t.date);
-  if (t.eventId && !$('pm-d').value) t.date = dkey(new Date(findEvent(t.eventId).start));
+  const title = $('pm-t').value.trim();
+  if (!title) return toast('Titel fehlt');
+  t.title = title; t.note = $('pm-n').value.trim(); t.eventId = $('pm-e').value || null;
+  const raw = $('pm-d').value;
+  if (raw) t.date = raw;
+  else if (t.eventId) {
+    const ev = findEvent(t.eventId);
+    t.date = ev ? dkey(new Date(ev.start)) : '';
+  } else t.date = '';
   save(); closeSheet(); render();
 };
 ACTIONS.pmCopy = () => {
@@ -1401,7 +1608,7 @@ const firstName = s => String(s || '').split(' ')[0].slice(0, 9);
 ui.pbMode = 'rot'; ui.rot = 1; ui.phase = 'rec'; ui.step = 0; ui.tool = 'move'; ui.color = 0;
 const COLORS = ['#fff', '#facc15', '#f87171', '#60a5fa', '#111'];
 VIEWS.board = function () {
-  const head = `<div class="pb-bar"><div class="seg" style="flex:1;max-width:320px"><button data-a="pbMode" data-m="rot" class="${ui.pbMode === 'rot' ? 'on' : ''}">5-1 System</button><button data-a="pbMode" data-m="free" class="${ui.pbMode === 'free' ? 'on' : ''}">Taktik-Boards</button></div></div>`;
+  const head = `<div class="pb-bar">${logoHtml('sm')}<div class="seg" style="flex:1;max-width:320px"><button data-a="pbMode" data-m="rot" class="${ui.pbMode === 'rot' ? 'on' : ''}">5-1 System</button><button data-a="pbMode" data-m="free" class="${ui.pbMode === 'free' ? 'on' : ''}">Taktik-Boards</button></div></div>`;
   $('app').innerHTML = `<div class="pb">${head}${ui.pbMode === 'rot' ? rotView() : freeView()}</div>`;
   if (ui.pbMode === 'free') bindBoard();
 };
@@ -1601,7 +1808,7 @@ function presentIds(s) {
 function candidates(s) {
   const ev = setEvent(s), pres = new Set(presentIds(s));
   const gs = [...(ev ? evGuests(ev.id) : []), ...(s.guests || [])], seen = new Set();
-  const guests = gs.filter(g => !seen.has(g.id) && seen.add(g.id)).map(g => ({ id: g.id, name: g.name, guest: true }));
+  const guests = gs.filter(g => !seen.has(g.id) && seen.add(g.id)).map(g => ({ id: g.id, name: g.name, guest: true, alias: g.alias || '' }));
   for (const t of s.teams) for (const id of t.players) if (isGuest(id) && !seen.has(id)) { seen.add(id); guests.push({ id, name: pName(id), guest: true }); }
   const all = [...sortedPlayers(), ...guests].map(c => ({ ...c, here: pres.has(c.id) }));
   return [...all.filter(c => c.here), ...all.filter(c => !c.here)];
@@ -1613,8 +1820,12 @@ function candList(s, sel, act, extra = () => '', taken = {}) {
   const sec = (t, l) => l.length ? `<div class="tm-sec">${t}</div>${l.map(x => candRow(x, sel.has(x.id), act, extra(x))).join('')}` : '';
   return here.length ? sec(`✓ Beim Training eingetragen (${here.length})`, here) + sec('Weitere Spieler', rest) : rest.map(x => candRow(x, sel.has(x.id), act, extra(x))).join('');
 }
-const candRow = (c, on, act, extra = '') => `<button class="row tm-pick ${on ? 'on' : ''}" data-a="${act}" data-id="${c.id}"><span class="tm-box">${on ? '✓' : ''}</span>
-  <div class="grow"><div class="ell">${esc(c.name)}${c.guest ? ' <span class="gast">Gast</span>' : ''}</div>${extra}</div><span class="tiny muted">${c.guest ? '' : esc(posText(c))}</span></button>`;
+const candRow = (c, on, act, extra = '') => {
+  const col = c.guest ? 'var(--match)' : posInfo((posList(c)[0]))[2];
+  const al = c.alias || aliasOfToken(c.id);
+  return `<button class="row tm-pick ${on ? 'on' : ''}" data-a="${act}" data-id="${c.id}"><span class="tm-box">${on ? '✓' : ''}</span>
+  ${avatarHtml(c.name, col, 'sm')}<div class="grow"><div class="ell">${esc(c.name)}${aliasPill(al)}${c.guest ? ' <span class="gast">Gast</span>' : ''}</div>${extra}</div><span class="tiny muted">${c.guest ? '' : esc(posText(c))}</span></button>`;
+};
 const firstNames = t => t.players.map(id => pName(id).split(' ')[0]).join(', ');
 
 /* ---------- Algorithmen (rein, ohne DOM) ---------- */
@@ -1829,12 +2040,12 @@ VIEWS.teams = function () {
     if (s) return setView(s);
   }
   const sets = [...data.teamSets].filter(x => x.teams.length || x.id === ui.setId).sort((a, b) => (b.created || 0) - (a.created || 0));
-  let html = `<div class="wrap"><div class="top">${curSet() || currentEvent() ? `<button class="ib" data-a="backToCur" aria-label="Zurück">${icon.back}</button>` : ''}<h1>Alle Teams</h1></div>`;
+  let html = `<div class="wrap"><div class="top brand">${curSet() || currentEvent() ? `<button class="ib" data-a="backToCur" aria-label="Zurück">${icon.back}</button>` : logoHtml()}<h1>Alle Teams</h1></div>`;
   html += sets.length ? `<div class="card">${sets.map(x => {
     const np = x.teams.reduce((a, t) => a + t.players.length, 0);
     return `<button class="row" data-a="openSet" data-id="${x.id}"><div class="tm-ic">${TMODES[x.mode].short}</div><div class="grow"><div class="ell" style="font-weight:650">${esc(x.name)}</div>
       <div class="tiny muted">${x.teams.length} Teams · ${np} Spieler${x.plan ? ' · Spielplan' : ''}${x.bracket ? ' · Turnier' : ''}</div></div><span class="muted">›</span></button>`;
-  }).join('')}</div>` : `<div class="empty">Noch keine Teams.</div>`;
+  }).join('')}</div>` : emptyState('Noch keine Teams', 'Lege eine Einteilung an. Der Modus kann 3er, 6er oder Beach sein.', '');
   html += `</div><button class="fab" data-a="newSet" aria-label="Neue Einteilung">+</button>`;
   $('app').innerHTML = html;
 };
@@ -1843,8 +2054,9 @@ function setView(s) {
   const teamOf = {}; s.teams.forEach(t => t.players.forEach(id => teamOf[id] = t));
   const pres = presentIds(s), pool = pres.filter(id => !teamOf[id]);
   const chip = (id, t) => { const r = t ? memberRole(t, id) : rolesOf(id)[0] || '', p = pById(id);
-    return `<button class="tp ${sel === id ? 'sel' : ''} ${isGuest(id) ? 'g' : ''}" data-a="tpPick" data-id="${id}">${r ? `<span class="rl rl-${r}">${r}</span>` : ''}${esc(pName(id))}${isRated(p) ? ` <span class="tp-r">${ratingOf(id, r || undefined)}</span>` : ''}</button>`; };
-  let html = `<div class="wrap"><div class="top"><button class="ib" data-a="showSets" aria-label="Alle Teams">☰</button>
+    const al = (p && p.alias) || aliasOfToken(id, ev && ev.id);
+    return `<button class="tp ${sel === id ? 'sel' : ''} ${isGuest(id) ? 'g' : ''}" data-a="tpPick" data-id="${id}">${r ? `<span class="rl rl-${r}">${r}</span>` : ''}${esc(pName(id))}${aliasPill(al)}${isRated(p) ? ` <span class="tp-r">${ratingOf(id, r || undefined)}</span>` : ''}</button>`; };
+  let html = `<div class="wrap"><div class="top"><button class="ib" data-a="showSets" aria-label="Alle Teams">☰</button>${logoHtml('sm')}
     <div class="grow" style="min-width:0"><h1 class="ell" style="font-size:22px">${ev ? esc(ev.title) : esc(s.name)}</h1>${ev ? `<div class="small muted">${dstr(new Date(ev.start))}${ev.allDay ? '' : ', ' + hm(new Date(ev.start))}</div>` : ''}</div>
     <button class="ib" data-a="editSet" aria-label="Einstellungen">⋯</button></div>
     <div class="seg" style="margin-bottom:12px">${Object.entries(TMODES).map(([k, m]) => `<button class="${s.mode === k ? 'on' : ''}" data-a="setMode" data-v="${k}">${m.short}</button>`).join('')}</div>`;
@@ -1916,7 +2128,7 @@ ACTIONS.tpFill = () => {
 ACTIONS.tpAddPlayers = () => {
   const s = curSet(), ev = setEvent(s), a = data.att[ev.id] || {};
   sheet(`${sheetHead('Wer ist noch da?')}<p class="small muted" style="margin-top:0">Antippen trägt den Spieler beim Training als „da“ ein.</p>
-    <div class="card">${sortedPlayers().map(p => `<button class="row tm-pick ${a[p.id] === 1 ? 'on' : ''}" data-a="tpAtt" data-id="${p.id}"><span class="tm-box">${a[p.id] === 1 ? '✓' : ''}</span><div class="grow ell">${esc(p.name)}</div><span class="tiny muted">${esc(posText(p))}</span></button>`).join('') || '<div class="empty">Noch keine Spieler.</div>'}</div>
+    <div class="card">${sortedPlayers().map(p => { const [, c] = posBadge(p); return `<button class="row tm-pick ${a[p.id] === 1 ? 'on' : ''}" data-a="tpAtt" data-id="${p.id}"><span class="tm-box">${a[p.id] === 1 ? '✓' : ''}</span>${avatarHtml(p.name, c, 'sm')}<div class="grow ell">${esc(p.name)}${aliasPill(p.alias)}</div><span class="tiny muted">${esc(posText(p))}</span></button>`; }).join('') || '<div class="empty">Noch keine Spieler.</div>'}</div>
     <label class="f">Neuer Spieler</label><div class="row" style="border:0;padding:6px 0 0"><input class="in-f grow" id="tp-new" placeholder="Name" style="margin:0"><button class="btn" data-a="tpNewPlayer">＋</button></div>
     <div style="height:12px"></div><button class="btn primary block" data-close="1">Fertig</button>`);
 };
@@ -2786,6 +2998,7 @@ function ghSettingsHtml() {
     <label class="f">Token<input class="in-f" id="gh-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${c.token ? 'gespeichert – nur zum Ändern' : 'github_pat_…'}"></label>
     <label class="f">Passphrase<input class="in-f" id="gh-pass" type="password" autocomplete="new-password" placeholder="${c.pass ? 'gespeichert – nur zum Ändern' : 'langer, einzigartiger Satz'}"></label>
     <p class="tiny muted">Leere Felder behalten den gespeicherten Wert. Mindestens 8 Zeichen. Oder den Einrichtungslink öffnen und nur die Passphrase eintippen.</p>
+    <button class="btn block" data-a="vcPaste">Einrichtungslink einfügen</button>
     <button class="btn primary block" data-a="ghSave">Speichern</button>
     <button class="btn block" data-a="ghNow">Jetzt synchronisieren</button>
     <button class="btn block danger" data-a="ghClear">Zugangsdaten löschen</button>
@@ -2932,6 +3145,34 @@ function vcSetupSheet(err) {
     inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') ACTIONS.vcSetupGo(); });
   });
 }
+function vcBlobFromText(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  const mark = '#vcsetup=';
+  const i = s.toLowerCase().indexOf(mark);
+  if (i >= 0) s = s.slice(i + mark.length);
+  else if (/^https?:/i.test(s)) return '';
+  s = s.split(/\s/)[0];
+  try { s = decodeURIComponent(s); } catch (e) {}
+  s = s.replace(/\s+/g, '');
+  if (s.length < 20 || s.length > 8000) return '';
+  return s;
+}
+ACTIONS.vcPaste = () => {
+  sheet(`${sheetHead('Einrichtungslink einfügen')}
+    <p class="small" style="margin-top:0">Den Link hier einfügen. Er verlässt das Gerät nicht. Danach nur die Passphrase eintippen.</p>
+    <label class="f">Link<textarea class="in-f" id="vc-link" rows="3" placeholder="https://…/app.html#vcsetup=…" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></textarea></label>
+    <div style="height:12px"></div>
+    <button class="btn primary block" data-a="vcPasteGo">Weiter</button>
+    <button class="btn block" data-a="settings">Abbrechen</button>`,
+  s => { const i = s.querySelector('#vc-link'); if (i) setTimeout(() => i.focus(), 50); });
+};
+ACTIONS.vcPasteGo = () => {
+  const blob = vcBlobFromText($('vc-link') && $('vc-link').value);
+  if (!blob) return toast('Kein Einrichtungslink erkannt');
+  window.__vcSetup = blob;
+  vcSetupSheet('');
+};
 ACTIONS.vcSetupCancel = () => { window.__vcSetup = ''; vcSetupBusy = false; closeSheet(); };
 ACTIONS.vcSetupGo = async () => {
   if (vcSetupBusy) return;
@@ -2970,13 +3211,24 @@ function whoText(who, eventId) {
   if (!Array.isArray(who) || !who.length) return 'Für alle';
   return who.map(id => ghNameForAlias(data, id, eventId)).filter(Boolean).join(', ') || 'Für alle';
 }
+function remiPeople(p) {
+  const tokens = [];
+  for (const it of (p && p.items) || []) {
+    if (!Array.isArray(it.who)) continue;
+    for (const w of it.who) if (w && !tokens.includes(w)) tokens.push(w);
+  }
+  return tokens;
+}
 function remiCard(p) {
   const d = p.date ? new Date(p.date + 'T12:00') : null;
   const ok = d && !isNaN(+d);
+  const people = remiPeople(p);
   return `<div class="card remi-card" style="margin-bottom:8px"><button class="row" data-a="remiOpen" data-id="${esc(p.id)}">
-    <div class="date">${ok ? `<span>${WD[d.getDay()]}</span><b>${d.getDate()}</b>` : '<b>—</b>'}</div>
-    <div class="grow"><div class="ell" style="font-weight:650">${esc(p.title)}</div>
-    <div class="small muted"><span class="remi-badge">Empfohlen von Remi</span> · ${p.items.length} Übungen · ${planDur(p)} Min.</div></div>
+    <div class="date">${ok ? `<span>${WD[d.getDay()]}</span><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span>` : '<b>—</b>'}</div>
+    <div class="grow"><div class="ell" style="font-weight:680">${esc(p.title)}</div>
+    <div style="margin:4px 0 2px"><span class="remi-badge">Empfohlen von Remi</span></div>
+    <div class="small muted">${p.items.length} Übungen · ${planDur(p)} Min.</div>
+    ${people.length ? `<div class="tiny who-line">${whoHtml(people, p.eventId)}</div>` : ''}</div>
     <span class="muted">›</span></button></div>`;
 }
 function remiEventBlock(id) {
@@ -2994,7 +3246,7 @@ function remiSheet(id) {
     const nx = !lib && it.newExercise ? it.newExercise : null;
     const known = !!(nx && data.exercises.some(e => e.name.toLowerCase() === nx.name.toLowerCase()));
     const e = lib || nx || { name: 'Übung nicht in der Bibliothek', cat: '', sub: '', desc: '' };
-    return `<div class="item"><div class="t"><div class="n">${i + 1}</div><div class="grow"><div style="font-weight:650">${esc(e.name)}</div><div class="tiny muted">${esc([e.cat, e.sub].filter(Boolean).join(' · '))}${it.dur ? ' · ' + it.dur + ' Min.' : ''} · ${esc(whoText(it.who, p.eventId))}</div></div></div>
+    return `<div class="item"><div class="t"><div class="n">${i + 1}</div><div class="grow"><div style="font-weight:650">${esc(e.name)}</div><div class="tiny muted">${esc([e.cat, e.sub].filter(Boolean).join(' · '))}${it.dur ? ' · ' + it.dur + ' Min.' : ''} · ${whoHtml(it.who, p.eventId)}</div></div></div>
       ${nx && nx.desc ? `<p class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(nx.desc)}</p>` : ''}
       ${nx && !known ? `<button class="btn block" data-a="remiAddEx" data-id="${esc(p.id)}" data-i="${i}">In die Bibliothek</button>` : ''}
       ${nx && known ? '<p class="tiny muted">Schon in der Bibliothek. Beim Übernehmen wird sie verknüpft.</p>' : ''}</div>`;
