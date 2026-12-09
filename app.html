@@ -2939,6 +2939,18 @@ function ghAdoptPlan(plan, trainings, exercises, newId, roster) {
     origin: 'remi', adoptedFrom: String(plan && plan.id || ''), items,
   };
 }
+function ghSetupBlob(raw) {
+  let s = String(raw == null ? '' : raw).trim();
+  if (!s) return '';
+  const mark = '#vcsetup=';
+  const at = s.indexOf(mark);
+  if (at >= 0) s = s.slice(at + mark.length).trim();
+  else if (s.indexOf('://') !== -1) return '';
+  if (!s) return '';
+  try { s = decodeURIComponent(s).trim(); }
+  catch (e) { return ''; }
+  return s;
+}
 async function ghFinishSetup(b64url, passphrase, deps) {
   if (!passphrase) return { ok: false, error: 'Passphrase fehlt.' };
   let env;
@@ -3014,6 +3026,10 @@ function ghSettingsHtml() {
   const c = ghLoadCred();
   return `<h3>Automatische Synchronisation</h3>
     <p class="small" style="margin:0">Spieler, Anwesenheit und Trainings werden verschlüsselt in ein <b>privates</b> Repository geschrieben. Empfehlungen von Remi werden von dort gelesen. Videos und Zugangsdaten bleiben auf dem Gerät. Öffentliche Repositories und dieses App-Repository werden abgelehnt.</p>
+    <label class="f">Einrichtungslink einfügen<input class="in-f" id="gh-setuplink" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://fischeld.github.io/coach/app.html#vcsetup=…"></label>
+    <p class="small" id="gh-setup-err" hidden style="color:var(--no);white-space:pre-wrap"></p>
+    <div style="height:10px"></div>
+    <button class="btn primary block" data-a="ghPasteSetup">Mit Link einrichten</button>
     <div class="seg" id="gh-on" style="margin-top:10px">
       <button data-a="ghToggle" data-v="0" class="${c.on ? '' : 'on'}">Aus</button>
       <button data-a="ghToggle" data-v="1" class="${c.on ? 'on' : ''}">An</button>
@@ -3021,8 +3037,7 @@ function ghSettingsHtml() {
     <label class="f">Privates Repository<input class="in-f" id="gh-repo" value="${esc(c.repo)}" placeholder="owner/coach-data" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
     <label class="f">Token<input class="in-f" id="gh-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${c.token ? 'gespeichert – nur zum Ändern' : 'github_pat_…'}"></label>
     <label class="f">Passphrase<input class="in-f" id="gh-pass" type="password" autocomplete="new-password" placeholder="${c.pass ? 'gespeichert – nur zum Ändern' : 'langer, einzigartiger Satz'}"></label>
-    <p class="tiny muted">Leere Felder behalten den gespeicherten Wert. Mindestens 8 Zeichen. Oder den Einrichtungslink öffnen und nur die Passphrase eintippen.</p>
-    <button class="btn block" data-a="vcPaste">Einrichtungslink einfügen</button>
+    <p class="tiny muted">Leere Felder behalten den gespeicherten Wert. Mindestens 8 Zeichen. Oder den Einrichtungslink öffnen und nur die Passphrase eintippen. Auf dem iPhone: Link kopieren und hier einfügen, damit die Einrichtung in der Home-Screen-App landet.</p>
     <button class="btn primary block" data-a="ghSave">Speichern</button>
     <button class="btn block" data-a="ghNow">Jetzt synchronisieren</button>
     <button class="btn block danger" data-a="ghClear">Zugangsdaten löschen</button>
@@ -3056,6 +3071,19 @@ function ghApplyForm() {
   return next;
 }
 ACTIONS.ghToggle = el => { el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
+ACTIONS.ghPasteSetup = () => {
+  const inp = $('gh-setuplink');
+  const blob = ghSetupBlob(inp ? inp.value : '');
+  const err = $('gh-setup-err');
+  if (!blob) {
+    if (err) { err.hidden = false; err.textContent = 'Der Einrichtungslink ist ungültig.'; }
+    return;
+  }
+  if (err) { err.hidden = true; err.textContent = ''; }
+  window.__vcSetup = blob;
+  if (inp) inp.value = '';
+  vcSetupSheet('');
+};
 ACTIONS.ghSave = () => {
   const next = ghApplyForm();
   if (!next) return;
