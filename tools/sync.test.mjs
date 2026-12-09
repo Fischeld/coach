@@ -74,7 +74,10 @@ describe('sync', { concurrency: false }, () => {
 
   test('service worker does not cache the API or setup urls', () => {
     const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-    assert.match(sw, /coach-v11/);
+    assert.match(sw, /coach-v14/);
+    for (const icon of ['icon-16.png', 'icon-32.png', 'icon-128.png', 'icon-ball.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) {
+      assert.match(sw, new RegExp(icon.replace('.', '\\.')));
+    }
     const guard = sw.indexOf('api.github.com');
     assert.ok(guard > 0 && guard < sw.indexOf('respondWith'));
     assert.ok(sw.indexOf('vcsetup') < sw.indexOf('respondWith'));
@@ -515,5 +518,36 @@ describe('sync', { concurrency: false }, () => {
     assert.equal(forbidden.ok, false);
     assert.equal(hit, false);
     assert.match(forbidden.error, /Fischeld\/coach/);
+  });
+
+  test('icons and kennnummer stay in the app shell', () => {
+    assert.match(html, /function aliasPill/);
+    assert.match(html, /Kennnummer/);
+    assert.match(html, /Einrichtungslink einfügen/);
+    assert.match(html, /rel="apple-touch-icon" href="icon-180.png"/);
+    assert.match(html, /rel="icon" href="icon-32.png"/);
+    assert.match(html, /rel="icon" href="icon-16.png"/);
+    assert.doesNotMatch(html, /fonts\.googleapis|cdn\.|unpkg\.com|jsdelivr/);
+    const index = readFileSync(join(root, 'index.html'), 'utf8');
+    assert.match(index, /rel="apple-touch-icon" href="icon-180.png"/);
+    const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
+    const bySize = Object.fromEntries(manifest.icons.map(i => [i.sizes + ':' + i.purpose, i.src]));
+    assert.equal(bySize['180x180:any'], 'icon-180.png');
+    assert.equal(bySize['192x192:any'], 'icon-192.png');
+    assert.equal(bySize['512x512:any'], 'icon-512.png');
+    assert.equal(bySize['512x512:maskable'], 'icon-512-maskable.png');
+    const pngSize = name => {
+      const buf = readFileSync(join(root, name));
+      assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+      return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+    };
+    assert.deepEqual(pngSize('icon-16.png'), [16, 16]);
+    assert.deepEqual(pngSize('icon-32.png'), [32, 32]);
+    assert.deepEqual(pngSize('icon-128.png'), [128, 128]);
+    assert.deepEqual(pngSize('icon-ball.png'), [256, 256]);
+    assert.deepEqual(pngSize('icon-180.png'), [180, 180]);
+    assert.deepEqual(pngSize('icon-192.png'), [192, 192]);
+    assert.deepEqual(pngSize('icon-512.png'), [512, 512]);
+    assert.deepEqual(pngSize('icon-512-maskable.png'), [512, 512]);
   });
 });
