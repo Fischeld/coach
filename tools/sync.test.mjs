@@ -74,8 +74,8 @@ describe('sync', { concurrency: false }, () => {
 
   test('service worker does not cache the API or setup urls', () => {
     const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-    assert.match(sw, /coach-v11/);
-    for (const icon of ['icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) {
+    assert.match(sw, /coach-v12/);
+    for (const icon of ['icon-16.png', 'icon-32.png', 'icon-128.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) {
       assert.match(sw, new RegExp(icon.replace('.', '\\.')));
     }
     const guard = sw.indexOf('api.github.com');
@@ -495,6 +495,8 @@ describe('sync', { concurrency: false }, () => {
     assert.match(html, /Kennnummer/);
     assert.match(html, /Einrichtungslink einfügen/);
     assert.match(html, /rel="apple-touch-icon" href="icon-180.png"/);
+    assert.match(html, /rel="icon" href="icon-32.png"/);
+    assert.match(html, /rel="icon" href="icon-16.png"/);
     assert.doesNotMatch(html, /fonts\.googleapis|cdn\.|unpkg\.com|jsdelivr/);
     const index = readFileSync(join(root, 'index.html'), 'utf8');
     assert.match(index, /rel="apple-touch-icon" href="icon-180.png"/);
@@ -509,6 +511,9 @@ describe('sync', { concurrency: false }, () => {
       assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
       return [buf.readUInt32BE(16), buf.readUInt32BE(20)];
     };
+    assert.deepEqual(pngSize('icon-16.png'), [16, 16]);
+    assert.deepEqual(pngSize('icon-32.png'), [32, 32]);
+    assert.deepEqual(pngSize('icon-128.png'), [128, 128]);
     assert.deepEqual(pngSize('icon-180.png'), [180, 180]);
     assert.deepEqual(pngSize('icon-192.png'), [192, 192]);
     assert.deepEqual(pngSize('icon-512.png'), [512, 512]);

@@ -16,78 +16,80 @@
 /* VCSETUP-STRIP-END */
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="theme-color" content="#110e22">
-<meta name="theme-color" content="#f4f2fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#110e22" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0A0A0A">
+<script>
+try {
+  var raw = localStorage.getItem('vbcoach.v1');
+  var saved = raw ? JSON.parse(raw) : null;
+  if (saved && saved.settings && saved.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+} catch (e) {}
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Volleyball Coach</title>
-<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="icon" href="icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icon-16.png" sizes="16x16" type="image/png">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Coach">
 <style>
 :root {
   color-scheme: dark;
-  --bg: #110e22;
-  --card: #1c1734;
-  --card2: #2a2348;
-  --text: #f6f3ff;
-  --muted: #a79ec4;
-  --line: rgba(255,255,255,.08);
-  --indigo: #1e1466;
-  --violet: #7c3aed;
-  --coral: #ff5a2a;
-  --accent: #c4b5fd;
-  --accent-fill: #7c3aed;
-  --on-accent: #fff;
-  --grad: linear-gradient(135deg, #2a1b78 0%, #7c3aed 46%, #ff5a2a 100%);
-  --shadow: 0 10px 28px rgba(0,0,0,.28);
-  --shadow-soft: 0 4px 14px rgba(0,0,0,.22);
-  --train: #34d399;
-  --match: #ff7a45;
-  --ok: #34d399;
-  --no: #fb7185;
+  --bg: #0A0A0A;
+  --card: #141414;
+  --card2: #1C1C1C;
+  --text: #FFFFFF;
+  --muted: #A0A0A0;
+  --line: #2A2A2A;
+  --red: #D0101E;
+  --red-deep: #8B0010;
+  --gold: #F7C600;
+  --on-gold: #1A1200;
+  --accent: #F7C600;
+  --accent-fill: #D0101E;
+  --on-accent: #FFFFFF;
+  --tab-on: #F7C600;
+  --mark: #F7C600;
+  --grad: linear-gradient(135deg, #D0101E 0%, #8B0010 100%);
+  --shadow: 0 10px 28px rgba(0,0,0,.45);
+  --shadow-soft: 0 4px 14px rgba(0,0,0,.35);
+  --train: #3DDC97;
+  --match: #F7C600;
+  --ok: #3DDC97;
+  --no: #FF5A5A;
   --court: #c7834a; --court2: #b87640; --courtline: #fff;
-  --tab: rgba(22, 16, 42, .86);
+  --tab: rgba(10, 10, 10, .94);
   --ok-ink: #05261a;
-  --no-ink: #2b0505;
+  --no-ink: #1A0505;
   --radius: 22px;
 }
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --bg: #f4f2fb;
-    --card: #ffffff;
-    --card2: #efeaf8;
-    --text: #1a1433;
-    --muted: #6d6588;
-    --line: rgba(30, 20, 102, .08);
-    --accent: #5b21b6;
-    --accent-fill: #6d28d9;
-    --on-accent: #fff;
-    --grad: linear-gradient(135deg, #1e1466 0%, #7c3aed 52%, #ff5a2a 100%);
-    --shadow: 0 10px 28px rgba(30, 20, 102, .08);
-    --shadow-soft: 0 3px 12px rgba(30, 20, 102, .06);
-    --train: #059669;
-    --match: #ea580c;
-    --ok: #059669;
-    --no: #e11d48;
-    --tab: rgba(255,255,255,.88);
-    --ok-ink: #05261a;
-    --no-ink: #fff;
-  }
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --card: #FFFFFF;
+  --card2: #F2F2F2;
+  --text: #111111;
+  --muted: #5A5A5A;
+  --line: #E4E4E4;
+  --accent: #8B0010;
+  --accent-fill: #D0101E;
+  --tab-on: #8B0010;
+  --mark: #8B0010;
+  --shadow: 0 8px 24px rgba(0,0,0,.08);
+  --shadow-soft: 0 2px 8px rgba(0,0,0,.06);
+  --train: #0F7A45;
+  --match: #8A6500;
+  --ok: #0F7A45;
+  --no: #C41212;
+  --tab: rgba(255,255,255,.94);
+  --no-ink: #FFFFFF;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { overflow-x: hidden; margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
 body {
   -webkit-user-select: none; user-select: none;
-  background:
-    radial-gradient(900px 420px at 110% -10%, rgba(255, 90, 42, .18), transparent 55%),
-    radial-gradient(720px 380px at -20% -10%, rgba(124, 58, 237, .28), transparent 50%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
 }
 input, textarea, select { -webkit-user-select: text; user-select: text; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; text-align: inherit; }
@@ -100,8 +102,8 @@ h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.1px; color:
 .top { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 14px; }
 .top h1 { flex: 1; min-width: 0; }
 .brand-kicker { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
-.logo { width: 40px; height: 40px; border-radius: 13px; flex: none; box-shadow: 0 8px 18px rgba(30, 20, 102, .28); object-fit: cover; }
-.logo.sm { width: 32px; height: 32px; border-radius: 10px; }
+.logo { width: 36px; height: 36px; border-radius: 8px; flex: none; object-fit: cover; box-shadow: none; }
+.logo.sm { width: 28px; height: 28px; border-radius: 6px; }
 .count-pill { margin-left: auto; background: var(--card); color: var(--muted); border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 750; box-shadow: var(--shadow-soft); border: 1px solid var(--line); }
 .ib { width: 42px; height: 42px; border-radius: 50%; background: var(--card); display: grid; place-items: center; flex: none; font-size: 18px; box-shadow: var(--shadow-soft); border: 1px solid var(--line); }
 .ib svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -115,13 +117,13 @@ h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.1px; color:
 .name-line .kn { flex: none; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 12px 16px; border-radius: 16px; background: var(--card2); font-weight: 680; font-size: 15px; border: 1px solid transparent; transition: transform .12s ease, filter .12s ease; }
 .btn:active { transform: scale(.98); }
-.btn.primary { background: var(--grad); color: #fff; box-shadow: 0 8px 20px rgba(255, 90, 42, .28); }
+.btn.primary { background: var(--grad); color: #fff; box-shadow: none; }
 .btn.block { display: flex; width: 100%; padding: 14px; font-size: 16px; }
 .btn.danger { color: var(--no); background: color-mix(in srgb, var(--no) 12%, var(--card)); }
 .btn:disabled { opacity: .45; }
 .btn + .btn.block, .btn.block + .btn.block { margin-top: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; background: var(--card2); font-size: 13.5px; font-weight: 650; white-space: nowrap; border: 1px solid transparent; }
-.chip.on { background: var(--grad); color: #fff; }
+.chip.on { background: var(--gold); color: var(--on-gold); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .seg { display: flex; background: var(--card2); border-radius: 14px; padding: 3px; gap: 2px; }
 .seg button { flex: 1; text-align: center; padding: 9px 6px; border-radius: 11px; font-weight: 680; font-size: 14px; color: var(--muted); }
@@ -138,7 +140,7 @@ h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.1px; color:
 .pm button.yes { background: var(--ok); color: var(--ok-ink); }
 .pm button.no { background: var(--no); color: var(--no-ink); }
 .bar { height: 6px; border-radius: 99px; background: var(--card2); overflow: hidden; margin-top: 6px; }
-.bar i { display: block; height: 100%; background: var(--grad); border-radius: 99px; }
+.bar i { display: block; height: 100%; background: var(--gold); border-radius: 99px; }
 .pos { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; color: #fff; }
 .av { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 760; font-size: 15px; color: #fff; letter-spacing: -.3px; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 4px 10px rgba(0,0,0,.12); }
 .av.sm { width: 32px; height: 32px; font-size: 12px; }
@@ -149,9 +151,9 @@ h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.1px; color:
 .empty { text-align: center; color: var(--muted); padding: 28px 12px 20px; }
 .empty-logo { width: 76px; height: 76px; border-radius: 22px; margin: 0 auto 12px; display: block; box-shadow: var(--shadow); }
 .empty-title { font-size: 18px; font-weight: 760; color: var(--text); margin: 0 0 6px; letter-spacing: -.3px; }
-.fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 92px); width: 58px; height: 58px; border-radius: 50%; background: var(--grad); color: #fff; font-size: 32px; font-weight: 450; display: grid; place-items: center; box-shadow: 0 10px 24px rgba(255, 90, 42, .38); z-index: 6; }
+.fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 92px); width: 56px; height: 56px; border-radius: 50%; background: var(--red); color: #fff; font-size: 32px; font-weight: 450; display: grid; place-items: center; box-shadow: none; z-index: 6; }
 .fab:active { transform: scale(.96); }
-.search { width: 100%; font: inherit; font-size: 16px; color: var(--text); background-color: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px 13px 42px; outline: none; box-shadow: var(--shadow-soft); background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b84a8' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.2-3.2'/></svg>"); background-repeat: no-repeat; background-position: 14px 50%; background-size: 18px; }
+.search { width: 100%; font: inherit; font-size: 16px; color: var(--text); background-color: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px 13px 42px; outline: none; box-shadow: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A0A0A0' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.2-3.2'/></svg>"); background-repeat: no-repeat; background-position: 14px 50%; background-size: 18px; }
 .search:focus { border-color: var(--accent-fill); }
 .filters { margin: 0 0 12px; }
 details.cat { background: var(--card); border-radius: 20px; margin-bottom: 10px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); }
@@ -167,9 +169,9 @@ details.cat .sub h4 { margin: 10px 0 2px; font-size: 13px; color: var(--accent);
 .tabs .in { display: flex; max-width: 900px; margin: 0 auto; height: 54px; gap: 2px; }
 .tabs button { flex: 1; min-width: 0; height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 1px; font-size: 10px; line-height: 12px; font-weight: 680; letter-spacing: -.15px; color: var(--muted); white-space: nowrap; border-radius: 16px; }
 .tabs button svg { width: 22px; height: 22px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.tabs button.on { color: var(--accent); background: color-mix(in srgb, var(--accent-fill) 16%, transparent); }
+.tabs button.on { color: var(--tab-on); background: transparent; box-shadow: inset 0 -2px 0 var(--mark); }
 
-.overlay { position: fixed; inset: 0; background: rgba(12, 8, 28, .52); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.66); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 640px; max-height: 92dvh; overflow-y: auto; background: var(--bg); border-radius: 26px 26px 0 0; padding: 10px 16px calc(env(safe-area-inset-bottom) + 20px); box-shadow: 0 -16px 40px rgba(0,0,0,.28); }
 .sheet::before { content: ""; display: block; width: 42px; height: 5px; border-radius: 99px; background: color-mix(in srgb, var(--muted) 45%, transparent); margin: 2px auto 12px; }
 @media (min-width: 700px) { .overlay { align-items: center; padding: 24px; } .sheet { border-radius: 26px; max-height: 86dvh; } .sheet::before { display: none; } }
@@ -201,7 +203,7 @@ video { width: 100%; border-radius: 16px; background: #000; margin-top: 10px; ma
 .pb-bar.rots small { display: block; font-size: 10px; font-weight: 600; opacity: .75; }
 @media (orientation: landscape) { .pb-side { width: 34%; max-width: 360px; } }
 .tool { padding: 7px 11px; border-radius: 12px; background: var(--card); font-size: 13.5px; font-weight: 650; border: 1px solid var(--line); box-shadow: var(--shadow-soft); }
-.tool.on { background: var(--accent-fill); color: #fff; border-color: transparent; }
+.tool.on { background: var(--gold); color: var(--on-gold); border-color: transparent; }
 .tok text { font-weight: 800; pointer-events: none; }
 .route { fill: none; stroke-width: .09; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: .25 .18; }
 .route-hit { fill: none; stroke: transparent; stroke-width: .6; }
@@ -325,12 +327,13 @@ video { width: 100%; border-radius: 16px; background: #000; margin-top: 10px; ma
 .tile.gast-t { background: color-mix(in srgb, var(--match) 16%, var(--card2)); border-color: var(--match); }
 .tile.gast-t .tile-c { color: var(--muted); font-size: 13px; border-color: transparent; background: transparent; }
 .tile-add { justify-content: center; color: var(--accent); font-weight: 750; border: 2px dashed var(--line); background: transparent; }
-.remi-badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .2px; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, #7c3aed 28%, transparent); color: #ddd6fe; vertical-align: 1px; }
-@media (prefers-color-scheme: light) { .remi-badge { color: #5b21b6; background: color-mix(in srgb, #7c3aed 14%, white); } }
-.card.remi-card, button.btn.remi-card { border: 1.5px dashed #a78bfa; background: color-mix(in srgb, #7c3aed 12%, var(--card)); }
+.remi-badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .2px; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: var(--on-gold); vertical-align: 1px; }
+.card.remi-card, button.btn.remi-card { border: 1.5px dashed var(--gold); background: color-mix(in srgb, var(--gold) 10%, var(--card)); }
 .cal-d.has-t { background: color-mix(in srgb, var(--train) 78%, #064e3b); color: #fff; }
-.cal-d.has-m { background: color-mix(in srgb, var(--match) 82%, #7c2d12); color: #fff; }
-.cal-d.has-t.has-m { background: linear-gradient(135deg, color-mix(in srgb, var(--train) 80%, #064e3b) 50%, color-mix(in srgb, var(--match) 84%, #7c2d12) 50%); }
+.cal-d.has-m { background: var(--gold); color: var(--on-gold); }
+.cal-d.has-t.has-m { background: linear-gradient(135deg, #0F7A45 50%, var(--gold) 50%); color: var(--on-gold); }
+.cal-d.has-m .cal-ev { background: rgba(0,0,0,.12) !important; color: var(--on-gold) !important; }
+.cal-d.today.has-m .num { background: #0A0A0A; color: var(--gold); }
 .cal-d.fin { opacity: .45; }
 .cal-d.has-off { background: repeating-linear-gradient(135deg, var(--card2) 0 6px, var(--card) 6px 12px); color: var(--text); }
 .cal-d.has-off .num { text-decoration: line-through; color: var(--muted); }
@@ -465,7 +468,7 @@ function aliasPill(alias) {
 function avatarHtml(name, color, size) {
   return `<span class="av ${size || ''}" style="background:${color || '#6b7280'}">${esc(initials(name))}</span>`;
 }
-const logoHtml = cls => `<img class="logo ${cls || ''}" src="icon-180.png" alt="" width="40" height="40">`;
+const logoHtml = cls => `<img class="logo ${cls || ''}" src="icon-128.png" alt="" width="36" height="36">`;
 function aliasOfToken(token, eventId) {
   const key = String(token || '');
   if (!data) return '';
@@ -496,7 +499,7 @@ function dateLong(d) {
   return `${WDL[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} ${d.getFullYear()}`;
 }
 function emptyState(title, text, action) {
-  return `<div class="empty"><img class="empty-logo" src="icon-180.png" alt="">${title ? `<p class="empty-title">${title}</p>` : ''}${text ? `<p class="small" style="margin:0 0 14px">${text}</p>` : ''}${action || ''}</div>`;
+  return `<div class="empty"><img class="empty-logo" src="icon-128.png" alt="">${title ? `<p class="empty-title">${title}</p>` : ''}${text ? `<p class="small" style="margin:0 0 14px">${text}</p>` : ''}${action || ''}</div>`;
 }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
@@ -548,8 +551,16 @@ const icon = {
 const ui = { setId: null, tab: 'cal', calMode: 'next', trainId: null, exSearch: '', exCat: '', attEvent: null, plSearch: '', plPos: '', attFilter: 'all' };
 const TABS = [['cal', 'Termine', 'cal'], ['team', 'Spieler', 'team'], ['teams', 'Teams', 'teams'], ['drill', 'Übungen', 'drill'], ['plan', 'Training', 'plan'], ['board', 'Playbook', 'board']];
 const VIEWS = {};
+function applyTheme() {
+  const light = !!(data && data.settings && data.settings.theme === 'light');
+  if (light) document.documentElement.setAttribute('data-theme', 'light');
+  else document.documentElement.removeAttribute('data-theme');
+  const c = light ? '#FFFFFF' : '#0A0A0A';
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { if (!m.media) m.setAttribute('content', c); });
+}
 function render() {
   if (!data) return;
+  try { applyTheme(); } catch (e) {}
   try { if (ensureAliases(data)) save(); } catch (e) {}
   (VIEWS[ui.tab] || VIEWS.cal)();
   $('tabbox').innerHTML = `<nav class="tabs"><div class="in">${TABS.map(([k, n, ic]) =>
@@ -866,8 +877,7 @@ VIEWS.cal = function () {
   const sel = new Date(ui.calDay + 'T12:00'), selEvs = byDay[ui.calDay] || [];
   const isCur = y === today.getFullYear() && mo === today.getMonth();
   $('app').innerHTML = `<div class="wrap">
-    <div class="top brand">${logoHtml()}
-      <div class="grow"><div class="brand-kicker">Volleyball</div><h1>Coach</h1></div>
+    <div class="top brand">${logoHtml()}<h1>Coach</h1>
       <button class="ib" data-a="${Host.inScriptable ? 'calRefresh' : 'syncSheet'}" aria-label="Abgleich" style="position:relative">${icon.sync}${!Host.inScriptable && unsyncedChanges() ? '<span style="position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--match)"></span>' : ''}</button>
       <button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button></div>
     <div class="top"><button class="ib" data-a="calNav" data-d="-1" aria-label="Voriger Monat">${icon.back}</button>
@@ -998,7 +1008,11 @@ ACTIONS.neSave = el => {
 
 /* ---------- Einstellungen ---------- */
 ACTIONS.settings = () => {
+  const theme = data.settings.theme === 'light' ? 'light' : 'dark';
   sheet(`${sheetHead('Einstellungen')}
+    <h3>Darstellung</h3>
+    <p class="small" style="margin:0">Standard ist Schwarz. Hell gilt nur auf diesem Gerät.</p>
+    <div class="seg" style="margin-top:10px"><button data-a="themeSet" data-v="dark" class="${theme === 'dark' ? 'on' : ''}">Dunkel</button><button data-a="themeSet" data-v="light" class="${theme === 'light' ? 'on' : ''}">Hell</button></div>
     ${Host.inScriptable ? `<h3>Google-Kalender</h3>
     <p class="small muted" style="margin:0">Google Kalender (am Computer) → Einstellungen des Kalenders → „Privatadresse im iCal-Format“ kopieren und hier einfügen.</p>
     <label class="f">iCal-Link<input class="in-f" id="set-ics" value="${esc(data.settings.icsUrl)}" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -1015,6 +1029,16 @@ ACTIONS.settings = () => {
     <h3>Installieren</h3>
     <p class="small" style="margin:0">Safari → Teilen → „Zum Home-Bildschirm“. Dann startet die App im Vollbild, funktioniert offline und Safari löscht die Daten nicht automatisch.</p>`);
   ghPaintStatus();
+};
+ACTIONS.themeSet = el => {
+  const want = el.dataset.v === 'light' ? 'light' : 'dark';
+  const cur = data.settings.theme === 'light' ? 'light' : 'dark';
+  if (want === cur) return;
+  if (want === 'light') data.settings.theme = 'light';
+  else delete data.settings.theme;
+  applyTheme();
+  save();
+  ACTIONS.settings();
 };
 ACTIONS.setIcs = () => { data.settings.icsUrl = $('set-ics').value.trim(); save(); closeSheet(); refreshCalendar(true); };
 ACTIONS.exportData = async () => {
