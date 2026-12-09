@@ -74,8 +74,8 @@ describe('sync', { concurrency: false }, () => {
 
   test('service worker does not cache the API or setup urls', () => {
     const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-    assert.match(sw, /coach-v13/);
-    for (const icon of ['icon-16.png', 'icon-32.png', 'icon-128.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) {
+    assert.match(sw, /coach-v14/);
+    for (const icon of ['icon-16.png', 'icon-32.png', 'icon-128.png', 'icon-ball.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) {
       assert.match(sw, new RegExp(icon.replace('.', '\\.')));
     }
     const guard = sw.indexOf('api.github.com');
@@ -544,6 +544,7 @@ describe('sync', { concurrency: false }, () => {
     assert.deepEqual(pngSize('icon-16.png'), [16, 16]);
     assert.deepEqual(pngSize('icon-32.png'), [32, 32]);
     assert.deepEqual(pngSize('icon-128.png'), [128, 128]);
+    assert.deepEqual(pngSize('icon-ball.png'), [256, 256]);
     assert.deepEqual(pngSize('icon-180.png'), [180, 180]);
     assert.deepEqual(pngSize('icon-192.png'), [192, 192]);
     assert.deepEqual(pngSize('icon-512.png'), [512, 512]);

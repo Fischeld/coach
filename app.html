@@ -102,9 +102,8 @@ h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.1px; color:
 .top { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 14px; }
 .top h1 { flex: 1; min-width: 0; }
 .brand-kicker { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
-.logo, svg.logo { width: 36px; height: 36px; border-radius: 0; flex: none; display: block; box-shadow: none; background: none; }
-.logo.sm, svg.logo.sm { width: 28px; height: 28px; }
-svg.logo.empty-logo { width: 72px; height: 72px; margin: 0 auto 12px; }
+.logo { width: 40px; height: 40px; flex: none; display: block; object-fit: contain; box-shadow: none; background: none; }
+.logo.sm { width: 28px; height: 28px; }
 .count-pill { margin-left: auto; background: var(--card); color: var(--muted); border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 750; box-shadow: var(--shadow-soft); border: 1px solid var(--line); }
 .ib { width: 42px; height: 42px; border-radius: 50%; background: var(--card); display: grid; place-items: center; flex: none; font-size: 18px; box-shadow: var(--shadow-soft); border: 1px solid var(--line); }
 .ib svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -150,7 +149,7 @@ svg.logo.empty-logo { width: 72px; height: 72px; margin: 0 auto 12px; }
 .who-line { margin-top: 3px; white-space: normal; line-height: 1.35; }
 .who-sep { color: var(--muted); }
 .empty { text-align: center; color: var(--muted); padding: 28px 12px 20px; }
-.empty-logo { width: 76px; height: 76px; border-radius: 22px; margin: 0 auto 12px; display: block; box-shadow: var(--shadow); }
+.logo.empty-logo { width: 72px; height: 72px; margin: 0 auto 12px; border-radius: 0; box-shadow: none; }
 .empty-title { font-size: 18px; font-weight: 760; color: var(--text); margin: 0 0 6px; letter-spacing: -.3px; }
 .fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 92px); width: 56px; height: 56px; border-radius: 50%; background: var(--red); color: #fff; font-size: 32px; font-weight: 450; display: grid; place-items: center; box-shadow: none; z-index: 6; }
 .fab:active { transform: scale(.96); }
@@ -493,13 +492,7 @@ function aliasPill(alias) {
 function avatarHtml(name, color, size) {
   return `<span class="av ${size || ''}" style="background:${color || '#6b7280'}">${esc(initials(name))}</span>`;
 }
-const BALL = '<circle cx="100" cy="100" r="74" fill="#F7C600"/><path fill="#D0101E" d="M26 78 C70 62 108 92 148 78 C166 70 176 86 178 102 L176 152 C152 136 116 156 78 142 C48 130 30 116 26 100 Z"/><path fill="#D0101E" d="M158 36 C184 70 188 120 168 162 C196 130 200 80 180 42 Z"/><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M30 56 C76 42 124 50 168 72"/><path d="M34 158 C82 144 128 170 168 146"/><path d="M26 80 C72 66 112 94 152 80 C168 74 176 88 178 104"/><path d="M160 34 C178 74 182 120 166 162"/></g>';
-let ballN = 0;
-function ballMark(cls) {
-  const id = 'vb' + (++ballN);
-  return `<svg class="logo ${cls || ''}" viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="100" cy="100" r="74"/></clipPath></defs><g clip-path="url(#${id})">${BALL}</g></svg>`;
-}
-const logoHtml = cls => ballMark(cls);
+const logoHtml = cls => `<img class="logo ${cls || ''}" src="icon-ball.png" alt="" width="256" height="256">`;
 function aliasOfToken(token, eventId) {
   const key = String(token || '');
   if (!data) return '';
@@ -530,7 +523,7 @@ function dateLong(d) {
   return `${WDL[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} ${d.getFullYear()}`;
 }
 function emptyState(title, text, action) {
-  return `<div class="empty">${ballMark('empty-logo')}${title ? `<p class="empty-title">${title}</p>` : ''}${text ? `<p class="small" style="margin:0 0 14px">${text}</p>` : ''}${action || ''}</div>`;
+  return `<div class="empty">${logoHtml('empty-logo')}${title ? `<p class="empty-title">${title}</p>` : ''}${text ? `<p class="small" style="margin:0 0 14px">${text}</p>` : ''}${action || ''}</div>`;
 }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
