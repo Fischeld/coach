@@ -102,8 +102,9 @@ h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 1.1px; color:
 .top { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-bottom: 14px; }
 .top h1 { flex: 1; min-width: 0; }
 .brand-kicker { font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
-.logo { width: 36px; height: 36px; border-radius: 8px; flex: none; object-fit: cover; box-shadow: none; }
-.logo.sm { width: 28px; height: 28px; border-radius: 6px; }
+.logo, svg.logo { width: 36px; height: 36px; border-radius: 0; flex: none; display: block; box-shadow: none; background: none; }
+.logo.sm, svg.logo.sm { width: 28px; height: 28px; }
+svg.logo.empty-logo { width: 72px; height: 72px; margin: 0 auto 12px; }
 .count-pill { margin-left: auto; background: var(--card); color: var(--muted); border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 750; box-shadow: var(--shadow-soft); border: 1px solid var(--line); }
 .ib { width: 42px; height: 42px; border-radius: 50%; background: var(--card); display: grid; place-items: center; flex: none; font-size: 18px; box-shadow: var(--shadow-soft); border: 1px solid var(--line); }
 .ib svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -315,7 +316,9 @@ video { width: 100%; border-radius: 16px; background: #000; margin-top: 10px; ma
 .ses-done .tiles { opacity: .8; }
 .tiles { display: grid; grid-template-columns: 1fr; gap: 8px; }
 @media (min-width: 520px) { .tiles { grid-template-columns: 1fr 1fr; } }
-.tile { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 58px; border-radius: 16px; background: var(--card2); border: 2px solid transparent; text-align: left; transition: transform .12s ease, background .15s ease, border-color .15s ease; }
+.tile { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 64px; border-radius: 16px; background: var(--card2); border: 2px solid transparent; text-align: left; transition: transform .12s ease, background .15s ease, border-color .15s ease; }
+.tile.pop { animation: tap .28s ease; }
+@keyframes tap { 40% { transform: scale(1.035); } }
 .tile:active { transform: scale(.985); }
 .tile-pos { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #1a1433; flex: none; }
 .tile-n { flex: 1; min-width: 0; font-weight: 680; font-size: 15px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
@@ -349,8 +352,30 @@ button, .chip, .tile, .tp, input, a { touch-action: manipulation; }
 }
 @keyframes vcFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes vcSheet { from { transform: translateY(110%); } to { transform: translateY(0); } }
+.ring { width: 58px; height: 58px; flex: none; }
+.tip { display: block; width: 100%; text-align: left; font-size: 13px; color: var(--muted); background: var(--card2); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; min-height: 44px; }
+.fold { margin: 0 0 8px; }
+.fold summary { list-style: none; font-size: 13px; font-weight: 700; color: var(--muted); padding: 8px 0; min-height: 44px; display: flex; align-items: center; }
+.fold summary::-webkit-details-marker { display: none; }
+.pcard { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px 2px; border-top: 1px solid var(--line); min-height: 68px; }
+.card > .pcard:first-child { border-top: 0; }
+.pcard .lv { font-size: 12px; font-weight: 800; color: var(--gold); }
+.fifa { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px; }
+.fifa-top { display: flex; gap: 14px; align-items: center; }
+.fifa-ovr { font-size: 48px; font-weight: 900; line-height: .9; letter-spacing: -1px; min-width: 64px; color: var(--gold); }
+.fifa.bronze .fifa-ovr { color: #e7b58c; }
+.fifa.silver .fifa-ovr { color: #d5dde6; }
+.fifa-name { font-size: 20px; font-weight: 800; letter-spacing: -.3px; }
+.xp { height: 6px; background: var(--card2); border-radius: 99px; margin-top: 8px; overflow: hidden; }
+.xp i { display: block; height: 100%; background: var(--gold); }
+.badge { display: inline-flex; align-items: center; min-height: 28px; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--gold); color: var(--on-gold); margin: 8px 6px 0 0; }
+.sk { display: flex; align-items: center; gap: 8px; margin: 7px 0; }
+.sk b { width: 78px; font-size: 13px; font-weight: 650; }
+.sk-b { flex: 1; height: 10px; background: var(--card2); border-radius: 99px; overflow: hidden; }
+.sk-b i { display: block; height: 100%; background: var(--red); }
+.sk em { font-style: normal; width: 28px; text-align: right; font-weight: 800; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) {
-  .overlay, .sheet, .toast, .tile, .btn, .fab { animation: none; transition: none; }
+  .overlay, .sheet, .toast, .tile, .btn, .fab, .tile.pop { animation: none; transition: none; }
 }
 
 </style>
@@ -468,7 +493,13 @@ function aliasPill(alias) {
 function avatarHtml(name, color, size) {
   return `<span class="av ${size || ''}" style="background:${color || '#6b7280'}">${esc(initials(name))}</span>`;
 }
-const logoHtml = cls => `<img class="logo ${cls || ''}" src="icon-128.png" alt="" width="36" height="36">`;
+const BALL = '<circle cx="100" cy="100" r="74" fill="#F7C600"/><path fill="#D0101E" d="M26 78 C70 62 108 92 148 78 C166 70 176 86 178 102 L176 152 C152 136 116 156 78 142 C48 130 30 116 26 100 Z"/><path fill="#D0101E" d="M158 36 C184 70 188 120 168 162 C196 130 200 80 180 42 Z"/><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M30 56 C76 42 124 50 168 72"/><path d="M34 158 C82 144 128 170 168 146"/><path d="M26 80 C72 66 112 94 152 80 C168 74 176 88 178 104"/><path d="M160 34 C178 74 182 120 166 162"/></g>';
+let ballN = 0;
+function ballMark(cls) {
+  const id = 'vb' + (++ballN);
+  return `<svg class="logo ${cls || ''}" viewBox="0 0 200 200" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="100" cy="100" r="74"/></clipPath></defs><g clip-path="url(#${id})">${BALL}</g></svg>`;
+}
+const logoHtml = cls => ballMark(cls);
 function aliasOfToken(token, eventId) {
   const key = String(token || '');
   if (!data) return '';
@@ -499,7 +530,7 @@ function dateLong(d) {
   return `${WDL[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]} ${d.getFullYear()}`;
 }
 function emptyState(title, text, action) {
-  return `<div class="empty"><img class="empty-logo" src="icon-128.png" alt="">${title ? `<p class="empty-title">${title}</p>` : ''}${text ? `<p class="small" style="margin:0 0 14px">${text}</p>` : ''}${action || ''}</div>`;
+  return `<div class="empty">${ballMark('empty-logo')}${title ? `<p class="empty-title">${title}</p>` : ''}${text ? `<p class="small" style="margin:0 0 14px">${text}</p>` : ''}${action || ''}</div>`;
 }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = n => String(n).padStart(2, '0');
@@ -519,7 +550,8 @@ const posText = p => posList(p).join(' · ');
 const posBadge = p => { const l = posList(p); return [l.map(x => posInfo(x)[1]).join('') || '?', posInfo(l[0])[2]]; };
 const posInfo = p => POSITIONS.find(x => x[0] === p) || ['—', '?', '#6b7280'];
 // Bewertung wie in EA FIFA: Einzelwerte 1–99, Gesamt je nach Position gewichtet. Ohne Bewertung: 50.
-const STATS = [['ann', 'Annahme', 'ANN'], ['set', 'Zuspiel', 'SET'], ['ang', 'Angriff', 'ANG'], ['blk', 'Block / Blockdeckung', 'BLK'], ['ser', 'Service', 'SER'], ['team', 'Teamfähigkeit', 'TEAM']];
+const STATS = [['ser', 'Aufschlag', 'AUF'], ['ann', 'Annahme', 'ANN'], ['set', 'Zuspiel', 'ZUS'], ['ang', 'Angriff', 'ANG'], ['blk', 'Block', 'BLK'], ['abw', 'Abwehr', 'ABW'], ['team', 'Team', 'TEAM']];
+const SKILL_KEYS = ['ser', 'ann', 'set', 'ang', 'blk', 'abw'];
 const ROLE_OF = { Zuspiel: 'Z', Mitte: 'M', Außen: 'A' }; // Libero und Diagonal zählen für die Team-Einteilung nicht
 const ROLE_NAME = { Z: 'Zuspiel', M: 'Mitte', A: 'Außen' };
 // Teamfähigkeit zählt nicht ins Gesamt – sie wird nur bei der Einteilung beachtet (nie 2 mit unter 50 im selben Team)
@@ -778,21 +810,38 @@ function evState(e) {
   if (now < e.start) return ['plan', 'Geplant'];
   return ['open', 'Vorbei – noch nicht beendet'];
 }
+function ringSvg(done, total) {
+  const pct = total ? done / total : 0;
+  const r = 18, c = 2 * Math.PI * r, off = c * (1 - pct);
+  return `<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${r}" fill="none" stroke="#2A2A2A" stroke-width="4"/><circle cx="22" cy="22" r="${r}" fill="none" stroke="#D0101E" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 22 22)"/><text x="22" y="25" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">${done}/${total}</text></svg>`;
+}
+function tipOnce(id, text) {
+  let seen = {};
+  try { seen = JSON.parse(localStorage.getItem('vbcoach.tips') || '{}'); } catch (e) {}
+  if (seen[id]) return '';
+  return `<button class="tip" data-a="tipDismiss" data-id="${esc(id)}">${esc(text)}</button>`;
+}
+ACTIONS.tipDismiss = el => {
+  let seen = {};
+  try { seen = JSON.parse(localStorage.getItem('vbcoach.tips') || '{}'); } catch (e) {}
+  seen[el.dataset.id] = 1;
+  try { localStorage.setItem('vbcoach.tips', JSON.stringify(seen)); } catch (e) {}
+  const n = el.parentNode; if (n) el.remove();
+};
 function sessionBlock(e, inSheet) {
   const a = data.att[e.id] || {}, players = sortedPlayers(), gs = evGuests(e.id), d = new Date(e.start), [st, stTxt] = evState(e);
-  const da = players.filter(p => a[p.id] === 1).length, fehlt = players.length - da;
+  const da = players.filter(p => a[p.id] === 1).length;
   const filt = ui.attFilter || 'all';
   const shown = players.filter(p => filt === 'here' ? a[p.id] === 1 : filt === 'open' ? a[p.id] !== 1 : true);
+  const when = e.allDay ? 'Ganztägig' : hm(d) + '–' + hm(new Date(e.end));
   let h = `<div class="card ses ses-${st}">
-    ${inSheet ? '' : `<button class="row ses-head" data-a="pickAttEvent"><div class="grow"><div style="font-weight:750;font-size:17px">${esc(e.title)}</div><div class="small muted">${esc(dateLong(d))}</div><div class="small muted">${e.allDay ? 'Ganztägig' : hm(d) + '–' + hm(new Date(e.end))}</div></div><span class="small muted">Ändern ›</span></button>`}
-    <div class="ses-stat"><span class="ses-badge">${stTxt}</span><span class="ses-cnt"><b class="ok">${da + gs.length}</b> da${gs.length ? ` <span class="muted">(davon ${gs.length} Gast${gs.length > 1 ? 'e' : ''})</span>` : ''} · <b class="no">${da ? fehlt : '–'}</b> fehlt</span></div>
-    <p class="tiny muted" style="margin:2px 0 10px">${e.done ? 'Abgeschlossen. Wer nicht grün ist, hat gefehlt.' : 'Tippe auf alle, die da sind – sie werden grün. Wer am Ende nicht grün ist, hat gefehlt.'}</p>
-    ${players.length > 6 ? `<div class="chips" style="margin-bottom:10px">${[['all', 'Alle'], ['open', 'Offen'], ['here', 'Da']].map(([v, n]) => `<button class="chip ${filt === v ? 'on' : ''}" data-a="attFilter" data-v="${v}" data-e="${esc(e.id)}">${n}</button>`).join('')}</div>` : ''}
-    <div class="tiles">${shown.map(p => { const on = a[p.id] === 1, [short, col] = posBadge(p);
-      return `<button class="tile ${on ? 'on' : ''}" data-a="att" data-e="${esc(e.id)}" data-p="${p.id}">${avatarHtml(p.name, col, 'sm')}<span class="tile-n"><span class="ell">${esc(p.name)}</span>${aliasPill(p.alias)}</span><span class="tile-c" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('')}
-      ${(filt === 'open' ? [] : gs).map(g => `<button class="tile on gast-t" data-a="guestDel" data-e="${esc(e.id)}" data-g="${g.id}">${avatarHtml(g.name, 'var(--match)', 'sm')}<span class="tile-n"><span class="ell">${esc(g.name)} <span class="gast">Gast</span></span>${aliasPill(g.alias)}</span><span class="tile-c">✕</span></button>`).join('')}
-      <button class="tile tile-add" data-a="sesGuest" data-e="${esc(e.id)}">＋ Gast</button></div>
-    ${players.length ? (e.done ? `<div class="tm-acts" style="margin:12px 0 4px"><button class="btn" data-a="reopenTraining" data-id="${esc(e.id)}">Wieder öffnen</button></div>` : `<div class="tm-acts" style="margin:12px 0 4px"><button class="btn" data-a="attAll" data-id="${esc(e.id)}">Alle da</button><button class="btn" data-a="attNone" data-id="${esc(e.id)}">Zurücksetzen</button></div><button class="btn primary block" data-a="endTraining" data-id="${esc(e.id)}">✓ ${e.type === 'match' ? 'Match' : 'Training'} beenden</button>`) : '<p class="small muted">Lege zuerst Spieler an (unten auf +).</p>'}
+    <div class="ses-stat">${ringSvg(da + gs.length, players.length + gs.length)}<div class="grow"><div style="font-weight:800;font-size:17px">${esc(e.title)}</div><div class="tiny muted">${esc(dstr(d))} · ${esc(when)} · ${esc(stTxt)}</div></div>${inSheet ? '' : '<button class="chip" data-a="pickAttEvent">Termin</button>'}</div>
+    ${e.done ? '' : tipOnce('att', 'Tippe, wer da ist.')}
+    ${players.length > 8 ? `<div class="chips" style="margin-bottom:8px">${[['all', 'Alle'], ['open', 'Offen'], ['here', 'Da']].map(([v, n]) => `<button class="chip ${filt === v ? 'on' : ''}" data-a="attFilter" data-v="${v}" data-e="${esc(e.id)}">${n}</button>`).join('')}</div>` : ''}
+    <div class="tiles">${shown.map(p => { const on = a[p.id] === 1, [, col] = posBadge(p);
+      return `<button class="tile ${on ? 'on' : ''} ${ui.flash === p.id ? 'pop' : ''}" data-a="att" data-e="${esc(e.id)}" data-p="${p.id}">${avatarHtml(p.name, col, 'sm')}<span class="tile-n"><span class="ell">${esc(p.name)}</span>${aliasPill(p.alias)}</span><span class="tile-c" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('')}
+      ${(filt === 'open' ? [] : gs).map(g => `<button class="tile on gast-t" data-a="guestDel" data-e="${esc(e.id)}" data-g="${g.id}">${avatarHtml(g.name, 'var(--gold)', 'sm')}<span class="tile-n"><span class="ell">${esc(g.name)} <span class="gast">Gast</span></span>${aliasPill(g.alias)}</span><span class="tile-c">✕</span></button>`).join('')}</div>
+    ${players.length ? (e.done ? `<button class="btn block" data-a="reopenTraining" data-id="${esc(e.id)}" style="margin-top:12px">Wieder öffnen</button>` : `<button class="btn primary block" data-a="endTraining" data-id="${esc(e.id)}" style="margin-top:12px">Beenden</button><details class="fold"><summary>Mehr</summary><div class="tm-acts"><button class="btn" data-a="attAll" data-id="${esc(e.id)}">Alle da</button><button class="btn" data-a="attNone" data-id="${esc(e.id)}">Zurücksetzen</button><button class="btn" data-a="sesGuest" data-e="${esc(e.id)}">＋ Gast</button></div></details>`) : '<p class="small muted">Zuerst einen Spieler anlegen.</p>'}
   </div>`;
   return h;
 }
@@ -809,8 +858,7 @@ ACTIONS.endTraining = el => {
   if (!da.length && !evGuests(id).length) return toast('Erst eintragen, wer da ist');
   sheet(`${sheetHead('Training beenden?')}<p><b class="ok">${da.length} da</b>${evGuests(id).length ? ` + ${evGuests(id).length} Gast` : ''} · <b class="no">${miss.length} gefehlt</b></p>
     ${miss.length ? `<p class="small muted">Gefehlt: ${miss.map(p => esc(p.name)).join(', ')}</p>` : ''}
-    <p class="small muted">Danach ist die Anwesenheit eingetragen und das Training erscheint im Kalender ausgeblichen. Du kannst es später wieder öffnen.</p>
-    <button class="btn block primary" data-a="endYes" data-id="${esc(id)}">✓ Beenden</button><button class="btn block" data-close="1">Abbrechen</button>`);
+    <button class="btn block primary" data-a="endYes" data-id="${esc(id)}">Beenden</button><button class="btn block" data-close="1">Abbrechen</button>`);
 };
 ACTIONS.endYes = el => { evOverride(el.dataset.id).done = Date.now(); save(); closeSheet(); render(); toast('Training beendet, Anwesenheit eingetragen'); };
 ACTIONS.reopenTraining = el => { delete evOverride(el.dataset.id).done; save(); reshow(el.dataset.id); };
@@ -937,7 +985,12 @@ ACTIONS.openEvent = el => eventSheet(el.dataset.id);
 ACTIONS.evType = el => { evOverride(el.dataset.id).type = el.dataset.v; save(); render(); eventSheet(el.dataset.id); };
 ACTIONS.evOff = el => { const o = evOverride(el.dataset.id); if (el.dataset.v === '1') o.status = 'off'; else delete o.status; save(); render(); eventSheet(el.dataset.id); };
 const daBtn = (eid, pid, v) => `<button class="da ${v === 1 ? 'on' : ''}" data-a="att" data-e="${esc(eid)}" data-p="${pid}" aria-label="war da">${v === 1 ? '✓ da' : 'da?'}</button>`;
-ACTIONS.att = el => { setAtt(el.dataset.e, el.dataset.p); reshow(el.dataset.e); };
+ACTIONS.att = el => {
+  ui.flash = el.dataset.p;
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  setAtt(el.dataset.e, el.dataset.p);
+  reshow(el.dataset.e);
+};
 ACTIONS.attAll = el => { const a = data.att[el.dataset.id] = {}; data.players.forEach(p => a[p.id] = 1); save(); reshow(el.dataset.id); };
 ACTIONS.attClear = el => {
   const id = el.dataset.id;
@@ -1070,6 +1123,36 @@ function currentEvent() {
   if (recent) return recent;
   return evs.find(e => e.start > now && e.start - now < 7 * 864e5) || evs.filter(e => e.start < now).pop() || null;
 }
+function attendanceStreak(p) {
+  const evs = allEvents().filter(e => !e.off && attTaken(e.id) && (e.done || e.start <= Date.now()) && e.end >= playerSince(p));
+  let n = 0;
+  for (let i = evs.length - 1; i >= 0; i--) {
+    if (isDa(data.att[evs[i].id], p.id)) n++;
+    else break;
+  }
+  return n;
+}
+function playerProgress(p) {
+  const s = playerStats(p.id);
+  const avg = SKILL_KEYS.reduce((a, k) => a + statVal(p, k), 0) / SKILL_KEYS.length;
+  const xp = Math.max(0, s.yes * 15 + Math.round((avg - 50) * 2) + attendanceStreak(p) * 8);
+  let lv = 1, need = 40, left = xp;
+  while (left >= need && lv < 40) { left -= need; lv++; need = Math.round(need * 1.15); }
+  return { lv, into: left, need, xp };
+}
+function playerBadges(p) {
+  const s = playerStats(p.id), streak = attendanceStreak(p);
+  const out = [];
+  if (s.yes >= 10) out.push('10 Trainings');
+  if (streak >= 5) out.push('Serie 5');
+  if (isRated(p) && SKILL_KEYS.every(k => statVal(p, k) >= 65)) out.push('Allrounder');
+  return out;
+}
+function lastTrainings(p) {
+  const list = allEvents().filter(e => !e.off && attTaken(e.id) && e.end >= playerSince(p)).slice(-3).reverse();
+  if (!list.length) return '<p class="tiny muted">Noch keine Einträge.</p>';
+  return list.map(e => `<div class="tiny">${isDa(data.att[e.id], p.id) ? '✓' : '✗'} ${esc(dstr(new Date(e.start)))}</div>`).join('');
+}
 VIEWS.team = function () {
   const ev = attTargetEvent();
   const players = sortedPlayers();
@@ -1082,17 +1165,15 @@ VIEWS.team = function () {
   let html = `<div class="wrap"><div class="top brand">${logoHtml()}<h1>Spieler</h1><span class="count-pill">${players.length}</span><button class="ib" data-a="editPlayer" aria-label="Spieler hinzufügen">+</button></div>`;
   if (ev) html += sessionBlock(ev);
   else html += `<div class="card" style="padding:16px;margin-bottom:14px"><span class="muted">Sobald Termine da sind, kannst du hier eintragen, wer da ist.</span></div>`;
-  html += `<h3>Kader · ${filtered.length}${filtered.length !== players.length ? ' von ' + players.length : ''}</h3>`;
+  html += `<h3>Kader</h3>`;
   if (players.length) {
-    html += `<input class="search" placeholder="Name, Nummer, Kennnummer …" value="${esc(ui.plSearch)}" data-in="plSearch" id="pl-q" style="margin-bottom:10px">`;
-    html += `<div class="chips filters">${['', ...POSITIONS.map(p => p[0])].map(p => `<button class="chip ${(ui.plPos || '') === p ? 'on' : ''}" data-a="plFilter" data-v="${esc(p)}">${p ? esc(p) : 'Alle'}</button>`).join('')}</div>`;
+    html += `<input class="search" placeholder="Suchen" value="${esc(ui.plSearch)}" data-in="plSearch" id="pl-q" style="margin-bottom:8px">`;
+    html += `<details class="fold" ${ui.plPos ? 'open' : ''}><summary>Filter</summary><div class="chips">${['', ...POSITIONS.map(p => p[0])].map(p => `<button class="chip ${(ui.plPos || '') === p ? 'on' : ''}" data-a="plFilter" data-v="${esc(p)}">${p ? esc(p) : 'Alle'}</button>`).join('')}</div></details>`;
   }
   html += filtered.length ? `<div class="card">${filtered.map(p => {
-    const s = playerStats(p.id), [short, col] = posBadge(p);
-    return `<div class="row"><button class="av" style="background:${col}" data-a="editPlayer" data-id="${p.id}" aria-label="${esc(p.name)}">${esc(initials(p.name))}</button>
-      <button class="grow" data-a="editPlayer" data-id="${p.id}"><div class="name-line">${isRated(p) ? `<span class="ovr ${ovrClass(overall(p))}">${overall(p)}</span>` : ''}<span class="ell">${esc(p.name)}</span>${aliasPill(p.alias)}</div>
-      <div class="tiny muted">${esc(posText(p) || '—')}${p.num ? ' · #' + esc(p.num) : ''} · ✓ ${s.yes} · ✗ ${s.no}${s.pct != null ? ` · ${s.pct} %` : ''}</div>${s.pct != null ? `<div class="bar"><i style="width:${s.pct}%"></i></div>` : ''}</button><span class="muted">›</span></div>`;
-  }).join('')}</div><div style="height:64px"></div>` : (players.length ? `<div class="empty">Nichts gefunden.</div>` : emptyState('Noch keine Spieler', 'Tippe auf +, um den Kader anzulegen.', ''));
+    const [, col] = posBadge(p), pr = playerProgress(p), streak = attendanceStreak(p);
+    return `<button class="pcard" data-a="playerOpen" data-id="${p.id}"><span class="ovr ${isRated(p) ? ovrClass(overall(p)) : ''}">${isRated(p) ? overall(p) : '–'}</span>${avatarHtml(p.name, col, 'sm')}<span class="grow"><span class="name-line"><span class="ell">${esc(p.name)}</span>${aliasPill(p.alias)}</span><span class="tiny muted">${esc(posText(p) || '—')}${streak ? ' · 🔥' + streak : ''}</span></span><span class="lv">Lv ${pr.lv}</span></button>`;
+  }).join('')}</div>` : (players.length ? `<div class="empty">Nichts gefunden.</div>` : emptyState('Noch keine Spieler', 'Tippe auf +.', ''));
   html += `</div>`;
   $('app').innerHTML = html;
 };
@@ -1109,6 +1190,36 @@ ACTIONS.pickAttEvent = () => {
   sheet(`${sheetHead('Termin wählen')}<div class="card">${evs.map(e => { const d = new Date(e.start); return `<button class="row" data-a="setAttEvent" data-id="${esc(e.id)}"><div class="grow"><div>${esc(e.title)}</div><div class="small muted">${dstr(d)}${e.allDay ? '' : ', ' + hm(d)}</div></div><span class="tag ${e.type}">${e.type === 'match' ? 'Match' : 'Training'}</span></button>`; }).join('') || '<div class="empty">Keine Termine</div>'}</div>`);
 };
 ACTIONS.setAttEvent = el => { ui.attEvent = el.dataset.id; closeSheet(); render(); };
+function skillBars(p) {
+  return SKILL_KEYS.map(k => {
+    const v = statVal(p, k), name = (STATS.find(x => x[0] === k) || [, k])[1];
+    return `<div class="sk"><b>${esc(name)}</b><span class="sk-b"><i style="width:${Math.round(v / 99 * 100)}%"></i></span><em>${v}</em></div>`;
+  }).join('');
+}
+ACTIONS.playerOpen = el => {
+  const p = data.players.find(x => x.id === el.dataset.id); if (!p) return;
+  const s = playerStats(p.id), pr = playerProgress(p), streak = attendanceStreak(p), badges = playerBadges(p);
+  const [, col] = posBadge(p);
+  sheet(`<div class="head">${avatarHtml(p.name, col, 'lg')}<div class="grow"><h2>${esc(p.name)}</h2>${p.alias ? `<div class="tiny muted">Kennnummer ${aliasPill(p.alias)}</div>` : ''}</div><button class="ib" data-close="1" aria-label="Schließen">${icon.close}</button></div>
+    <div class="fifa ${isRated(p) ? ovrClass(overall(p)) : ''}">
+      <div class="fifa-top"><div class="fifa-ovr">${isRated(p) ? overall(p) : '–'}</div><div class="grow"><div class="fifa-name">${esc(posText(p) || 'Ohne Position')}</div><div class="tiny muted">Level ${pr.lv}${streak ? ' · 🔥 ' + streak : ''}${s.pct != null ? ' · ' + s.pct + ' % da' : ''}</div><div class="xp"><i style="width:${Math.round(pr.into / pr.need * 100)}%"></i></div></div></div>
+      ${badges.length ? `<div>${badges.map(b => `<span class="badge">${esc(b)}</span>`).join('')}</div>` : ''}
+      ${skillBars(p)}
+    </div>
+    <h3>Zuletzt</h3>${lastTrainings(p)}
+    <label class="f">Notiz<textarea class="in-f" id="pl-note" data-ch="noteSave" data-id="${p.id}" maxlength="400" placeholder="Kurz, nur für dich">${esc(p.notes || '')}</textarea></label>
+    <div style="height:12px"></div>
+    <button class="btn primary block" data-a="editPlayer" data-id="${p.id}">Bewerten</button>
+    <button class="btn block danger" data-a="plDel" data-id="${p.id}">Entfernen</button>`);
+};
+ACTIONS.noteSave = el => {
+  const p = data.players.find(x => x.id === el.dataset.id); if (!p) return;
+  const v = el.value.trim().slice(0, 400);
+  if ((p.notes || '') === v) return;
+  if (v) p.notes = v; else delete p.notes;
+  save();
+  toast('Gespeichert');
+};
 ACTIONS.editPlayer = el => {
   const p = data.players.find(x => x.id === el.dataset.id) || { id: '', name: '', num: '', pos: [] };
   const s = p.id ? playerStats(p.id) : null;
@@ -1116,7 +1227,7 @@ ACTIONS.editPlayer = el => {
   sheet(`<div class="head">${p.id ? avatarHtml(p.name, col, 'lg') : ''}<div class="grow"><h2>${esc(p.id ? p.name : 'Neuer Spieler')}</h2>${p.alias ? `<div class="tiny muted">Kennnummer ${aliasPill(p.alias)}</div>` : ''}</div><button class="ib" data-close="1" aria-label="Schließen">${icon.close}</button></div>
     <label class="f">Name<input class="in-f" id="pl-n" value="${esc(p.name)}" autocomplete="name" maxlength="80"></label>
     <label class="f">Trikotnummer (optional)<input class="in-f" id="pl-u" value="${esc(p.num)}" inputmode="numeric" maxlength="3" placeholder="z. B. 7"></label>
-    <label class="f">Positionen <span style="font-weight:500">(mehrere möglich, ★ = Hauptposition: die zuerst gewählte)</span></label><div class="chips" style="margin-top:6px" id="pl-p">${POSITIONS.map(([n]) => { const i = posList(p).indexOf(n); return `<button class="chip ${i >= 0 ? 'on' : ''}" data-a="plPos" data-v="${n}" data-ord="${i >= 0 ? i : ''}">${i === 0 ? '★ ' : ''}${n}</button>`; }).join('')}</div>
+    <label class="f">Positionen · ★ Haupt</label><div class="chips" style="margin-top:6px" id="pl-p">${POSITIONS.map(([n]) => { const i = posList(p).indexOf(n); return `<button class="chip ${i >= 0 ? 'on' : ''}" data-a="plPos" data-v="${n}" data-ord="${i >= 0 ? i : ''}">${i === 0 ? '★ ' : ''}${n}</button>`; }).join('')}</div>
     <h3>Bewertung</h3>${ratingCard(p)}
     ${s ? `<h3>Anwesenheit</h3><p style="margin:0">✓ ${s.yes} da · ✗ ${s.no} nicht da${s.pct != null ? ` · <b>${s.pct} %</b>` : ''}</p>` : ''}
     <div style="height:14px"></div><button class="btn primary block" data-a="plSave" data-id="${p.id}">Speichern</button>
@@ -1131,7 +1242,7 @@ function ratingCard(p) {
       <button class="fut-st" data-a="plStep" data-k="${k}" data-d="-1" aria-label="weniger" onpointerdown="event.preventDefault()">−</button><input class="fut-num" id="fut-${k}" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="99" value="${v(k)}" data-k="${k}" oninput="plNumIn(this)" onchange="plNumIn(this, true)" onblur="plNumIn(this, true)" onfocus="this.select()" aria-label="${n}">
       <button class="fut-st" data-a="plStep" data-k="${k}" data-d="1" aria-label="mehr" onpointerdown="event.preventDefault()">+</button></div>
       <input class="fut-rng" type="range" min="1" max="99" value="${v(k)}" data-k="${k}" oninput="plStatIn(this)" style="--p:${(v(k) - 1) / 98 * 100}%" aria-label="${n}"></div>`).join('')}
-    <p class="tiny muted" style="margin:8px 0 0">${isRated(p) ? 'Gesamt = nach Hauptposition gewichtet, ohne Teamfähigkeit. Teamfähigkeit sorgt nur dafür, dass nie 2 Spieler unter 50 im selben Team landen.' : 'Noch nicht bewertet (alle Werte 50). Gesamt = nach Hauptposition gewichtet, ohne Teamfähigkeit.'}</p></div>`;
+    <p class="tiny muted" style="margin:8px 0 0">Gesamt nach Hauptposition. Team unter 50 bleibt in der Einteilung getrennt.</p></div>`;
 }
 function plRead() {
   const st = {}; document.querySelectorAll('#fut input[type=range]').forEach(i => st[i.dataset.k] = +i.value);
@@ -1376,7 +1487,7 @@ VIEWS.plan = function () {
     ${recs.length ? `<h3>Empfohlen von Remi</h3>${recs.map(remiCard).join('')}` : ''}
     ${up.length ? `<h3>Geplant</h3>${up.map(card).join('')}` : ''}
     ${past.length ? `<h3>Vergangen</h3>${past.slice(0, 30).map(card).join('')}` : ''}
-    ${!list.length && !recs.length ? emptyState('Noch keine Trainingspläne', 'Tippe auf +, um einen Plan zu bauen. Empfehlungen von Remi erscheinen hier, sobald sie da sind.', '') : ''}
+    ${!list.length && !recs.length ? emptyState('Noch kein Plan', 'Tippe auf +.', '') : ''}
     </div><button class="fab" data-a="newPlan" aria-label="Trainingsplan anlegen">+</button>`;
 };
 function newPlan(eventId) {

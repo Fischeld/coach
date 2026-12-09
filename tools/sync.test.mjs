@@ -74,7 +74,7 @@ describe('sync', { concurrency: false }, () => {
 
   test('service worker does not cache the API or setup urls', () => {
     const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-    assert.match(sw, /coach-v12/);
+    assert.match(sw, /coach-v13/);
     for (const icon of ['icon-16.png', 'icon-32.png', 'icon-128.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-512-maskable.png']) {
       assert.match(sw, new RegExp(icon.replace('.', '\\.')));
     }
