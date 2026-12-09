@@ -17,7 +17,7 @@ function loadLib() {
   const end = html.indexOf('/* GHSYNC-LIB-END */');
   assert.ok(start > 0 && end > start);
   const body = html.slice(start, end);
-  const factory = new Function(`${body}\nreturn { GH_ITER, GH_APP_REPO, GH_FILE, GH_REC_FILE, parseGhRepo, ghRepoGuard, ghSnapshot, ensureAliases, ghNameForAlias, ghEncrypt, ghDecrypt, ghExchange, ghGuardRepo, ghFinishSetup, ghParseRecommendations, ghAdoptPlan, ghAlreadyAdopted, ghExerciseFromInline, ghFilterDismissed, ghScrub, stripSyncSecrets, bytesFromB64 };`);
+  const factory = new Function(`${body}\nreturn { GH_ITER, GH_APP_REPO, GH_FILE, GH_REC_FILE, parseGhRepo, ghRepoGuard, ghSnapshot, ensureAliases, ghNameForAlias, ghEncrypt, ghDecrypt, ghExchange, ghGuardRepo, ghSetupBlob, ghFinishSetup, ghParseRecommendations, ghAdoptPlan, ghAlreadyAdopted, ghExerciseFromInline, ghFilterDismissed, ghScrub, stripSyncSecrets, bytesFromB64 };`);
   return factory();
 }
 
@@ -74,10 +74,40 @@ describe('sync', { concurrency: false }, () => {
 
   test('service worker does not cache the API or setup urls', () => {
     const sw = readFileSync(join(root, 'sw.js'), 'utf8');
-    assert.match(sw, /coach-v10/);
+    assert.match(sw, /coach-v11/);
     const guard = sw.indexOf('api.github.com');
     assert.ok(guard > 0 && guard < sw.indexOf('respondWith'));
     assert.ok(sw.indexOf('vcsetup') < sw.indexOf('respondWith'));
+  });
+
+  test('pasted setup link yields only the blob', () => {
+    const blob = 'eyJ2IjoxLCJhbGciOiJBRVMifQ';
+    const url = 'https://fischeld.github.io/coach/app.html#vcsetup=' + blob;
+    assert.equal(lib.ghSetupBlob(url), blob);
+    assert.equal(lib.ghSetupBlob('  ' + url + '\n'), blob);
+    assert.equal(lib.ghSetupBlob('#vcsetup=' + blob), blob);
+    assert.equal(lib.ghSetupBlob('  ' + blob + '  '), blob);
+    assert.equal(lib.ghSetupBlob('https://fischeld.github.io/coach/app.html?x=1#vcsetup=' + encodeURIComponent(blob + '/+')), blob + '/+');
+    assert.equal(lib.ghSetupBlob(''), '');
+    assert.equal(lib.ghSetupBlob('   '), '');
+    assert.equal(lib.ghSetupBlob('#vcsetup='), '');
+    assert.equal(lib.ghSetupBlob('https://fischeld.github.io/coach/app.html#vcsetup=%20'), '');
+    assert.equal(lib.ghSetupBlob('https://fischeld.github.io/coach/app.html'), '');
+    assert.equal(lib.ghSetupBlob('%E0%A4%A'), '');
+    assert.equal(lib.ghSetupBlob(url).includes('vcsetup'), false);
+    assert.equal(lib.ghSetupBlob.toString().includes('console'), false);
+    assert.match(html, /id="gh-setuplink"/);
+    assert.match(html, /data-a="ghPasteSetup"/);
+    assert.match(html, /Mit Link einrichten/);
+    assert.match(html, /Einrichtungslink einfügen/);
+    assert.match(html, /Auf dem iPhone: Link kopieren und hier einfügen, damit die Einrichtung in der Home-Screen-App landet\./);
+    const act = html.slice(html.indexOf('ACTIONS.ghPasteSetup'));
+    const body = act.slice(0, act.indexOf('ACTIONS.ghSave'));
+    assert.match(body, /ghSetupBlob\(/);
+    assert.match(body, /window\.__vcSetup = blob/);
+    assert.match(body, /vcSetupSheet\(''\)/);
+    assert.match(body, /Der Einrichtungslink ist ungültig\./);
+    assert.equal(body.includes('console'), false);
   });
 
   test('tools are standalone and the app keeps secrets out of the snapshot', () => {
