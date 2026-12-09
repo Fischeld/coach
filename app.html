@@ -24,6 +24,17 @@ try {
   if (saved && saved.settings && saved.settings.theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
 } catch (e) {}
 </script>
+<script>
+/* Volle Bildschirmhöhe für .wrap (gleiche Tab-Leisten-Position auf allen Seiten) */
+(function () {
+  var fh = function () {
+    var land = window.matchMedia && matchMedia('(orientation: landscape)').matches;
+    var sh = land ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
+    document.documentElement.style.setProperty('--full-h', Math.max(sh || 0, window.innerHeight) + 'px');
+  };
+  fh(); addEventListener('resize', fh); addEventListener('orientationchange', function () { setTimeout(fh, 300); });
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Volleyball Coach</title>
@@ -94,6 +105,8 @@ body {
 input, textarea, select { -webkit-user-select: text; user-select: text; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; text-align: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-fill); outline-offset: 2px; }
+/* iOS-Web-App: Seiten, die nicht scrollen, setzen die Tab-Leiste sonst höher. Jede Seite ist darum mindestens 1 px höher als der Bildschirm. */
+#app { box-sizing: border-box; min-height: calc(var(--full-h, 100lvh) + 1px); }
 .wrap { max-width: 900px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 118px); }
 h1 { font-size: 28px; margin: 0; letter-spacing: -.5px; font-weight: 760; }
 h2 { font-size: 21px; margin: 0 0 8px; letter-spacing: -.3px; font-weight: 740; }
@@ -824,13 +837,12 @@ ACTIONS.tipDismiss = el => {
 function sessionBlock(e, inSheet) {
   const a = data.att[e.id] || {}, players = sortedPlayers(), gs = evGuests(e.id), d = new Date(e.start), [st, stTxt] = evState(e);
   const da = players.filter(p => a[p.id] === 1).length;
-  const filt = ui.attFilter || 'all';
+  const filt = 'all';
   const shown = players.filter(p => filt === 'here' ? a[p.id] === 1 : filt === 'open' ? a[p.id] !== 1 : true);
   const when = e.allDay ? 'Ganztägig' : hm(d) + '–' + hm(new Date(e.end));
   let h = `<div class="card ses ses-${st}">
     <div class="ses-stat">${ringSvg(da + gs.length, players.length + gs.length)}<div class="grow"><div style="font-weight:800;font-size:17px">${esc(e.title)}</div><div class="tiny muted">${esc(dstr(d))} · ${esc(when)} · ${esc(stTxt)}</div></div>${inSheet ? '' : '<button class="chip" data-a="pickAttEvent">Termin</button>'}</div>
     ${e.done ? '' : tipOnce('att', 'Tippe, wer da ist.')}
-    ${players.length > 8 ? `<div class="chips" style="margin-bottom:8px">${[['all', 'Alle'], ['open', 'Offen'], ['here', 'Da']].map(([v, n]) => `<button class="chip ${filt === v ? 'on' : ''}" data-a="attFilter" data-v="${v}" data-e="${esc(e.id)}">${n}</button>`).join('')}</div>` : ''}
     <div class="tiles">${shown.map(p => { const on = a[p.id] === 1, [, col] = posBadge(p);
       return `<button class="tile ${on ? 'on' : ''} ${ui.flash === p.id ? 'pop' : ''}" data-a="att" data-e="${esc(e.id)}" data-p="${p.id}">${avatarHtml(p.name, col, 'sm')}<span class="tile-n"><span class="ell">${esc(p.name)}</span>${aliasPill(p.alias)}</span><span class="tile-c" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('')}
       ${(filt === 'open' ? [] : gs).map(g => `<button class="tile on gast-t" data-a="guestDel" data-e="${esc(e.id)}" data-g="${g.id}">${avatarHtml(g.name, 'var(--gold)', 'sm')}<span class="tile-n"><span class="ell">${esc(g.name)} <span class="gast">Gast</span></span>${aliasPill(g.alias)}</span><span class="tile-c">✕</span></button>`).join('')}</div>
