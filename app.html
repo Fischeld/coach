@@ -367,6 +367,13 @@ button, .chip, .tile, .tp, input, a { touch-action: manipulation; }
 .ring { width: 58px; height: 58px; flex: none; }
 .tip { display: block; width: 100%; text-align: left; font-size: 13px; color: var(--muted); background: var(--card2); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; min-height: 44px; }
 .fold { margin: 0 0 8px; }
+details.attdd { margin-top: 10px; border-top: 1px solid var(--line); }
+details.attdd > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 2px; font-weight: 720; font-size: 16px; cursor: pointer; }
+details.attdd > summary::-webkit-details-marker { display: none; }
+.attdd-n { color: var(--muted); font-weight: 650; font-size: 14px; background: var(--card2); border-radius: 999px; padding: 3px 10px; }
+.attdd-c { color: var(--muted); font-size: 22px; line-height: 1; transition: transform .15s; }
+details.attdd[open] .attdd-c { transform: rotate(90deg); }
+details.attdd[open] > summary { margin-bottom: 6px; }
 .fold summary { list-style: none; font-size: 13px; font-weight: 700; color: var(--muted); padding: 8px 0; min-height: 44px; display: flex; align-items: center; }
 .fold summary::-webkit-details-marker { display: none; }
 .pcard { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px 2px; border-top: 1px solid var(--line); min-height: 68px; }
@@ -842,14 +849,17 @@ function sessionBlock(e, inSheet) {
   const when = e.allDay ? 'Ganztägig' : hm(d) + '–' + hm(new Date(e.end));
   let h = `<div class="card ses ses-${st}">
     <div class="ses-stat">${ringSvg(da + gs.length, players.length + gs.length)}<div class="grow"><div style="font-weight:800;font-size:17px">${esc(e.title)}</div><div class="tiny muted">${esc(dstr(d))} · ${esc(when)} · ${esc(stTxt)}</div></div>${inSheet ? '' : '<button class="chip" data-a="pickAttEvent">Termin</button>'}</div>
+    ${inSheet ? '' : `<details class="attdd" ${ui.attOpen ? 'open' : ''}><summary><span class="grow">${e.done ? 'Anwesenheit ansehen' : 'Anwesenheit eintragen'}</span><span class="attdd-n">${da + gs.length} da</span><span class="attdd-c" aria-hidden="true">›</span></summary>`}
     ${e.done ? '' : tipOnce('att', 'Tippe, wer da ist.')}
     <div class="tiles">${shown.map(p => { const on = a[p.id] === 1, [, col] = posBadge(p);
       return `<button class="tile ${on ? 'on' : ''} ${ui.flash === p.id ? 'pop' : ''}" data-a="att" data-e="${esc(e.id)}" data-p="${p.id}">${avatarHtml(p.name, col, 'sm')}<span class="tile-n"><span class="ell">${esc(p.name)}</span>${aliasPill(p.alias)}</span><span class="tile-c" aria-hidden="true">${on ? '✓' : ''}</span></button>`; }).join('')}
       ${(filt === 'open' ? [] : gs).map(g => `<button class="tile on gast-t" data-a="guestDel" data-e="${esc(e.id)}" data-g="${g.id}">${avatarHtml(g.name, 'var(--gold)', 'sm')}<span class="tile-n"><span class="ell">${esc(g.name)} <span class="gast">Gast</span></span>${aliasPill(g.alias)}</span><span class="tile-c">✕</span></button>`).join('')}</div>
     ${players.length ? (e.done ? `<button class="btn block" data-a="reopenTraining" data-id="${esc(e.id)}" style="margin-top:12px">Wieder öffnen</button>` : `<button class="btn primary block" data-a="endTraining" data-id="${esc(e.id)}" style="margin-top:12px">Beenden</button><details class="fold"><summary>Mehr</summary><div class="tm-acts"><button class="btn" data-a="attAll" data-id="${esc(e.id)}">Alle da</button><button class="btn" data-a="attNone" data-id="${esc(e.id)}">Zurücksetzen</button><button class="btn" data-a="sesGuest" data-e="${esc(e.id)}">＋ Gast</button></div></details>`) : '<p class="small muted">Zuerst einen Spieler anlegen.</p>'}
+    ${inSheet ? '' : '</details>'}
   </div>`;
   return h;
 }
+document.addEventListener('toggle', ev => { const t = ev.target; if (t && t.classList && t.classList.contains('attdd')) ui.attOpen = t.open; }, true);
 ACTIONS.attFilter = el => { ui.attFilter = el.dataset.v || 'all'; reshow(el.dataset.e); };
 ACTIONS.attNone = el => {
   const id = el.dataset.id, a = data.att[id] || {};
