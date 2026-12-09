@@ -2,6 +2,19 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script>
+/* VCSETUP-STRIP-START
+   Fragment sofort entfernen, bevor die App, der Service Worker oder ein Fetch läuft.
+   #vcsetup= wird nie an den Server geschickt; replaceState nimmt es aus der History. */
+(function () {
+  var h = '';
+  try { h = location.hash || ''; } catch (e) { return; }
+  if (h.slice(0, 9) !== '#vcsetup=') return;
+  window.__vcSetup = h.slice(9);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+})();
+/* VCSETUP-STRIP-END */
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="theme-color" content="#0d0f12">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -239,6 +252,9 @@ video { width: 100%; border-radius: 14px; background: #000; margin-top: 10px; ma
 .tile.gast-t { background: color-mix(in srgb, var(--match) 18%, var(--card2)); border-color: var(--match); }
 .tile.gast-t .tile-c { color: var(--muted); font-size: 13px; }
 .tile-add { justify-content: center; color: var(--accent); font-weight: 700; border: 2px dashed var(--line); background: none; }
+.remi-badge { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .2px; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, #a78bfa 28%, transparent); color: #ddd6fe; vertical-align: 1px; }
+@media (prefers-color-scheme: light) { .remi-badge { color: #5b21b6; } }
+.card.remi-card, button.btn.remi-card { border: 2px dashed #a78bfa; background: color-mix(in srgb, #a78bfa 12%, var(--card)); }
 /* Kalender: Tage mit Training grün, mit Match orange, beendet ausgeblichen */
 .cal-d.has-t { background: var(--train); color: #fff; }
 .cal-d.has-m { background: var(--match); color: #fff; }
@@ -257,6 +273,13 @@ button, .chip, .tile, .tp, input, a { touch-action: manipulation; }
 <body>
 <div id="app"></div><div id="tabbox"></div><div id="layer"></div><div id="toastbox"></div>
 <script>'use strict';
+(function () {
+  var h = '';
+  try { h = location.hash || ''; } catch (e) { return; }
+  if (h.slice(0, 9) !== '#vcsetup=') return;
+  if (!window.__vcSetup) window.__vcSetup = h.slice(9);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+})();
 /* ================= Host-Bridge (Scriptable) =================
    In Scriptable: Daten liegen in iCloud Drive, Scriptable ruft __host.wait(completion) in einer Schleife auf.
    Im normalen Browser: Fallback auf localStorage (nur dieses Gerät). */
@@ -307,6 +330,8 @@ async function flush() {
   if (!dirty) return;
   dirty = false;
   try { stamp(); } catch (e) {}
+  try { ensureAliases(data); } catch (e) {}
+  try { stripSyncSecrets(data); } catch (e) {}
   if (Host.inScriptable) {
     syncState = 'saving';
     const r = await Host.call('save', { data });
@@ -314,13 +339,19 @@ async function flush() {
   } else {
     try { localStorage.setItem(LKEY, JSON.stringify(data)); } catch (e) {}
   }
+  try { scheduleGhSync(); } catch (e) {}
 }
 // Scriptable holt beim Schließen noch nicht gespeicherte Änderungen ab
-window.__pendingData = () => (dirty ? JSON.stringify(data) : null);
+window.__pendingData = () => {
+  if (!dirty) return null;
+  try { stripSyncSecrets(data); } catch (e) {}
+  return JSON.stringify(data);
+};
 // Von Scriptable beim Start aufgerufen
 window.__boot = function (payload) {
   Host.inScriptable = true;
   data = normalize(payload && payload.data ? payload.data : emptyData());
+  try { stripSyncSecrets(data); } catch (e) {}
   dataMtime = payload && payload.mtime || 0;
   Host.storage = payload && payload.storage || 'icloud';
   syncState = 'ok';
@@ -331,7 +362,7 @@ window.__boot = function (payload) {
 async function checkRemote() {
   if (!Host.inScriptable || dirty) return;
   const r = await Host.call('check', { mtime: dataMtime });
-  if (r && r.data && !dirty) { data = normalize(r.data); dataMtime = r.mtime; snapInit(); render(); toast('Daten vom anderen Gerät aktualisiert'); }
+  if (r && r.data && !dirty) { data = normalize(r.data); try { stripSyncSecrets(data); } catch (e) {} dataMtime = r.mtime; snapInit(); render(); toast('Daten vom anderen Gerät aktualisiert'); try { scheduleGhSync(); } catch (e) {} }
 }
 
 /* ================= Hilfen ================= */
@@ -430,7 +461,7 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('change', ev => { const a = ev.target.closest('[data-ch]'); if (a && ACTIONS[a.dataset.ch]) ACTIONS[a.dataset.ch](a, ev); });
 document.addEventListener('input', ev => { const a = ev.target.closest('[data-in]'); if (a && ACTIONS[a.dataset.in]) ACTIONS[a.dataset.in](a, ev); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else checkRemote(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { checkRemote(); try { ghSyncSoon(); } catch (e) {} } });
 window.addEventListener('pagehide', () => flush());
 window.addEventListener('resize', () => { if (ui.tab === 'board') render(); });
 
@@ -442,11 +473,14 @@ function start() {
   if (!Host.inScriptable && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   refreshCalendar(false);
   setInterval(checkRemote, 20000);
+  if (window.__vcSetup) vcSetupSheet('');
+  try { ghSyncSoon(); } catch (e) {}
 }
 // Start: Scriptable bettet die Daten als window.__BOOT ein; im normalen Browser wird localStorage verwendet
 window.addEventListener('DOMContentLoaded', () => {
   if (window.__BOOT) return window.__boot(window.__BOOT);
   try { const d = JSON.parse(localStorage.getItem(LKEY)); data = normalize(d && d.v ? d : emptyData()); } catch (e) { data = emptyData(); }
+  try { stripSyncSecrets(data); } catch (e) {}
   start();
 });
 
@@ -697,7 +731,7 @@ VIEWS.cal = function () {
       <span style="flex:1"></span>
       ${!isCur || ui.calDay !== tk ? '<button class="chip today-btn" data-a="calToday">Heute</button>' : ''}
       <button class="ib" data-a="${Host.inScriptable ? 'calRefresh' : 'syncSheet'}" aria-label="Abgleich" style="position:relative">${icon.sync}${!Host.inScriptable && unsyncedChanges() ? '<span style="position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--match)"></span>' : ''}</button>
-      ${Host.inScriptable ? `<button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button>` : ''}</div>
+      <button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button></div>
     <div class="cal-grid" id="calgrid">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(w => `<div class="cal-wd">${w}</div>`).join('')}${cells}</div>
     <div class="legend tiny muted"><span><i class="dot training"></i> Training</span><span><i class="dot match"></i> Match</span><span><i class="dot training" style="opacity:.4"></i> Beendet</span><span><i class="dot off"></i> Ausgefallen</span></div>
     <h3>${ui.calDay === tk ? 'Heute · ' : ''}${WDL[sel.getDay()]}, ${sel.getDate()}. ${MONL[sel.getMonth()]}</h3>
@@ -733,6 +767,7 @@ function eventSheet(id) {
     <h3>Art</h3><div class="seg"><button data-a="evType" data-id="${esc(id)}" data-v="training" class="${e.type === 'training' ? 'on' : ''}">Training</button><button data-a="evType" data-id="${esc(id)}" data-v="match" class="${e.type === 'match' ? 'on' : ''}">Match</button></div>
     <h3>Stattgefunden?</h3><div class="seg"><button data-a="evOff" data-id="${esc(id)}" data-v="0" class="${!e.off ? 'on' : ''}">✓ Findet statt</button><button data-a="evOff" data-id="${esc(id)}" data-v="1" class="${e.off ? 'on' : ''}">✗ Ausgefallen</button></div>
     ${e.off ? '<p class="small muted">Ausgefallene Termine zählen nicht für die Anwesenheit.</p>' : `<h3>Wer ist da?</h3>${sessionBlock(e, true)}`}
+    ${remiEventBlock(id)}
     <h3>Trainingsplan</h3>
     ${plans.map(t => `<button class="btn block" data-a="openPlan" data-id="${t.id}">📋 ${esc(t.title)}</button>`).join('')}
     <button class="btn block" data-a="planForEvent" data-id="${esc(id)}">+ Plan für diesen Termin</button>
@@ -803,12 +838,14 @@ ACTIONS.settings = () => {
     <h3>Abgleich & Backup</h3>
     <p class="small" style="margin:0">Die Daten liegen auf diesem Gerät. Mit „Abgleich“ bringst du iPhone und iPad über eine Datei in deiner iCloud Drive auf denselben Stand. Die Datei ist gleichzeitig dein Backup.</p>
     <div style="height:10px"></div><button class="btn primary block" data-a="syncSheet">🔄 Abgleich iPhone ↔ iPad</button>
+    ${ghSettingsHtml()}
     <h3>Installieren</h3>
     <p class="small" style="margin:0">Safari → Teilen → „Zum Home-Bildschirm“. Dann startet die App im Vollbild, funktioniert offline und Safari löscht die Daten nicht automatisch.</p>`);
+  ghPaintStatus();
 };
 ACTIONS.setIcs = () => { data.settings.icsUrl = $('set-ics').value.trim(); save(); closeSheet(); refreshCalendar(true); };
 ACTIONS.exportData = async () => {
-  const json = JSON.stringify(data, null, 1), name = `volleyball-coach-${dkey(new Date())}.json`;
+  const json = fileJson(true), name = `volleyball-coach-${dkey(new Date())}.json`;
   try { const f = new File([json], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
   if (Host.inScriptable) { await Host.call('exportFile', { name, text: json }); return toast('Backup in iCloud-Ordner gespeichert'); }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json])); a.download = name; a.click();
@@ -816,7 +853,7 @@ ACTIONS.exportData = async () => {
 ACTIONS.importData = el => {
   const f = el.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => { try { const d = JSON.parse(r.result); if (!d.v) throw 0; data = normalize(d); save(); closeSheet(); render(); toast('Backup importiert'); } catch (e) { toast('Ungültige Datei'); } };
+  r.onload = () => { try { const d = JSON.parse(r.result); if (!d.v) throw 0; data = normalize(d); stripSyncSecrets(data); save(); closeSheet(); render(); toast('Backup importiert'); } catch (e) { toast('Ungültige Datei'); } };
   r.readAsText(f);
 };
 
@@ -1108,11 +1145,13 @@ VIEWS.plan = function () {
   const up = list.filter(t => !t.date || t.date >= today).reverse(), past = list.filter(t => t.date && t.date < today);
   const card = t => { const d = t.date ? new Date(t.date + 'T12:00') : null; return `<div class="card" style="margin-bottom:8px"><button class="row" data-a="openPlan" data-id="${t.id}">
     <div class="date">${d ? `<span>${WD[d.getDay()]}</span><b>${d.getDate()}</b>` : '<b>—</b>'}</div>
-    <div class="grow"><div class="ell" style="font-weight:650">${esc(t.title)}</div><div class="small muted">${t.items.length} Übungen · ${planDur(t)} Min.${d ? ' · ' + MON[d.getMonth()] : ''}</div></div><span class="muted">›</span></button></div>`; };
+    <div class="grow"><div class="ell" style="font-weight:650">${esc(t.title)}</div><div class="small muted">${t.origin === 'remi' ? '<span class="remi-badge">von Remi</span> · ' : ''}${t.items.length} Übungen · ${planDur(t)} Min.${d ? ' · ' + MON[d.getMonth()] : ''}</div></div><span class="muted">›</span></button></div>`; };
+  const recs = remiVisible();
   $('app').innerHTML = `<div class="wrap"><div class="top"><h1>Training</h1></div>
+    ${recs.length ? `<h3>Empfohlen von Remi</h3>${recs.map(remiCard).join('')}` : ''}
     ${up.length ? `<h3>Geplant</h3>${up.map(card).join('')}` : ''}
     ${past.length ? `<h3>Vergangen</h3>${past.slice(0, 30).map(card).join('')}` : ''}
-    ${!list.length ? '<div class="empty">Noch keine Trainingspläne. Tippe auf +.</div>' : ''}
+    ${!list.length && !recs.length ? '<div class="empty">Noch keine Trainingspläne. Tippe auf +.</div>' : ''}
     </div><button class="fab" data-a="newPlan" aria-label="Trainingsplan anlegen">+</button>`;
 };
 function newPlan(eventId) {
@@ -1126,25 +1165,31 @@ ACTIONS.planForEvent = el => newPlan(el.dataset.id);
 ACTIONS.openPlan = el => { ui.tab = 'plan'; ui.trainId = el.dataset.id; closeSheet(); render(); window.scrollTo(0, 0); };
 ACTIONS.planBack = () => { ui.trainId = null; render(); };
 
-function whoLabel(it) {
+function whoLabel(it, eventId) {
   if (!Array.isArray(it.who) || !it.who.length) return 'Für alle';
-  return it.who.map(id => (data.players.find(p => p.id === id) || {}).name).filter(Boolean).join(', ') || 'Für alle';
+  return it.who.map(id => ghNameForAlias(data, id, eventId)).filter(Boolean).join(', ') || 'Für alle';
 }
 function planEditor() {
   const t = data.trainings.find(x => x.id === ui.trainId);
   const ev = t.eventId ? findEvent(t.eventId) : null;
   let start = ev && !ev.allDay ? new Date(ev.start) : null;
   const items = t.items.map((it, i) => {
-    const e = data.exercises.find(x => x.id === it.ex) || { name: '(gelöschte Übung)', cat: '', desc: '' };
+    const lib = it.ex ? data.exercises.find(x => x.id === it.ex) : null;
+    const inline = !lib && it.newExercise ? it.newExercise : null;
+    const e = lib || inline || { name: '(gelöschte Übung)', cat: '', desc: '' };
     const from = start ? hm(start) : null; if (start) start = new Date(start.getTime() + (+it.dur || 0) * 60000);
+    const open = lib ? ` data-a="openEx" data-id="${esc(it.ex)}"` : '';
     return `<div class="item"><div class="t"><div class="n">${i + 1}</div>
-      <button class="grow" data-a="openEx" data-id="${it.ex}"><div style="font-weight:650">${esc(e.name)}</div><div class="tiny muted">${CAT_EMOJI[e.cat] || ''} ${esc(e.cat)}${e.sub ? ' · ' + esc(e.sub) : ''}${from ? ' · ab ' + from : ''}</div></button>
+      <button class="grow"${open}><div style="font-weight:650">${esc(e.name)}</div><div class="tiny muted">${CAT_EMOJI[e.cat] || ''} ${esc(e.cat || '')}${e.sub ? ' · ' + esc(e.sub) : ''}${from ? ' · ab ' + from : ''}${inline ? ' · Vorschlag' : ''}</div></button>
       <input class="in-f" style="width:62px;margin:0;padding:7px;text-align:center" type="number" inputmode="numeric" value="${it.dur || ''}" data-ch="itDur" data-i="${i}" aria-label="Minuten"><span class="tiny muted">Min</span></div>
-      <div class="who"><button class="chip ${Array.isArray(it.who) && it.who.length ? 'on' : ''}" data-a="itWho" data-i="${i}">👤 ${esc(whoLabel(it))}</button>
+      <div class="who"><button class="chip ${Array.isArray(it.who) && it.who.length ? 'on' : ''}" data-a="itWho" data-i="${i}">👤 ${esc(whoLabel(it, t.eventId))}</button>
+      ${inline ? `<button class="chip" data-a="planAddInline" data-i="${i}">In die Bibliothek</button>` : ''}
       <span style="flex:1"></span><button class="mini-b" data-a="itMove" data-i="${i}" data-d="-1" aria-label="nach oben">↑</button><button class="mini-b" data-a="itMove" data-i="${i}" data-d="1" aria-label="nach unten">↓</button><button class="mini-b" data-a="itDel" data-i="${i}" aria-label="entfernen" style="color:var(--no)">✕</button></div></div>`;
   }).join('');
   $('app').innerHTML = `<div class="wrap"><div class="top"><button class="ib" data-a="planBack" aria-label="Zurück">${icon.back}</button><h1 style="font-size:22px" class="ell">${esc(t.title)}</h1><button class="ib" data-a="planMeta" aria-label="Details">${icon.gear}</button></div>
+    ${t.origin === 'remi' ? '<div style="margin:-4px 0 10px"><span class="remi-badge">von Remi</span></div>' : ''}
     <div class="card row" style="padding:12px 14px;margin-bottom:12px;border:0"><div class="grow"><div class="small muted">${t.date ? dstr(new Date(t.date + 'T12:00')) : 'Ohne Datum'}${ev ? ' · ' + esc(ev.title) : ''}</div><div style="font-weight:700;font-size:18px">${t.items.length} Übungen · ${planDur(t)} Min.</div></div></div>
+    ${t.rationale ? `<p class="small muted" style="white-space:pre-wrap">${esc(t.rationale)}</p>` : ''}
     ${t.note ? `<p class="small" style="white-space:pre-wrap">${esc(t.note)}</p>` : ''}
     ${items || '<div class="empty">Füge Übungen hinzu.</div>'}
     <button class="btn primary block" data-a="addItem">+ Übung hinzufügen</button></div>`;
@@ -2184,7 +2229,7 @@ ACTIONS.syncSheet = () => {
 };
 ACTIONS.syncSave = async () => {
   await flush();
-  const json = JSON.stringify(data), f = new File([json], SYNC_FILE, { type: 'application/json' });
+  const json = fileJson(false), f = new File([json], SYNC_FILE, { type: 'application/json' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); setSyncInfo({ saved: Date.now() }); closeSheet(); render(); return toast('Gespeichert'); }
   } catch (e) { if (e.name === 'AbortError') return; }
@@ -2199,7 +2244,7 @@ ACTIONS.syncLoad = el => {
     stamp();
     const pendingBefore = unsyncedChanges();
     const { merged, stat } = mergeData(data, normalize(remote));
-    data = normalize(merged); snapInit();
+    data = normalize(merged); stripSyncSecrets(data); snapInit();
     dirty = true; flush();
     setSyncInfo(pendingBefore ? { loaded: Date.now() } : { loaded: Date.now(), saved: Date.now() });
     closeSheet(); render();
@@ -2207,6 +2252,803 @@ ACTIONS.syncLoad = el => {
     toast(parts.length ? 'Abgeglichen: ' + parts.join(', ') : 'Schon auf dem neuesten Stand');
   };
   r.readAsText(f);
+};
+
+/* ================= Verschlüsselter Abgleich (privat) =================
+   Datenstand geht nur verschlüsselt und ohne Namen in ein privates Repository
+   (data.enc.json). Spieler sind Aliase (S7), die Zuordnung bleibt auf dem Gerät.
+   Empfehlungen von Remi kommen verschlüsselt zurück (recommended.enc.json)
+   und nennen dieselben Aliase. Token und Passphrase liegen in localStorage
+   vbcoach.ghcred, nie in data, nie im Export und nie im Snapshot.
+   Videos (IndexedDB) werden nicht gelesen.
+   In Scriptable läuft derselbe fetch im WebView: die GitHub-API erlaubt
+   GET/PUT mit Authorization per CORS. Der Token geht nicht über host.js. */
+/* GHSYNC-LIB-START */
+const GH_ITER = 600000;
+const GH_APP_REPO = 'fischeld/coach';
+const GH_FILE = 'data.enc.json';
+const GH_REC_FILE = 'recommended.enc.json';
+const GH_API = 'https://api.github.com';
+
+function parseGhRepo(s) {
+  let t = String(s || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  const m = /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)\/([A-Za-z0-9][A-Za-z0-9._-]{0,99})$/.exec(t);
+  if (!m) return null;
+  return { owner: m[1], name: m[2], full: (m[1] + '/' + m[2]).toLowerCase() };
+}
+function ghRepoGuard(full, info) {
+  const name = String(full || '').toLowerCase();
+  if (!name || name === GH_APP_REPO) return 'Das App-Repository Fischeld/coach wird nie verwendet';
+  if (!info || typeof info !== 'object') return 'Repository konnte nicht geprüft werden';
+  if (info.private !== true || info.visibility === 'public') return 'Nur ein privates Repository ist erlaubt – abgelehnt';
+  const got = String(info.full_name || '').toLowerCase();
+  if (!got || got !== name || got === GH_APP_REPO) return 'Ziel-Repository ist nicht privat oder passt nicht – abgelehnt';
+  return '';
+}
+function ghScrub(msg, cred) {
+  let s = String(msg == null ? '' : msg).replace(/[\r\n]+/g, ' ').slice(0, 240);
+  const secrets = cred ? [cred.token, cred.pass] : [];
+  for (const secret of secrets) if (secret && String(secret).length >= 4) s = s.split(String(secret)).join('…');
+  return s;
+}
+function stripSyncSecrets(d) {
+  if (!d || typeof d !== 'object') return d;
+  delete d.ghcred; delete d.token; delete d.pass; delete d.passphrase;
+  const st = d.settings;
+  if (st && typeof st === 'object') {
+    delete st.ghToken; delete st.ghPass; delete st.ghRepo; delete st.token; delete st.pass; delete st.passphrase;
+  }
+  return d;
+}
+function b64FromBytes(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function bytesFromB64(b64) {
+  const bin = atob(String(b64).replace(/\s+/g, ''));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function b64urlFromUtf8(str) {
+  return b64FromBytes(new TextEncoder().encode(String(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+function utf8FromB64url(s) {
+  let b = String(s || '').replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+  while (b.length % 4) b += '=';
+  return new TextDecoder().decode(bytesFromB64(b));
+}
+function ghRand() {
+  if (crypto && crypto.getRandomValues) {
+    const b = new Uint32Array(1);
+    crypto.getRandomValues(b);
+    return b[0];
+  }
+  return Math.floor(Math.random() * 0xffffffff);
+}
+function ghFreshAlias(prefix, used) {
+  for (let i = 0; i < 40; i++) {
+    const a = prefix + ((ghRand() % 900) + 1);
+    if (!used.has(a)) { used.add(a); return a; }
+  }
+  const a = prefix + (1000 + (ghRand() % 900000));
+  used.add(a);
+  return a;
+}
+function ensureAliases(d) {
+  if (!d) return false;
+  let changed = false;
+  const usedP = new Set();
+  for (const p of d.players || []) if (p && /^S\d+$/.test(p.alias || '')) usedP.add(p.alias);
+  for (const p of d.players || []) {
+    if (!p || typeof p !== 'object') continue;
+    if (!/^S\d+$/.test(p.alias || '')) { p.alias = ghFreshAlias('S', usedP); changed = true; }
+  }
+  for (const k in (d.events || {})) {
+    const ev = d.events[k];
+    if (!ev || !Array.isArray(ev.guests)) continue;
+    const usedG = new Set();
+    for (const g of ev.guests) if (g && /^G\d+$/.test(g.alias || '')) usedG.add(g.alias);
+    for (const g of ev.guests) {
+      if (!g || typeof g !== 'object') continue;
+      if (!/^G\d+$/.test(g.alias || '')) { g.alias = ghFreshAlias('G', usedG); changed = true; }
+    }
+  }
+  return changed;
+}
+function ghIsTraining(e) {
+  if (!e) return true;
+  if (e.type === 'match') return false;
+  if (e.type === 'training') return true;
+  if (e.isTraining === false) return false;
+  if (e.isTraining === true) return true;
+  return !/spiel|match|turnier|meisterschaft|cup|liga|vs\.?\s|gegen|heim|auswärts/i.test(String(e.title || ''));
+}
+function ghPlayerAlias(players) {
+  const byId = new Map();
+  for (const p of players || []) if (p && p.id && p.alias) byId.set(String(p.id), p.alias);
+  return byId;
+}
+function ghWhoAliases(who, byId) {
+  if (who === 'all' || who == null || who === '') return 'all';
+  if (!Array.isArray(who)) return 'all';
+  const out = [];
+  for (const id of who) {
+    const key = String(id);
+    const alias = byId.get(key);
+    if (alias) out.push(alias);
+    else if (/^[SG]\d+$/.test(key)) out.push(key);
+  }
+  return out.length ? out : 'all';
+}
+function ghSnapshot(d) {
+  d = d || {};
+  ensureAliases(d);
+  const byId = ghPlayerAlias(d.players);
+  const players = (d.players || []).filter(p => p && p.alias).map(p => {
+    const pos = Array.isArray(p.pos) ? p.pos.slice() : (p.pos ? [p.pos] : []);
+    const stats = {};
+    const src = p.stats || {};
+    for (const k of ['ann', 'set', 'ang', 'blk', 'ser', 'team']) if (typeof src[k] === 'number') stats[k] = src[k];
+    return { alias: p.alias, pos, stats };
+  });
+  const att = {};
+  for (const eid in (d.att || {})) {
+    const row = d.att[eid] || {}, next = {};
+    for (const pid in row) if (row[pid] === 1 && byId.get(String(pid))) next[byId.get(String(pid))] = 1;
+    if (Object.keys(next).length) att[eid] = next;
+  }
+  const events = {};
+  for (const eid in (d.events || {})) {
+    const ev = d.events[eid] || {};
+    const guests = (ev.guests || []).filter(g => g && g.alias).map(g => ({ alias: g.alias }));
+    const item = { guestCount: guests.length, guests };
+    if (ev.type === 'training' || ev.type === 'match') item.isTraining = ev.type !== 'match';
+    if (ev.status === 'off') item.off = true;
+    events[eid] = item;
+  }
+  const exercises = (d.exercises || []).filter(e => e && e.id).map(e => ({
+    id: e.id, name: e.name || '', cat: e.cat || '', sub: e.sub || '', dur: +e.dur || 0, desc: e.desc || '',
+  }));
+  const trainings = (d.trainings || []).filter(t => t && t.id).map(t => ({
+    id: t.id,
+    date: t.date || '',
+    eventId: t.eventId || null,
+    items: (t.items || []).map(it => {
+      const item = { ex: it && it.ex ? String(it.ex) : '', dur: Math.max(0, Math.round(+(it && it.dur) || 0)), who: ghWhoAliases(it && it.who, byId) };
+      const nx = it && it.newExercise;
+      if (nx && nx.name) item.newExercise = { name: String(nx.name), cat: String(nx.cat || ''), sub: String(nx.sub || ''), dur: +nx.dur || 0, desc: String(nx.desc || '') };
+      return item;
+    }),
+  }));
+  const cal = list => (list || []).filter(e => e && e.id != null).map(e => ({ id: e.id, start: e.start, end: e.end, isTraining: ghIsTraining(e) }));
+  return {
+    players, att, events, exercises, trainings,
+    icsCache: cal(d.icsCache), manualEvents: cal(d.manualEvents),
+    syncedAt: new Date().toISOString(),
+  };
+}
+function ghNameForAlias(d, token, eventId) {
+  const key = String(token || '');
+  const players = (d && d.players) || [];
+  const p = players.find(x => x && (x.id === key || x.alias === key));
+  if (p && p.name) return p.name;
+  const events = (d && d.events) || {};
+  const from = ev => {
+    const g = ev && ev.guests && ev.guests.find(x => x && (x.id === key || x.alias === key));
+    return g && g.name ? g.name : '';
+  };
+  if (eventId && events[eventId]) { const n = from(events[eventId]); if (n) return n; }
+  for (const k in events) { const n = from(events[k]); if (n) return n; }
+  return key;
+}
+function ghResolveWho(who, roster) {
+  if (!Array.isArray(who)) return who || 'all';
+  if (!roster) return who.slice();
+  const players = roster.players || [], guests = roster.guests || [], out = [];
+  for (const token of who) {
+    const p = players.find(x => x && (x.alias === token || x.id === token));
+    if (p && p.id) { out.push(p.id); continue; }
+    const g = guests.find(x => x && (x.alias === token || x.id === token));
+    if (g && g.id) { out.push(g.id); continue; }
+    if (token) out.push(String(token));
+  }
+  return out.length ? out : 'all';
+}
+async function ghEncrypt(plaintext, passphrase) {
+  const enc = new TextEncoder();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const keyMat = await crypto.subtle.importKey('raw', enc.encode(String(passphrase)), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: GH_ITER, hash: 'SHA-256' },
+    keyMat, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(String(plaintext))));
+  return { v: 1, alg: 'AES-256-GCM', kdf: 'PBKDF2-SHA256', iter: GH_ITER, salt: b64FromBytes(salt), iv: b64FromBytes(iv), ct: b64FromBytes(ct) };
+}
+async function ghDecrypt(env, passphrase) {
+  if (!env || env.v !== 1 || env.alg !== 'AES-256-GCM' || env.kdf !== 'PBKDF2-SHA256') throw new Error('format');
+  const iter = env.iter;
+  if (!Number.isInteger(iter) || iter < 100000 || iter > 2000000) throw new Error('kdf');
+  const salt = bytesFromB64(env.salt), iv = bytesFromB64(env.iv), ct = bytesFromB64(env.ct);
+  if (salt.length < 16 || iv.length !== 12 || !ct.length || ct.length > 8 * 1024 * 1024) throw new Error('size');
+  const keyMat = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(passphrase)), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
+    keyMat, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+  return new TextDecoder().decode(plain);
+}
+function ghSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function ghReqInit(token, extra) {
+  const headers = {
+    Authorization: 'Bearer ' + token,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (extra && extra.json) headers['Content-Type'] = 'application/json';
+  const opt = {
+    method: (extra && extra.method) || 'GET',
+    headers,
+    cache: 'no-store',
+    referrerPolicy: 'no-referrer',
+    credentials: 'omit',
+    redirect: 'error',
+  };
+  if (extra && extra.body != null) opt.body = extra.body;
+  return opt;
+}
+async function ghFetchRetry(fetchFn, sleep, url, token, extra) {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const res = await fetchFn(url, ghReqInit(token, extra));
+      if (res && res.status >= 500 && i < 2) { await sleep(200 * (i + 1)); continue; }
+      return res;
+    } catch (e) {
+      if (i < 2) { await sleep(200 * (i + 1)); continue; }
+      return null;
+    }
+  }
+  return null;
+}
+async function ghGuardRepo(cred, deps) {
+  deps = deps || {};
+  const fetchFn = deps.fetch || fetch;
+  const sleep = deps.sleep || ghSleep;
+  const repo = parseGhRepo(cred && cred.repo);
+  if (!repo) return { ok: false, error: 'Repository als owner/name angeben' };
+  if (repo.full === GH_APP_REPO) return { ok: false, error: 'Das App-Repository Fischeld/coach wird nie verwendet' };
+  if (!cred.token) return { ok: false, error: 'Token fehlt' };
+  if (deps.online === false) return { ok: false, error: 'Offline – Repository wurde nicht geprüft. Nichts gespeichert.' };
+  const root = GH_API + '/repos/' + encodeURIComponent(repo.owner) + '/' + encodeURIComponent(repo.name);
+  const res = await ghFetchRetry(fetchFn, sleep, root, cred.token);
+  if (!res) return { ok: false, error: 'Offline oder GitHub nicht erreichbar' };
+  if (res.status === 401 || res.status === 403) return { ok: false, error: 'Token abgelehnt oder ohne Zugriff' };
+  if (res.status === 404) return { ok: false, error: 'Repository nicht gefunden' };
+  if (res.status !== 200) return { ok: false, error: 'Repository-Abfrage fehlgeschlagen' };
+  let info = null;
+  try { info = await res.json(); } catch (e) { info = null; }
+  const why = ghRepoGuard(repo.full, info);
+  if (why) return { ok: false, error: why };
+  return { ok: true, repo, root };
+}
+async function ghPutFile(fetchFn, sleep, root, token, text) {
+  const url = root + '/contents/' + GH_FILE;
+  let contentB64;
+  try { contentB64 = b64FromBytes(new TextEncoder().encode(text)); }
+  catch (e) { return { ok: false, error: 'Datenstand konnte nicht gepackt werden' }; }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const cur = await ghFetchRetry(fetchFn, sleep, url, token);
+    if (!cur) return { ok: false, error: 'Offline oder GitHub nicht erreichbar' };
+    let sha = '';
+    if (cur.status === 200) {
+      let j = null;
+      try { j = await cur.json(); } catch (e) { return { ok: false, error: 'Dateiabfrage fehlgeschlagen' }; }
+      sha = j && typeof j.sha === 'string' ? j.sha : '';
+      if (!/^[a-f0-9]{40}$/i.test(sha)) return { ok: false, error: 'Dateiabfrage ohne Prüfsumme' };
+    } else if (cur.status !== 404) {
+      if (cur.status === 401 || cur.status === 403) return { ok: false, error: 'Token darf die Datei nicht lesen' };
+      return { ok: false, error: 'Dateiabfrage fehlgeschlagen' };
+    }
+    const body = { message: 'VolleyCoach Datenstand (verschlüsselt)', content: contentB64 };
+    if (sha) body.sha = sha;
+    let put = null;
+    try { put = await fetchFn(url, ghReqInit(token, { method: 'PUT', json: true, body: JSON.stringify(body) })); }
+    catch (e) {
+      if (attempt < 2) { await sleep(250 * (attempt + 1)); continue; }
+      return { ok: false, error: 'Offline oder GitHub nicht erreichbar' };
+    }
+    if (put.status === 200 || put.status === 201) return { ok: true };
+    if (put.status === 401 || put.status === 403) return { ok: false, error: 'Token darf dieses Repository nicht beschreiben' };
+    if ((put.status === 409 || put.status === 422 || put.status >= 500) && attempt < 2) { await sleep(250 * (attempt + 1)); continue; }
+    if (put.status === 409 || put.status === 422) return { ok: false, error: 'Konflikt beim Schreiben' };
+    return { ok: false, error: 'Upload fehlgeschlagen' };
+  }
+  return { ok: false, error: 'Upload fehlgeschlagen' };
+}
+async function ghGetFile(fetchFn, sleep, root, token) {
+  const url = root + '/contents/' + GH_REC_FILE;
+  const res = await ghFetchRetry(fetchFn, sleep, url, token);
+  if (!res) return { ok: false, error: 'Offline oder GitHub nicht erreichbar' };
+  if (res.status === 404) return { ok: true, missing: true, text: '' };
+  if (res.status === 401 || res.status === 403) return { ok: false, error: 'Token darf die Datei nicht lesen' };
+  if (res.status !== 200) return { ok: false, error: 'Empfehlungen konnten nicht geladen werden' };
+  let j = null;
+  try { j = await res.json(); } catch (e) { return { ok: false, error: 'Empfehlungen konnten nicht gelesen werden' }; }
+  if (!j || j.encoding !== 'base64' || typeof j.content !== 'string') return { ok: false, error: 'Unerwartetes Dateiformat' };
+  if (j.content.length > 3000000) return { ok: false, error: 'Datei zu groß' };
+  try { return { ok: true, missing: false, text: new TextDecoder().decode(bytesFromB64(j.content)) }; }
+  catch (e) { return { ok: false, error: 'Datei konnte nicht gelesen werden' }; }
+}
+async function ghExchange(cred, deps) {
+  deps = deps || {};
+  const guard = await ghGuardRepo(cred, deps);
+  if (!guard.ok) return { ok: false, error: guard.error, uploaded: false, recommendedMissing: false, recommendedText: '' };
+  const fetchFn = deps.fetch || fetch;
+  const sleep = deps.sleep || ghSleep;
+  let uploaded = false, uploadError = '';
+  if (deps.upload != null) {
+    const put = await ghPutFile(fetchFn, sleep, guard.root, cred.token, String(deps.upload));
+    uploaded = !!put.ok;
+    if (!put.ok) uploadError = put.error || 'Upload fehlgeschlagen';
+  }
+  let recommendedText = '', recommendedMissing = false, pullError = '';
+  if (deps.pull) {
+    const got = await ghGetFile(fetchFn, sleep, guard.root, cred.token);
+    if (got.missing) recommendedMissing = true;
+    else if (!got.ok) pullError = got.error || 'Empfehlungen konnten nicht geladen werden';
+    else recommendedText = got.text || '';
+  }
+  const error = uploadError || pullError;
+  return { ok: !error, error, uploaded, recommendedMissing, recommendedText };
+}
+function ghNormWho(who) {
+  if (who === 'all' || who == null || who === '') return 'all';
+  if (!Array.isArray(who)) return 'all';
+  const ids = [];
+  for (const x of who) {
+    const s = String(x == null ? '' : x).slice(0, 40);
+    if (s) ids.push(s);
+    if (ids.length >= 40) break;
+  }
+  return ids.length ? ids : 'all';
+}
+function ghNormNewEx(nx) {
+  if (!nx || typeof nx !== 'object' || !nx.name) return null;
+  return {
+    name: String(nx.name).slice(0, 200),
+    cat: String(nx.cat || 'Allgemein').slice(0, 80),
+    sub: String(nx.sub || '').slice(0, 80),
+    dur: Math.max(0, Math.min(300, Math.round(+nx.dur || 0))),
+    desc: String(nx.desc || '').slice(0, 4000),
+  };
+}
+function ghNormItem(it) {
+  if (!it || typeof it !== 'object') return null;
+  const nx = ghNormNewEx(it.newExercise);
+  const ex = it.ex ? String(it.ex).slice(0, 80) : '';
+  if (!ex && !nx) return null;
+  const item = { ex, dur: Math.max(0, Math.min(300, Math.round(+it.dur || (nx && nx.dur) || 0))), who: ghNormWho(it.who) };
+  if (nx) item.newExercise = nx;
+  return item;
+}
+function ghParseRecommendations(text) {
+  let parsed;
+  try { parsed = JSON.parse(text); } catch (e) { return { ok: false, error: 'Empfehlungen sind kein gültiges JSON' }; }
+  const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.plans) ? parsed.plans : null);
+  if (!list) return { ok: false, error: 'Empfehlungen haben das falsche Format' };
+  const plans = [];
+  for (const p of list) {
+    if (!p || typeof p !== 'object' || !p.id || !p.title) continue;
+    if (p.source && p.source !== 'remi') continue;
+    const items = [];
+    for (const it of (Array.isArray(p.items) ? p.items : [])) {
+      const n = ghNormItem(it);
+      if (n) items.push(n);
+      if (items.length >= 40) break;
+    }
+    plans.push({
+      id: String(p.id).slice(0, 80),
+      title: String(p.title).slice(0, 200),
+      date: typeof p.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.date) ? p.date : '',
+      eventId: p.eventId ? String(p.eventId).slice(0, 120) : null,
+      note: typeof p.note === 'string' ? p.note.slice(0, 4000) : '',
+      items,
+      source: 'remi',
+      createdAt: typeof p.createdAt === 'string' ? p.createdAt.slice(0, 40) : '',
+      rationale: typeof p.rationale === 'string' ? p.rationale.slice(0, 2000) : '',
+    });
+    if (plans.length >= 30) break;
+  }
+  return { ok: true, plans };
+}
+function ghFilterDismissed(plans, ids) {
+  const gone = new Set(ids || []);
+  return (plans || []).filter(p => p && p.id && !gone.has(p.id));
+}
+function ghAlreadyAdopted(trainings, planId) {
+  const id = String(planId || '');
+  return (trainings || []).some(t => t && t.origin === 'remi' && t.adoptedFrom === id);
+}
+function ghExerciseFromInline(nx, newId) {
+  const n = ghNormNewEx(nx) || { name: 'Übung', cat: 'Allgemein', sub: '', dur: 0, desc: '' };
+  return { id: String(newId()), name: n.name, cat: n.cat || 'Allgemein', sub: n.sub || 'Allgemein', dur: n.dur || 0, desc: n.desc || '', link: '' };
+}
+function ghAdoptPlan(plan, trainings, exercises, newId, roster) {
+  const existing = Array.isArray(trainings) ? trainings : [];
+  const used = new Set(existing.map(t => t && t.id).filter(Boolean));
+  let id = String(newId());
+  let n = 0;
+  while (used.has(id) && n++ < 6) id = String(newId());
+  if (used.has(id)) id = 'r-' + id + '-' + n;
+  const exs = Array.isArray(exercises) ? exercises : [];
+  const items = ((plan && plan.items) || []).map(it => {
+    let who = ghNormWho(it && it.who);
+    if (Array.isArray(who)) who = ghResolveWho(who, roster);
+    const dur = Math.max(0, Math.min(300, Math.round(+(it && it.dur) || 0)));
+    const ex = it && it.ex ? String(it.ex) : '';
+    if (ex && exs.some(e => e && e.id === ex)) return { ex, dur, who };
+    const nx = it && ghNormNewEx(it.newExercise);
+    if (nx) {
+      const hit = exs.find(e => e && e.name && String(e.name).toLowerCase() === nx.name.toLowerCase());
+      if (hit) return { ex: hit.id, dur: dur || hit.dur || nx.dur || 0, who };
+      return { ex: '', dur: dur || nx.dur || 0, who, newExercise: { name: nx.name, cat: nx.cat, sub: nx.sub, dur: nx.dur, desc: nx.desc } };
+    }
+    return { ex, dur, who };
+  });
+  return {
+    id, title: String((plan && plan.title) || 'Training').slice(0, 200), date: (plan && plan.date) || '',
+    eventId: (plan && plan.eventId) || null, note: (plan && plan.note) || '', rationale: (plan && plan.rationale) || '',
+    origin: 'remi', adoptedFrom: String(plan && plan.id || ''), items,
+  };
+}
+async function ghFinishSetup(b64url, passphrase, deps) {
+  if (!passphrase) return { ok: false, error: 'Passphrase fehlt.' };
+  let env;
+  try { env = JSON.parse(utf8FromB64url(b64url)); }
+  catch (e) { return { ok: false, error: 'Der Einrichtungslink ist ungültig.' }; }
+  let plain;
+  try { plain = await ghDecrypt(env, passphrase); }
+  catch (e) { return { ok: false, error: 'Die Passphrase stimmt nicht.' }; }
+  let obj;
+  try { obj = JSON.parse(plain); } catch (e) { return { ok: false, error: 'Der Einrichtungslink ist ungültig.' }; }
+  const repo = obj && String(obj.repo || '').trim();
+  const token = obj && String(obj.token || '').trim();
+  if (!repo || !token || token.length > 500 || repo.length > 150) return { ok: false, error: 'Der Einrichtungslink ist ungültig.' };
+  const guard = await ghGuardRepo({ repo, token }, deps || {});
+  if (!guard.ok) return { ok: false, error: guard.error };
+  return { ok: true, cred: { repo, token, pass: String(passphrase), on: true } };
+}
+/* GHSYNC-LIB-END */
+
+const GH_CRED_KEY = 'vbcoach.ghcred';
+const GH_STAT_KEY = 'vbcoach.ghstatus';
+const REMI_DISMISS_KEY = 'vbcoach.remi.dismissed';
+let remiPlans = [];
+let ghTimer = null, ghSoon = null, ghBusy = false, ghQueued = false, ghQueuedPull = false, ghPhase = '', vcSetupBusy = false;
+
+function fileJson(pretty) {
+  try { stripSyncSecrets(data); } catch (e) {}
+  return JSON.stringify(data, null, pretty ? 1 : undefined);
+}
+function ghLoadCred() {
+  try {
+    const c = JSON.parse(localStorage.getItem(GH_CRED_KEY) || '{}');
+    return { repo: String(c.repo || ''), token: String(c.token || ''), pass: String(c.pass || ''), on: !!c.on };
+  } catch (e) { return { repo: '', token: '', pass: '', on: false }; }
+}
+function ghSaveCred(c) {
+  try { localStorage.setItem(GH_CRED_KEY, JSON.stringify({ repo: String(c.repo || ''), token: String(c.token || ''), pass: String(c.pass || ''), on: !!c.on })); } catch (e) {}
+}
+function ghLoadStatus() {
+  try {
+    const s = JSON.parse(localStorage.getItem(GH_STAT_KEY) || '{}');
+    return { at: +s.at || 0, error: String(s.error || ''), recCount: +s.recCount || 0, recError: String(s.recError || '') };
+  } catch (e) { return { at: 0, error: '', recCount: 0, recError: '' }; }
+}
+function ghStoreStatus(patch) {
+  const cur = ghLoadStatus();
+  const next = {
+    at: patch.at != null ? patch.at : cur.at,
+    error: patch.error != null ? patch.error : cur.error,
+    recCount: patch.recCount != null ? patch.recCount : cur.recCount,
+    recError: patch.recError != null ? patch.recError : cur.recError,
+  };
+  const cred = ghLoadCred();
+  next.error = ghScrub(next.error, cred);
+  next.recError = ghScrub(next.recError, cred);
+  if (next.recError && next.recError === next.error) next.recError = '';
+  try { localStorage.setItem(GH_STAT_KEY, JSON.stringify(next)); } catch (e) {}
+  ghPaintStatus();
+}
+function ghPaintStatus() {
+  const el = $('gh-status');
+  if (!el) return;
+  const s = ghLoadStatus(), c = ghLoadCred();
+  let line = (c.on ? '' : 'Aus · ') + 'Zuletzt synchronisiert: ' + (s.at ? fmtTime(s.at) : 'noch nie');
+  if (ghPhase) line += ' · ' + ghPhase;
+  if (c.on && !s.recError && s.recCount) line += ' · Empfehlungen: ' + s.recCount;
+  let html = esc(line);
+  if (s.error) html += '<br><span style="color:var(--no)">Fehler: ' + esc(s.error) + '</span>';
+  if (s.recError) html += '<br><span style="color:var(--no)">Empfehlungen: ' + esc(s.recError) + '</span>';
+  el.innerHTML = html;
+}
+function ghSettingsHtml() {
+  const c = ghLoadCred();
+  return `<h3>Automatische Synchronisation</h3>
+    <p class="small" style="margin:0">Spieler, Anwesenheit und Trainings werden verschlüsselt in ein <b>privates</b> Repository geschrieben. Empfehlungen von Remi werden von dort gelesen. Videos und Zugangsdaten bleiben auf dem Gerät. Öffentliche Repositories und dieses App-Repository werden abgelehnt.</p>
+    <div class="seg" id="gh-on" style="margin-top:10px">
+      <button data-a="ghToggle" data-v="0" class="${c.on ? '' : 'on'}">Aus</button>
+      <button data-a="ghToggle" data-v="1" class="${c.on ? 'on' : ''}">An</button>
+    </div>
+    <label class="f">Privates Repository<input class="in-f" id="gh-repo" value="${esc(c.repo)}" placeholder="owner/coach-data" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+    <label class="f">Token<input class="in-f" id="gh-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${c.token ? 'gespeichert – nur zum Ändern' : 'github_pat_…'}"></label>
+    <label class="f">Passphrase<input class="in-f" id="gh-pass" type="password" autocomplete="new-password" placeholder="${c.pass ? 'gespeichert – nur zum Ändern' : 'langer, einzigartiger Satz'}"></label>
+    <p class="tiny muted">Leere Felder behalten den gespeicherten Wert. Mindestens 8 Zeichen. Oder den Einrichtungslink öffnen und nur die Passphrase eintippen.</p>
+    <button class="btn primary block" data-a="ghSave">Speichern</button>
+    <button class="btn block" data-a="ghNow">Jetzt synchronisieren</button>
+    <button class="btn block danger" data-a="ghClear">Zugangsdaten löschen</button>
+    <p class="tiny muted" id="gh-status" style="white-space:pre-wrap"></p>`;
+}
+function ghReadForm() {
+  const cur = ghLoadCred();
+  if (!$('gh-repo')) return cur;
+  const tokenIn = $('gh-token').value.trim();
+  const passIn = $('gh-pass').value.trim();
+  return {
+    repo: $('gh-repo').value.trim(),
+    token: tokenIn || cur.token,
+    pass: passIn || cur.pass,
+    on: !!document.querySelector('#gh-on button.on[data-v="1"]'),
+  };
+}
+function ghApplyForm() {
+  const next = ghReadForm();
+  const parsed = parseGhRepo(next.repo);
+  if (next.repo && !parsed) { toast('Repository als owner/name eintragen'); return null; }
+  if (parsed && parsed.full === GH_APP_REPO) { toast('Das öffentliche App-Repository ist gesperrt'); return null; }
+  if (next.on) {
+    if (!parsed) { toast('Repository als owner/name eintragen'); return null; }
+    if (!next.token) { toast('Token fehlt'); return null; }
+    if (next.pass.length < 8) { toast('Bitte eine längere Passphrase'); return null; }
+    if (next.pass === next.token) { toast('Passphrase und Token müssen verschieden sein'); return null; }
+  }
+  ghSaveCred(next);
+  if (!next.on) { clearTimeout(ghTimer); clearTimeout(ghSoon); remiPlans = []; }
+  return next;
+}
+ACTIONS.ghToggle = el => { el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
+ACTIONS.ghSave = () => {
+  const next = ghApplyForm();
+  if (!next) return;
+  toast(next.on ? 'Synchronisation an' : 'Gespeichert');
+  ACTIONS.settings();
+  if (next.on) ghSyncSoon();
+};
+ACTIONS.ghNow = async () => {
+  const next = ghApplyForm();
+  if (!next) return;
+  if (!next.on) { toast('Synchronisation ist aus'); return; }
+  ACTIONS.settings();
+  await runGhSync(true, true);
+};
+ACTIONS.ghClear = () => sheet(`${sheetHead('Zugangsdaten löschen?')}<p>Token und Passphrase werden nur auf diesem Gerät entfernt. Die Datei im Repository bleibt.</p><button class="btn block danger" data-a="ghClearYes">Endgültig löschen</button><button class="btn block" data-a="settings">Abbrechen</button>`);
+ACTIONS.ghClearYes = () => {
+  try { localStorage.removeItem(GH_CRED_KEY); localStorage.removeItem(GH_STAT_KEY); } catch (e) {}
+  remiPlans = [];
+  clearTimeout(ghTimer); clearTimeout(ghSoon);
+  ghPhase = '';
+  toast('Zugangsdaten gelöscht');
+  ACTIONS.settings();
+};
+function scheduleGhSync() {
+  if (!ghLoadCred().on) return;
+  clearTimeout(ghTimer);
+  ghTimer = setTimeout(() => { ghTimer = null; runGhSync(false); }, 10000);
+}
+function ghSyncSoon() {
+  if (!ghLoadCred().on) return;
+  clearTimeout(ghSoon);
+  ghSoon = setTimeout(() => { ghSoon = null; runGhSync(true); }, 1500);
+}
+function ghMaybeRender() {
+  const ae = document.activeElement;
+  if (ae && ae.closest && ae.closest('#app') && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+  render();
+}
+async function runGhSync(pull, manual) {
+  const c = ghLoadCred();
+  if (!c.on) return;
+  if (ghBusy) { ghQueued = true; if (pull) ghQueuedPull = true; return; }
+  const parsed = parseGhRepo(c.repo);
+  if (!parsed || !c.token || !c.pass) return;
+  if (parsed.full === GH_APP_REPO) { ghStoreStatus({ error: 'Das App-Repository Fischeld/coach wird nie verwendet' }); return; }
+  if (!crypto || !crypto.subtle) { ghStoreStatus({ error: 'Verschlüsselung nicht verfügbar' }); return; }
+  ghBusy = true;
+  clearTimeout(ghTimer); ghTimer = null;
+  clearTimeout(ghSoon); ghSoon = null;
+  ghPhase = 'läuft …';
+  ghPaintStatus();
+  try {
+    const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+    if (!online) { ghStoreStatus({ error: 'Offline' }); return; }
+    if (ensureAliases(data)) { dirty = true; await flush(); }
+    const plain = JSON.stringify(ghSnapshot(data));
+    if (c.token.length >= 8 && plain.includes(c.token)) { ghStoreStatus({ error: 'Sync abgebrochen' }); return; }
+    if (c.pass.length >= 12 && plain.includes(c.pass)) { ghStoreStatus({ error: 'Sync abgebrochen' }); return; }
+    const envelope = await ghEncrypt(plain, c.pass);
+    const res = await ghExchange(c, { fetch, online: true, upload: JSON.stringify(envelope), pull: !!pull });
+    const patch = {};
+    if (res.uploaded) { patch.at = Date.now(); patch.error = ''; }
+    else patch.error = res.error || 'Sync fehlgeschlagen';
+    if (pull) {
+      if (res.recommendedMissing) { remiPlans = []; patch.recCount = 0; patch.recError = ''; }
+      else if (res.recommendedText) {
+        try {
+          const recPlain = await ghDecrypt(JSON.parse(res.recommendedText), c.pass);
+          const parsedRec = ghParseRecommendations(recPlain);
+          if (!parsedRec.ok) patch.recError = parsedRec.error;
+          else {
+            remiPlans = parsedRec.plans;
+            patch.recCount = ghFilterDismissed(remiPlans, remiDismissedIds()).length;
+            patch.recError = '';
+          }
+        } catch (e) { patch.recError = 'Empfehlungen konnten nicht entschlüsselt werden.'; }
+      } else patch.recError = res.error || 'Empfehlungen konnten nicht geladen werden';
+    }
+    ghStoreStatus(patch);
+    if (pull) ghMaybeRender();
+    if (manual && res.uploaded && !(patch.recError)) toast('Synchronisiert');
+    else if (manual && !res.uploaded) toast('Sync fehlgeschlagen');
+    else if (manual && patch.recError) toast('Empfehlungen nicht lesbar');
+  } catch (e) {
+    ghStoreStatus({ error: 'Sync fehlgeschlagen' });
+    if (manual) toast('Sync fehlgeschlagen');
+  } finally {
+    ghBusy = false;
+    ghPhase = '';
+    ghPaintStatus();
+    if (ghQueued) {
+      const again = ghQueuedPull;
+      ghQueued = false; ghQueuedPull = false;
+      if (again) ghSyncSoon(); else scheduleGhSync();
+    }
+  }
+}
+function vcSetupSheet(err) {
+  sheet(`${sheetHead('Synchronisation einrichten')}
+    <p class="small" style="margin-top:0">Nur die Passphrase eingeben. Repository und Token sind verschlüsselt und werden danach nur auf diesem Gerät gespeichert.</p>
+    <label class="f">Passphrase<input class="in-f" id="vc-pass" type="password" autocomplete="current-password"></label>
+    ${err ? `<p class="small" style="color:var(--no);white-space:pre-wrap">${esc(err)}</p>` : ''}
+    <div style="height:12px"></div>
+    <button class="btn primary block" data-a="vcSetupGo">Einrichten</button>
+    <button class="btn block" data-a="settings">Stattdessen manuell eintragen</button>
+    <button class="btn block" data-a="vcSetupCancel">Abbrechen</button>`,
+  s => {
+    const inp = s.querySelector('#vc-pass');
+    if (!inp) return;
+    inp.focus();
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') ACTIONS.vcSetupGo(); });
+  });
+}
+ACTIONS.vcSetupCancel = () => { window.__vcSetup = ''; vcSetupBusy = false; closeSheet(); };
+ACTIONS.vcSetupGo = async () => {
+  if (vcSetupBusy) return;
+  const inp = $('vc-pass');
+  const pass = inp ? inp.value : '';
+  const blob = window.__vcSetup || '';
+  if (!blob) return closeSheet();
+  if (!pass) return vcSetupSheet('Passphrase fehlt.');
+  vcSetupBusy = true;
+  const btn = document.querySelector('[data-a="vcSetupGo"]');
+  if (btn) btn.textContent = 'Wird geprüft …';
+  let res;
+  try { res = await ghFinishSetup(blob, pass, { fetch, online: typeof navigator === 'undefined' || navigator.onLine !== false }); }
+  catch (e) { vcSetupBusy = false; return vcSetupSheet('Die Passphrase stimmt nicht.'); }
+  vcSetupBusy = false;
+  if (!res || !res.ok) return vcSetupSheet((res && res.error) || 'Die Passphrase stimmt nicht.');
+  ghSaveCred(res.cred);
+  window.__vcSetup = '';
+  closeSheet();
+  toast('Synchronisation eingerichtet');
+  runGhSync(true, true);
+};
+
+function remiDismissedIds() {
+  try { const a = JSON.parse(localStorage.getItem(REMI_DISMISS_KEY) || '[]'); return Array.isArray(a) ? a.map(String) : []; }
+  catch (e) { return []; }
+}
+function remiDismiss(id) {
+  const a = remiDismissedIds();
+  if (!a.includes(String(id))) a.push(String(id));
+  try { localStorage.setItem(REMI_DISMISS_KEY, JSON.stringify(a.slice(-200))); } catch (e) {}
+}
+function remiVisible() { return ghFilterDismissed(remiPlans, remiDismissedIds()); }
+function remiById(id) { return remiPlans.find(p => p.id === id) || null; }
+function whoText(who, eventId) {
+  if (!Array.isArray(who) || !who.length) return 'Für alle';
+  return who.map(id => ghNameForAlias(data, id, eventId)).filter(Boolean).join(', ') || 'Für alle';
+}
+function remiCard(p) {
+  const d = p.date ? new Date(p.date + 'T12:00') : null;
+  const ok = d && !isNaN(+d);
+  return `<div class="card remi-card" style="margin-bottom:8px"><button class="row" data-a="remiOpen" data-id="${esc(p.id)}">
+    <div class="date">${ok ? `<span>${WD[d.getDay()]}</span><b>${d.getDate()}</b>` : '<b>—</b>'}</div>
+    <div class="grow"><div class="ell" style="font-weight:650">${esc(p.title)}</div>
+    <div class="small muted"><span class="remi-badge">Empfohlen von Remi</span> · ${p.items.length} Übungen · ${planDur(p)} Min.</div></div>
+    <span class="muted">›</span></button></div>`;
+}
+function remiEventBlock(id) {
+  const list = remiVisible().filter(p => p.eventId && p.eventId === id);
+  if (!list.length) return '';
+  return `<h3>Empfohlen von Remi</h3>` + list.map(p => `<button class="btn block remi-card" data-a="remiOpen" data-id="${esc(p.id)}"><span class="remi-badge">Empfohlen von Remi</span> ${esc(p.title)}</button>`).join('');
+}
+function remiSheet(id) {
+  const p = remiById(id);
+  if (!p) return closeSheet();
+  const d = p.date ? new Date(p.date + 'T12:00') : null;
+  const when = d && !isNaN(+d) ? dstr(d) : 'Ohne Datum';
+  const items = p.items.map((it, i) => {
+    const lib = it.ex ? data.exercises.find(e => e.id === it.ex) : null;
+    const nx = !lib && it.newExercise ? it.newExercise : null;
+    const known = !!(nx && data.exercises.some(e => e.name.toLowerCase() === nx.name.toLowerCase()));
+    const e = lib || nx || { name: 'Übung nicht in der Bibliothek', cat: '', sub: '', desc: '' };
+    return `<div class="item"><div class="t"><div class="n">${i + 1}</div><div class="grow"><div style="font-weight:650">${esc(e.name)}</div><div class="tiny muted">${esc([e.cat, e.sub].filter(Boolean).join(' · '))}${it.dur ? ' · ' + it.dur + ' Min.' : ''} · ${esc(whoText(it.who, p.eventId))}</div></div></div>
+      ${nx && nx.desc ? `<p class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(nx.desc)}</p>` : ''}
+      ${nx && !known ? `<button class="btn block" data-a="remiAddEx" data-id="${esc(p.id)}" data-i="${i}">In die Bibliothek</button>` : ''}
+      ${nx && known ? '<p class="tiny muted">Schon in der Bibliothek. Beim Übernehmen wird sie verknüpft.</p>' : ''}</div>`;
+  }).join('');
+  const adopted = ghAlreadyAdopted(data.trainings, p.id);
+  sheet(`${sheetHead(p.title)}
+    <div style="margin-bottom:8px"><span class="remi-badge">Empfohlen von Remi</span></div>
+    <p class="small muted" style="margin-top:0">${esc(when)}${p.eventId ? ' · verknüpfter Termin' : ''}</p>
+    ${p.rationale ? `<p class="small" style="white-space:pre-wrap">${esc(p.rationale)}</p>` : ''}
+    ${p.note ? `<p class="small" style="white-space:pre-wrap">${esc(p.note)}</p>` : ''}
+    <p class="tiny muted">Nur zum Lesen. Deine eigenen Trainings bleiben unverändert, bis du eines übernimmst.</p>
+    ${items || '<div class="empty">Keine Übungen in diesem Vorschlag.</div>'}
+    ${adopted ? '<p class="small">Bereits als eigenes Training gespeichert.</p>' : `<button class="btn primary block" data-a="remiAdopt" data-id="${esc(p.id)}">Als eigenes Training übernehmen</button>`}
+    <button class="btn block" data-a="remiDismiss" data-id="${esc(p.id)}">Ausblenden</button>`);
+}
+ACTIONS.remiOpen = el => remiSheet(el.dataset.id);
+ACTIONS.remiDismiss = el => {
+  remiDismiss(el.dataset.id);
+  ghStoreStatus({ recCount: remiVisible().length });
+  closeSheet(); render(); toast('Empfehlung ausgeblendet');
+};
+ACTIONS.remiAdopt = el => {
+  const p = remiById(el.dataset.id);
+  if (!p) return;
+  if (ghAlreadyAdopted(data.trainings, p.id)) return toast('Bereits übernommen');
+  const guests = (p.eventId && data.events[p.eventId] && data.events[p.eventId].guests) || [];
+  const t = ghAdoptPlan(p, data.trainings, data.exercises, uid, { players: data.players, guests });
+  if (data.trainings.some(x => x.id === t.id)) return toast('Konnte nicht übernehmen');
+  data.trainings.push(t);
+  save();
+  toast('Als eigenes Training übernommen');
+  ui.tab = 'plan'; ui.trainId = t.id; closeSheet(); render();
+};
+ACTIONS.remiAddEx = el => {
+  const p = remiById(el.dataset.id);
+  const it = p && p.items[+el.dataset.i];
+  const nx = it && it.newExercise;
+  if (!nx) return;
+  if (data.exercises.some(e => e.name.toLowerCase() === nx.name.toLowerCase())) return toast('Schon in der Bibliothek');
+  data.exercises.push(ghExerciseFromInline(nx, uid));
+  save();
+  toast('In die Bibliothek übernommen');
+  remiSheet(p.id);
+};
+ACTIONS.planAddInline = el => {
+  const t = data.trainings.find(x => x.id === ui.trainId);
+  if (!t) return;
+  const it = t.items[+el.dataset.i];
+  if (!it || !it.newExercise) return;
+  let ex = data.exercises.find(e => e.name.toLowerCase() === it.newExercise.name.toLowerCase());
+  if (!ex) { ex = ghExerciseFromInline(it.newExercise, uid); data.exercises.push(ex); }
+  it.ex = ex.id;
+  delete it.newExercise;
+  save(); render(); toast('In die Bibliothek übernommen');
 };
 </script>
 </body>
