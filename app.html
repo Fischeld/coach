@@ -367,6 +367,21 @@ button, .chip, .tile, .tp, input, a { touch-action: manipulation; }
 .ring { width: 58px; height: 58px; flex: none; }
 .tip { display: block; width: 100%; text-align: left; font-size: 13px; color: var(--muted); background: var(--card2); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; min-height: 44px; }
 .fold { margin: 0 0 8px; }
+.sug { padding: 14px 16px; margin-bottom: 14px; }
+details.sug > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+details.sug > summary::-webkit-details-marker { display: none; }
+details.sug[open] .attdd-c { transform: rotate(90deg); }
+.sbar { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 13px; }
+.sbar-l { width: 38px; font-weight: 750; color: var(--muted); font-size: 12px; }
+.sbar-t { flex: 1; height: 8px; border-radius: 99px; background: var(--card2); overflow: hidden; }
+.sbar-t i { display: block; height: 100%; border-radius: 99px; background: var(--train, #22c55e); }
+.sbar-t i.lo { background: #ef4444; } .sbar-t i.mid { background: var(--gold, #eab308); }
+.sbar b { width: 24px; text-align: right; font-size: 13px; }
+.sug-r { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
+.sug-r > button.grow { text-align: left; min-width: 0; }
+.mini-b.add { color: var(--accent); font-size: 20px; font-weight: 700; }
+.frow { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 15px; }
+.fseg { width: 190px; flex: none; } .fseg button { padding: 7px 2px; font-size: 12px; letter-spacing: -1px; }
 details.attdd { margin-top: 10px; border-top: 1px solid var(--line); }
 details.attdd > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 2px; font-weight: 720; font-size: 16px; cursor: pointer; }
 details.attdd > summary::-webkit-details-marker { display: none; }
@@ -1330,6 +1345,77 @@ function suggestPositions(ex) {
   if (ex.cat === 'Block' && ex.sub !== 'Technik') return ['Mitte', 'Außen', 'Diagonal'];
   return null;
 }
+
+/* ---------- Übungen ↔ Skills: welche Stats trainiert eine Übung (0–3), Vorschläge nach Kader ---------- */
+const FOCUS_LV = ['–', '●', '●●', '●●●'];
+function autoFocus(e) {
+  const f = { ser: 0, ann: 0, set: 0, ang: 0, blk: 0, abw: 0 };
+  const map = { Aufschlag: 'ser', Annahme: 'ann', Zuspiel: 'set', Angriff: 'ang', Block: 'blk', Abwehr: 'abw' };
+  if (map[e.cat]) f[map[e.cat]] = 3;
+  if (e.cat === 'Annahme' && e.sub === 'Annahme im System') f.set = 1;
+  if (e.cat === 'Abwehr' && e.sub === 'Blocksicherung') f.blk = 1;
+  if (e.cat === 'Angriff') f.set = Math.max(f.set, 1);
+  if (e.cat === 'Stellungsspiel') { f.ann = 2; f.abw = 2; f.set = 1; }
+  if (e.cat === 'Spielformen') SKILL_KEYS.forEach(k => f[k] = 1);
+  if (e.cat === 'Aufwärmen' && e.sub === 'Ballgewöhnung') { f.ann = 1; f.set = 1; }
+  return f;
+}
+const exFocus = e => (e && e.focus) || autoFocus(e || {});
+const focusTxt = (e, min = 1) => { const f = exFocus(e); return SKILL_KEYS.filter(k => f[k] >= min).sort((a, b) => f[b] - f[a]).map(k => `${STATS.find(x => x[0] === k)[1]} ${FOCUS_LV[f[k]]}`).join(' · '); };
+// Welches Training: zum Plan gehörender Termin, sonst das aktuelle/nächste Training
+function suggestEvent(t) {
+  if (t && t.eventId) { const e = findEvent(t.eventId); if (e) return e; }
+  const c = currentEvent(); if (c && c.type !== 'match') return c;
+  return allEvents().find(e => e.type === 'training' && !e.off && e.end > Date.now()) || c;
+}
+function skillNeeds(ev) {
+  const a = (ev && data.att[ev.id]) || {};
+  let pool = data.players.filter(p => a[p.id] === 1), whole = false;
+  if (!pool.length) { pool = data.players; whole = true; }
+  const rated = pool.filter(isRated);
+  if (!rated.length) return { pool, rated, whole, avg: null };
+  const avg = {}; SKILL_KEYS.forEach(k => avg[k] = Math.round(rated.reduce((s, p) => s + statVal(p, k), 0) / rated.length));
+  const raw = {}; SKILL_KEYS.forEach(k => raw[k] = Math.max(1, 100 - avg[k]) ** 2);
+  const sum = SKILL_KEYS.reduce((s, k) => s + raw[k], 0), w = {}; SKILL_KEYS.forEach(k => w[k] = raw[k] / sum);
+  return { pool, rated, whole, avg, w };
+}
+function suggestExercises(need, skip = []) {
+  if (!need.avg) return [];
+  return data.exercises.filter(e => !skip.includes(e.id)).map(e => {
+    const f = exFocus(e); const sc = SKILL_KEYS.reduce((s, k) => s + need.w[k] * (f[k] / 3) ** 2, 0); // Spezial-Übungen vor allgemeinen Spielformen
+    const top = SKILL_KEYS.filter(k => f[k] >= 2).sort((a, b) => need.w[b] * f[b] - need.w[a] * f[a])[0];
+    return { e, sc, top };
+  }).filter(x => x.sc > 0.05).sort((a, b) => b.sc - a.sc || byName(a.e, b.e)).slice(0, 6);
+}
+function suggestCard(t) {
+  const ev = suggestEvent(t); if (!ev) return '';
+  const need = skillNeeds(ev);
+  const head = `<div class="small muted">${esc(ev.title)} · ${esc(dstr(new Date(ev.start)))} · ${need.whole ? `ganzer Kader (${need.pool.length})` : `${need.pool.length} da`}</div>`;
+  if (!need.avg) return `<div class="card sug">${head}<p class="small" style="margin:8px 0 0">Bewerte zuerst ein paar Spieler (Spieler → Bewertung). Dann schlage ich passende Übungen vor.</p></div>`;
+  const weak = [...SKILL_KEYS].sort((a, b) => need.avg[a] - need.avg[b]);
+  const bars = weak.map(k => `<div class="sbar"><span class="sbar-l">${STATS.find(x => x[0] === k)[2]}</span><span class="sbar-t"><i style="width:${need.avg[k]}%" class="${need.avg[k] < 55 ? 'lo' : need.avg[k] < 70 ? 'mid' : 'hi'}"></i></span><b>${need.avg[k]}</b></div>`).join('');
+  const plan = t || data.trainings.find(x => x.eventId === ev.id), list = suggestExercises(need, plan ? plan.items.map(i => i.ex) : []);
+  const rows = list.map(({ e, top }) => `<div class="sug-r"><button class="grow" data-a="openEx" data-id="${e.id}"><div class="ell" style="font-weight:650">${esc(e.name)}</div><div class="tiny muted ell">${top ? 'Stärkt ' + esc(STATS.find(x => x[0] === top)[1]) : esc(focusTxt(e))}${e.dur ? ' · ' + e.dur + ' Min.' : ''}</div></button><button class="mini-b add" data-a="sugAdd" data-id="${e.id}" data-ev="${esc(ev.id)}" aria-label="Zum Plan">＋</button></div>`).join('');
+  return `<details class="card sug" ${ui.sugOpen !== false ? 'open' : ''}><summary><span class="grow"><b>Passende Übungen</b>${head}</span><span class="attdd-c">›</span></summary>
+    <div class="tiny muted" style="margin:8px 0 4px">Schnitt der ${need.rated.length} bewerteten Spieler – schwächste zuerst</div>${bars}
+    ${rows ? `<div style="margin-top:8px">${rows}</div>` : '<p class="small muted">Keine passende Übung in der Bibliothek. Lege Übungen an oder gib bei einer Übung an, welche Stats sie trainiert.</p>'}
+    ${need.whole ? '<p class="tiny muted" style="margin:8px 0 0">Noch niemand als anwesend eingetragen – darum zählt der ganze Kader.</p>' : ''}</details>`;
+}
+document.addEventListener('toggle', ev => { const t = ev.target; if (t && t.classList && t.classList.contains('sug')) ui.sugOpen = t.open; }, true);
+ACTIONS.sugAdd = el => {
+  const e = data.exercises.find(x => x.id === el.dataset.id); if (!e) return;
+  let t = ui.trainId && data.trainings.find(x => x.id === ui.trainId);
+  if (!t) t = data.trainings.find(x => x.eventId === el.dataset.ev);
+  if (!t) { const ev = findEvent(el.dataset.ev); t = { id: uid(), title: ev ? `Training ${dstr(new Date(ev.start))}` : 'Neues Training', date: ev ? dkey(new Date(ev.start)) : dkey(new Date()), eventId: ev ? ev.id : null, items: [], note: '' }; data.trainings.push(t); }
+  t.items.push({ ex: e.id, dur: e.dur || 10, who: 'all' }); save(); render();
+  toast(`„${e.name}“ zu „${t.title}“ hinzugefügt`);
+};
+function focusEditor(e) {
+  const f = exFocus(e);
+  return `<label class="f">Trainiert diese Stats</label><p class="tiny muted" style="margin:2px 0 6px">${e.focus ? 'Selbst festgelegt.' : 'Automatisch aus der Kategorie – tippe zum Ändern.'}</p>
+    <div id="ex-focus" data-auto="${e.focus ? 0 : 1}">${SKILL_KEYS.map(k => `<div class="frow"><span class="grow">${STATS.find(x => x[0] === k)[1]}</span><div class="seg fseg">${FOCUS_LV.map((l, v) => `<button class="${f[k] === v ? 'on' : ''}" data-a="focusPick" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div></div>`).join('')}</div>`;
+}
+ACTIONS.focusPick = el => { el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); $('ex-focus').dataset.auto = '0'; };
 /* ---------- Video-Speicher (nur lokal auf dem Gerät, nicht in iCloud) ---------- */
 const VideoStore = {
   async put(file, onProg) {
@@ -1393,7 +1479,7 @@ VIEWS.drill = function () {
     html += `<details class="cat" ${q || ui.exCat || ui.openCat === cat ? 'open' : ''} data-cat="${esc(cat)}"><summary>${CAT_EMOJI[cat] || '•'} ${esc(cat)}<span class="n">${list.length}</span></summary><div class="sub">`;
     for (const sub of allSubs) {
       const ls = list.filter(e => e.sub === sub); if (!ls.length) continue;
-      html += `<h4>${esc(sub || 'Allgemein')}</h4>` + ls.map(e => `<button class="ex" data-a="openEx" data-id="${e.id}"><div class="grow"><div class="ell" style="font-weight:600">${esc(e.name)}</div>${e.dur || e.video || e.link ? `<div class="tiny muted ell">${[e.dur ? e.dur + ' Min.' : '', e.video ? '🎬 Video' : '', e.link ? '🔗 Link' : ''].filter(Boolean).join(' · ')}</div>` : ''}</div><span class="muted">›</span></button>`).join('');
+      html += `<h4>${esc(sub || 'Allgemein')}</h4>` + ls.map(e => `<button class="ex" data-a="openEx" data-id="${e.id}"><div class="grow"><div class="ell" style="font-weight:600">${esc(e.name)}</div>${e.dur || e.video || e.link || focusTxt(e, 2) ? `<div class="tiny muted ell">${[focusTxt(e, 2), e.dur ? e.dur + ' Min.' : '', e.video ? '🎬 Video' : '', e.link ? '🔗 Link' : ''].filter(Boolean).join(' · ')}</div>` : ''}</div><span class="muted">›</span></button>`).join('');
     }
     html += `</div></details>`;
   }
@@ -1410,6 +1496,7 @@ function exSheet(id) {
   const emb = embedLink(e.link), sug = suggestPositions(e);
   sheet(`${sheetHead(e.name)}
     <div class="chips"><span class="chip">${CAT_EMOJI[e.cat] || ''} ${esc(e.cat)}</span><span class="chip">${esc(e.sub)}</span>${e.dur ? `<span class="chip">⏱ ${e.dur} Min.</span>` : ''}${sug ? `<span class="chip">👤 ${sug.join(', ')}</span>` : ''}</div>
+    ${focusTxt(e) ? `<p class="small" style="margin:10px 0 0"><b>Trainiert:</b> ${esc(focusTxt(e))}</p>` : ''}
     <p style="white-space:pre-wrap">${esc(e.desc) || '<span class="muted">Keine Beschreibung.</span>'}</p>
     ${e.video ? `<div id="vidbox"><p class="small muted">Video wird geladen …</p></div>` : ''}
     ${emb ? `<div style="position:relative;padding-top:56.25%;margin-top:10px"><iframe src="${emb}" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
@@ -1432,6 +1519,7 @@ ACTIONS.editEx = el => {
     <label class="f">Unterkapitel</label>
     <div class="chips" id="ex-subs" style="margin-top:6px">${subChips(e.cat, e.sub)}</div>
     <input class="in-f" id="ex-s" value="${esc(e.sub)}" placeholder="oder selbst eintippen">
+    ${focusEditor(e)}
     <label class="f">Dauer in Minuten (optional)<input class="in-f" id="ex-d" type="number" inputmode="numeric" value="${e.dur || ''}"></label>
     <label class="f">Beschreibung<textarea class="in-f" id="ex-t" rows="5" placeholder="Ablauf, worauf achten …">${esc(e.desc)}</textarea></label>
     <details style="margin-top:12px" ${e.link || e.video ? 'open' : ''}><summary class="small" style="font-weight:650;color:var(--accent);padding:6px 0">🎬 Video oder Link hinzufügen (optional)</summary>
@@ -1448,6 +1536,7 @@ function subChips(cat, cur) { return subList(cat).map(x => `<button class="chip 
 ACTIONS.exCatPick = el => {
   $('ex-cats').querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b === el));
   $('ex-subs').innerHTML = subChips(el.dataset.v, ''); $('ex-s').value = '';
+  const fb = $('ex-focus'); if (fb && fb.dataset.auto === '1') { const f = autoFocus({ cat: el.dataset.v, sub: '' }); fb.querySelectorAll('.fseg').forEach((sg, i) => sg.querySelectorAll('button').forEach((b, v) => b.classList.toggle('on', v === f[SKILL_KEYS[i]]))); }
 };
 ACTIONS.exCatNew = el => {
   const n = (prompt('Name der neuen Kategorie') || '').trim(); if (!n) return;
@@ -1466,6 +1555,9 @@ ACTIONS.exSave = async el => {
   const dur = +$('ex-d').value || 0;
   if ($('ex-d').value && (dur < 1 || dur > 300)) return toast('Dauer zwischen 1 und 300 Minuten');
   Object.assign(e, { name, cat: catEl.dataset.v, sub: $('ex-s').value.trim() || 'Allgemein', dur, desc: $('ex-t').value.trim(), link });
+  const fb = $('ex-focus');
+  if (fb && fb.dataset.auto === '0') { const f = {}; fb.querySelectorAll('.fseg').forEach((sg, i) => { const on = sg.querySelector('.on'); f[SKILL_KEYS[i]] = on ? +on.dataset.v : 0; }); e.focus = f; }
+  else if (fb) delete e.focus;
   const f = $('ex-vf').files[0];
   if (f) {
     el.disabled = true;
@@ -1499,6 +1591,7 @@ VIEWS.plan = function () {
     <div class="grow"><div class="ell" style="font-weight:680">${esc(t.title)}</div><div class="small muted">${t.origin === 'remi' ? '<span class="remi-badge">Empfohlen von Remi</span> · ' : ''}${t.items.length} Übungen · ${planDur(t)} Min.${ok ? ' · ' + dateLong(d) : ''}</div></div><span class="muted">›</span></button></div>`; };
   const recs = remiVisible();
   $('app').innerHTML = `<div class="wrap"><div class="top brand">${logoHtml()}<h1>Training</h1></div>
+    ${suggestCard(null)}
     ${recs.length ? `<h3>Empfohlen von Remi</h3>${recs.map(remiCard).join('')}` : ''}
     ${up.length ? `<h3>Geplant</h3>${up.map(card).join('')}` : ''}
     ${past.length ? `<h3>Vergangen</h3>${past.slice(0, 30).map(card).join('')}` : ''}
@@ -1543,7 +1636,8 @@ function planEditor() {
     ${t.rationale ? `<p class="small muted" style="white-space:pre-wrap">${esc(t.rationale)}</p>` : ''}
     ${t.note ? `<p class="small" style="white-space:pre-wrap">${esc(t.note)}</p>` : ''}
     ${items || '<div class="empty">Füge Übungen hinzu.</div>'}
-    <button class="btn primary block" data-a="addItem">+ Übung hinzufügen</button></div>`;
+    <button class="btn primary block" data-a="addItem">+ Übung hinzufügen</button>
+    <div style="height:14px"></div>${suggestCard(t)}</div>`;
 }
 ACTIONS.itDur = el => { const t = data.trainings.find(x => x.id === ui.trainId); t.items[+el.dataset.i].dur = +el.value || 0; save(); render(); };
 ACTIONS.itMove = el => { const t = data.trainings.find(x => x.id === ui.trainId), i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= t.items.length) return; [t.items[i], t.items[j]] = [t.items[j], t.items[i]]; save(); render(); };
