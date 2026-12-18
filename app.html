@@ -634,6 +634,66 @@ function render() {
   $('tabbox').innerHTML = `<nav class="tabs"><div class="in">${TABS.map(([k, n, ic]) =>
     `<button data-tab="${k}" class="${ui.tab === k ? 'on' : ''}">${icon[ic]}${n}</button>`).join('')}</div></nav>`;
 }
+// Neu zeichnen, ohne ein Textfeld wegzuwerfen, in dem gerade getippt wird.
+// Sonst verliert das Feld auf dem iPhone den Fokus: Tastatur geht zu oder Tippen kommt nicht an.
+function setHTML(box, html) {
+  const f = document.activeElement;
+  // Direkt nach einem Tipp auf einen Knopf normal neu zeichnen (z. B. Feld nach „＋ Gast“ leeren)
+  const typing = f && f !== box && box.contains(f) && /^(INPUT|TEXTAREA)$/.test(f.tagName) && f.id && Date.now() - tapAt > 800;
+  if (!typing) { box.innerHTML = html; return; }
+  const t = document.createElement('template'); t.innerHTML = html;
+  const nf = t.content.querySelector('#' + CSS.escape(f.id));
+  const oldPath = [], newPath = [];
+  for (let n = f; n && n !== box; n = n.parentNode) oldPath.unshift(n);
+  for (let n = nf; n && n !== t.content; n = n.parentNode) newPath.unshift(n);
+  if (!nf || oldPath.length !== newPath.length || oldPath.some((n, i) => n.tagName !== newPath[i].tagName || n.type !== newPath[i].type)) { box.innerHTML = html; return; }
+  let oldP = box, newP = t.content;
+  for (let i = 0; i < oldPath.length; i++) {
+    const keep = oldPath[i], next = newPath[i];
+    Array.from(oldP.childNodes).forEach(c => { if (c !== keep) c.remove(); });
+    let before = true;
+    Array.from(newP.childNodes).forEach(c => {
+      if (c === next) { before = false; return; }
+      if (before) oldP.insertBefore(c, keep); else oldP.appendChild(c);
+    });
+    // Attribute übernehmen, beim Feld selbst aber Inhalt und Auswahl lassen
+    if (keep !== f) {
+      Array.from(keep.attributes).forEach(a => { if (!next.hasAttribute(a.name)) keep.removeAttribute(a.name); });
+      Array.from(next.attributes).forEach(a => { if (keep.getAttribute(a.name) !== a.value) keep.setAttribute(a.name, a.value); });
+    } else {
+      Array.from(next.attributes).forEach(a => { if (a.name !== 'value' && keep.getAttribute(a.name) !== a.value) keep.setAttribute(a.name, a.value); });
+    }
+    oldP = keep; newP = next;
+  }
+}
+const APP = { set html(h) { setHTML($('app'), h); } };
+let tapAt = 0;
+document.addEventListener('click', ev => { if (!ev.target.closest('input, textarea, select, label')) tapAt = Date.now(); }, true);
+// iOS öffnet die Tastatur nur, wenn der Fokus direkt aus einem Tipp kommt. Ein Fokus ohne Tipp
+// (z. B. aus einem Timer) markiert das Feld, die Tastatur bleibt aber zu, und ein Tipp aufs Feld hilft dann nicht mehr.
+function autoFocus(el) {
+  if (!el) return;
+  const ua = navigator.userActivation;
+  if (ua && !ua.isActive) return;
+  try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+}
+// Falls ein Feld trotzdem schon den Fokus hat, aber keine Tastatur offen ist: beim Tippen einmal neu fokussieren.
+const isText = el => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(button|checkbox|radio|range|file|color|submit|reset|hidden|image)$/.test(el.type)));
+document.addEventListener('touchend', ev => {
+  const el = ev.target;
+  if (!isText(el) || el !== document.activeElement || el.readOnly || el.disabled) return;
+  const vv = window.visualViewport;
+  if (!vv || vv.height < window.innerHeight * 0.85) return; // Tastatur ist offen
+  if (el.dataset.kick && Date.now() - +el.dataset.kick < 1500) return;
+  el.dataset.kick = Date.now();
+  el.blur(); el.focus();
+}, true);
+// iOS lässt die Seite nach dem Schließen der Tastatur manchmal verschoben stehen. Dann sitzen die
+// Tippflächen nicht mehr dort, wo man sie sieht, und Felder lassen sich nicht antippen. Zurücksetzen.
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (isText(document.activeElement)) return;
+  if (lockY !== null && window.scrollY) window.scrollTo(0, 0);
+}, 120));
 // Solange ein Fenster offen ist, wird die Seite dahinter festgehalten (sonst rutscht sie auf iOS mit)
 let lockY = null;
 function lockBody() {
@@ -648,7 +708,7 @@ function unlockBody() {
 }
 function sheet(html, onMount) {
   const old = $('layer').querySelector('.sheet'), st = old ? old.scrollTop : 0;
-  $('layer').innerHTML = `<div class="overlay" data-close="1"><div class="sheet">${html}</div></div>`;
+  setHTML($('layer'), `<div class="overlay" data-close="1"><div class="sheet">${html}</div></div>`);
   lockBody();
   const s = $('layer').querySelector('.sheet');
   if (old) s.scrollTop = st; // gleiches Fenster neu gezeichnet: Position halten
@@ -903,7 +963,7 @@ ACTIONS.reopenTraining = el => { delete evOverride(el.dataset.id).done; save(); 
 ACTIONS.sesGuest = el => sheet(`${sheetHead('Gastspieler')}<input class="in-f" id="g-new" placeholder="Name des Gastes"><div style="height:10px"></div>
   <button class="btn primary block" data-a="guestAdd" data-e="${esc(el.dataset.e)}">Hinzufügen</button>
   ${allGuestNames().length ? `<div class="tiny muted" style="margin:12px 0 6px">Frühere Gäste:</div><div class="chips">${allGuestNames().filter(n => !evGuests(el.dataset.e).some(g => g.name.toLowerCase() === n.toLowerCase())).slice(0, 12).map(n => `<button class="chip" data-a="guestAdd" data-e="${esc(el.dataset.e)}" data-n="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>` : ''}`,
-  s => setTimeout(() => { const i = s.querySelector('#g-new'); if (i) i.focus(); }, 50));
+  s => autoFocus(s.querySelector('#g-new')));
 
 // Gastspieler je Termin: data.events[eventId].guests = [{ id, name }]
 const evGuests = eid => (data.events[eid] && data.events[eid].guests) || [];
@@ -962,7 +1022,7 @@ VIEWS.cal = function () {
   }
   const sel = new Date(ui.calDay + 'T12:00'), selEvs = byDay[ui.calDay] || [];
   const isCur = y === today.getFullYear() && mo === today.getMonth();
-  $('app').innerHTML = `<div class="wrap">
+  APP.html = `<div class="wrap">
     <div class="top brand">${logoHtml()}<h1>Coach</h1>
       <button class="ib" data-a="${Host.inScriptable ? 'calRefresh' : 'syncSheet'}" aria-label="Abgleich" style="position:relative">${icon.sync}${!Host.inScriptable && unsyncedChanges() ? '<span style="position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--match)"></span>' : ''}</button>
       <button class="ib" data-a="settings" aria-label="Einstellungen">${icon.gear}</button></div>
@@ -1213,14 +1273,14 @@ VIEWS.team = function () {
     return `<button class="pcard" data-a="playerOpen" data-id="${p.id}"><span class="ovr ${isRated(p) ? ovrClass(overall(p)) : ''}">${isRated(p) ? overall(p) : '–'}</span>${avatarHtml(p.name, col, 'sm')}<span class="grow"><span class="name-line"><span class="ell">${esc(p.name)}</span>${aliasPill(p.alias)}</span><span class="tiny muted">${esc(posText(p) || '—')}${streak ? ' · 🔥' + streak : ''}</span></span><span class="lv">Lv ${pr.lv}</span></button>`;
   }).join('')}</div>` : (players.length ? `<div class="empty">Nichts gefunden.</div>` : emptyState('Noch keine Spieler', 'Tippe auf +.', ''));
   html += `</div>`;
-  $('app').innerHTML = html;
+  APP.html = html;
 };
 ACTIONS.plSearch = el => {
   ui.plSearch = el.value;
   const pos = el.selectionStart;
   VIEWS.team();
   const n = $('pl-q');
-  if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
+  if (n && n !== document.activeElement) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
 };
 ACTIONS.plFilter = el => { ui.plPos = el.dataset.v || ''; render(); };
 ACTIONS.pickAttEvent = () => {
@@ -1270,7 +1330,7 @@ ACTIONS.editPlayer = el => {
     ${s ? `<h3>Anwesenheit</h3><p style="margin:0">✓ ${s.yes} da · ✗ ${s.no} nicht da${s.pct != null ? ` · <b>${s.pct} %</b>` : ''}</p>` : ''}
     <div style="height:14px"></div><button class="btn primary block" data-a="plSave" data-id="${p.id}">Speichern</button>
     ${p.id ? `<button class="btn block danger" data-a="plDel" data-id="${p.id}">Spieler entfernen</button>` : ''}`,
-  box => { if (!p.id) setTimeout(() => { const i = box.querySelector('#pl-n'); if (i) i.focus(); }, 60); });
+  box => { if (!p.id) autoFocus(box.querySelector('#pl-n')); });
 };
 // FIFA-artige Karte mit Schiebereglern; Gesamt wird live nach Position berechnet
 function ratingCard(p) {
@@ -1502,7 +1562,7 @@ function embedLink(url) {
 /* ---------- Seite: Übungen ---------- */
 VIEWS.drill = function () {
   if (!data.exercises.length) {
-    $('app').innerHTML = `<div class="wrap"><div class="top brand">${logoHtml()}<h1>Übungen</h1></div>
+    APP.html = `<div class="wrap"><div class="top brand">${logoHtml()}<h1>Übungen</h1></div>
       ${emptyState('Noch keine Übungen', 'Lege deine eigenen Übungen an – sortiert nach Kategorie (z. B. Annahme → Splitstep).', '<button class="btn primary" data-a="editEx">+ Erste Übung anlegen</button>')}</div>`;
     return;
   }
@@ -1525,10 +1585,10 @@ VIEWS.drill = function () {
   }
   if (!data.exercises.some(match)) html += `<div class="empty">Nichts gefunden.</div>`;
   html += `</div><button class="fab" data-a="editEx" aria-label="Übung hinzufügen">+</button>`;
-  $('app').innerHTML = html;
+  APP.html = html;
   document.querySelectorAll('details.cat').forEach(d => d.addEventListener('toggle', () => { if (d.open) ui.openCat = d.dataset.cat; }));
 };
-ACTIONS.exSearch = el => { ui.exSearch = el.value; const pos = el.selectionStart; VIEWS.drill(); const n = $('ex-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
+ACTIONS.exSearch = el => { ui.exSearch = el.value; const pos = el.selectionStart; VIEWS.drill(); const n = $('ex-q'); if (n && n !== document.activeElement) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
 ACTIONS.exCat = el => { ui.exCat = el.dataset.v || ''; const pos = ($('ex-q') && $('ex-q').selectionStart) || 0; VIEWS.drill(); const n = $('ex-q'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } };
 ACTIONS.openEx = el => exSheet(el.dataset.id);
 function exSheet(id) {
@@ -1629,7 +1689,7 @@ VIEWS.plan = function () {
     <div class="date">${ok ? `<span>${WD[d.getDay()]}</span><b>${d.getDate()}</b><span>${MON[d.getMonth()]}</span>` : '<b>—</b>'}</div>
     <div class="grow"><div class="ell" style="font-weight:680">${esc(t.title)}</div><div class="small muted">${t.origin === 'remi' ? '<span class="remi-badge">Empfohlen von Remi</span> · ' : ''}${t.items.length} Übungen · ${planDur(t)} Min.${ok ? ' · ' + dateLong(d) : ''}</div></div><span class="muted">›</span></button></div>`; };
   const recs = remiVisible();
-  $('app').innerHTML = `<div class="wrap"><div class="top brand">${logoHtml()}<h1>Training</h1></div>
+  APP.html = `<div class="wrap"><div class="top brand">${logoHtml()}<h1>Training</h1></div>
     ${suggestCard(null)}
     ${recs.length ? `<h3>Empfohlen von Remi</h3>${recs.map(remiCard).join('')}` : ''}
     ${up.length ? `<h3>Geplant</h3>${up.map(card).join('')}` : ''}
@@ -1669,7 +1729,7 @@ function planEditor() {
       ${inline ? `<button class="chip" data-a="planAddInline" data-i="${i}">In die Bibliothek</button>` : ''}
       <span style="flex:1"></span><button class="mini-b" data-a="itMove" data-i="${i}" data-d="-1" aria-label="nach oben">↑</button><button class="mini-b" data-a="itMove" data-i="${i}" data-d="1" aria-label="nach unten">↓</button><button class="mini-b" data-a="itDel" data-i="${i}" aria-label="entfernen" style="color:var(--no)">✕</button></div></div>`;
   }).join('');
-  $('app').innerHTML = `<div class="wrap"><div class="top"><button class="ib" data-a="planBack" aria-label="Zurück">${icon.back}</button>${logoHtml('sm')}<h1 style="font-size:22px" class="ell">${esc(t.title)}</h1><button class="ib" data-a="planMeta" aria-label="Details">${icon.gear}</button></div>
+  APP.html = `<div class="wrap"><div class="top"><button class="ib" data-a="planBack" aria-label="Zurück">${icon.back}</button>${logoHtml('sm')}<h1 style="font-size:22px" class="ell">${esc(t.title)}</h1><button class="ib" data-a="planMeta" aria-label="Details">${icon.gear}</button></div>
     ${t.origin === 'remi' ? '<div style="margin:-4px 0 10px"><span class="remi-badge">Empfohlen von Remi</span></div>' : ''}
     <div class="card row" style="padding:12px 14px;margin-bottom:12px;border:0"><div class="grow"><div class="small muted">${t.date ? esc(dateLong(new Date(t.date + 'T12:00'))) : 'Ohne Datum'}${ev ? ' · ' + esc(ev.title) : ''}</div><div style="font-weight:750;font-size:18px">${t.items.length} Übungen · ${planDur(t)} Min.</div></div></div>
     ${t.rationale ? `<p class="small muted" style="white-space:pre-wrap">${esc(t.rationale)}</p>` : ''}
@@ -2330,7 +2390,7 @@ VIEWS.teams = function () {
       <div class="tiny muted">${x.teams.length} Teams · ${np} Spieler${x.plan ? ' · Spielplan' : ''}${x.bracket ? ' · Turnier' : ''}</div></div><span class="muted">›</span></button>`;
   }).join('')}</div>` : emptyState('Noch keine Teams', 'Lege eine Einteilung an. Der Modus kann 3er, 6er oder Beach sein.', '');
   html += `</div><button class="fab" data-a="newSet" aria-label="Neue Einteilung">+</button>`;
-  $('app').innerHTML = html;
+  APP.html = html;
 };
 function setView(s) {
   const size = TMODES[s.mode].size, ev = setEvent(s), sel = ui.tmPick;
@@ -2363,7 +2423,7 @@ function setView(s) {
   if (s.plan) html += planView(s);
   if (s.bracket) html += bracketView(s);
   html += `</div>`;
-  $('app').innerHTML = html;
+  APP.html = html;
 }
 ACTIONS.showSets = () => { ui.showSets = true; ui.tmPick = null; render(); window.scrollTo(0, 0); };
 ACTIONS.backToCur = () => { ui.showSets = false; render(); };
@@ -2424,12 +2484,12 @@ ACTIONS.tpNewPlayer = () => {
 };
 ACTIONS.tpAddGuest = () => {
   const s = curSet(), ev = setEvent(s);
-  if (!ev) return sheet(`${sheetHead('Gastspieler')}<input class="in-f" id="g-new" placeholder="Name des Gastes"><div style="height:10px"></div><button class="btn primary block" data-a="tpSetGuest">Hinzufügen</button>`, el => setTimeout(() => el.querySelector('#g-new').focus(), 50));
+  if (!ev) return sheet(`${sheetHead('Gastspieler')}<input class="in-f" id="g-new" placeholder="Name des Gastes"><div style="height:10px"></div><button class="btn primary block" data-a="tpSetGuest">Hinzufügen</button>`, el => autoFocus(el.querySelector('#g-new')));
   const have = new Set(evGuests(ev.id).map(g => g.name.toLowerCase())), prev = allGuestNames().filter(n => !have.has(n.toLowerCase())).slice(0, 12);
   sheet(`${sheetHead('Gastspieler')}<input class="in-f" id="g-new" placeholder="Name des Gastes">
     <div style="height:10px"></div><button class="btn primary block" data-a="guestAdd" data-e="${esc(ev.id)}">Hinzufügen</button>
     ${prev.length ? `<div class="tiny muted" style="margin:12px 0 6px">Frühere Gäste:</div><div class="chips">${prev.map(n => `<button class="chip" data-a="guestAdd" data-e="${esc(ev.id)}" data-n="${esc(n)}">＋ ${esc(n)}</button>`).join('')}</div>` : ''}`,
-    el => setTimeout(() => { const i = el.querySelector('#g-new'); if (i) i.focus(); }, 50));
+    el => autoFocus(el.querySelector('#g-new')));
 };
 const unitLabel = (s, ids) => ids.map(id => { const t = tById(s, id); return t ? esc(teamName(s, t)) : '?'; }).join(' + ');
 const unitPlayers = (s, ids) => ids.map(id => { const t = tById(s, id); return t ? esc(firstNames(t)) : ''; }).filter(Boolean).join(' · ');
@@ -3452,7 +3512,7 @@ function vcSetupSheet(err) {
   s => {
     const inp = s.querySelector('#vc-pass');
     if (!inp) return;
-    inp.focus();
+    autoFocus(inp);
     inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') ACTIONS.vcSetupGo(); });
   });
 }
@@ -3476,7 +3536,7 @@ ACTIONS.vcPaste = () => {
     <div style="height:12px"></div>
     <button class="btn primary block" data-a="vcPasteGo">Weiter</button>
     <button class="btn block" data-a="settings">Abbrechen</button>`,
-  s => { const i = s.querySelector('#vc-link'); if (i) setTimeout(() => i.focus(), 50); });
+  s => autoFocus(s.querySelector('#vc-link')));
 };
 ACTIONS.vcPasteGo = () => {
   const blob = vcBlobFromText($('vc-link') && $('vc-link').value);
