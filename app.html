@@ -2255,7 +2255,9 @@ function teamMissing(s, t) {
 function fairTeams(ids, mode, kWanted) {
   const size = TMODES[mode].size, n = ids.length;
   if (!size) return balance(ids.map(id => ({ id, role: '', r: ratingOf(id), low: lowTeam(pById(id)) })), Math.max(2, kWanted || 2), [], 0);
-  const per = size / 3, k = Math.max(1, Math.floor(n / size)), need = per * k;
+  // 6er: bei weniger als 12 Spielern lieber 2 kleinere Teams (z. B. 5 + 6) statt einem großen
+  const k = mode === '6' ? Math.max(n >= 4 ? 2 : 1, Math.round(n / size)) : Math.max(1, Math.floor(n / size));
+  const per = size / 3, need = per * k;
   const pool = shuffle(ids).map(id => ({ id, roles: rolesOf(id) })), taken = new Set(), got = { Z: [], M: [], A: [] };
   const take = (x, role) => { taken.add(x.id); got[role].push({ id: x.id, role, r: ratingOf(x.id, role), low: lowTeam(pById(x.id)) }); };
   const fill = (role, filter) => pool.filter(x => !taken.has(x.id) && filter(x)).sort((a, b) => ratingOf(b.id, role) - ratingOf(a.id, role))
