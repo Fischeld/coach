@@ -196,6 +196,11 @@ label.f { display: block; margin: 14px 0 0; font-size: 13px; color: var(--muted)
 textarea.in-f { min-height: 96px; resize: vertical; }
 video { width: 100%; border-radius: 16px; background: #000; margin-top: 10px; max-height: 60dvh; }
 .insta { position: relative; height: 0; padding-top: calc(125% + 54px); margin-top: 10px; border-radius: 16px; overflow: hidden; background: #fff; }
+.anim { position: relative; margin-top: 12px; border-radius: 16px; overflow: hidden; cursor: pointer; }
+.anim canvas { display: block; width: 100%; max-width: 420px; margin: 0 auto; }
+.anim-p { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 76px; height: 76px; border: 0; border-radius: 50%; background: rgba(0,0,0,.62); color: #fff; padding: 0; display: grid; place-items: center; }
+.anim-p[hidden] { display: none; }
+.anim-r { width: 100%; margin: 10px 0 0; accent-color: var(--accent); }
 .insta iframe { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 200px); border: 0; }
 .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 92px); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: 16px; font-weight: 650; font-size: 14px; z-index: 40; max-width: calc(100% - 32px); text-align: center; box-shadow: var(--shadow); }
 
@@ -1556,6 +1561,99 @@ function embedInsta(url) {
   return m ? `https://www.instagram.com/${/^reel/i.test(m[1]) ? 'reel' : m[1].toLowerCase()}/${m[2]}/embed/` : null;
 }
 
+/* ---------- Eingebaute Übungsvideos: selbst gezeichnet, stecken im App-Code und laufen offline ---------- */
+const ANIMS = {
+  'ace-and-replace': () => {
+    const C = { A: '#e5484d', B: '#3b82f6', C: '#16a37a', D: '#8b5cf6' };
+    const P = {}, balls = [], caps = [], pts = [], zones = [], END = 68, V2 = 53;
+    const add = (id, x, y, from = 0, to = V2) => P[id] = { col: C[id[0]], n: id[1], from, to, k: [[0, x, y]] };
+    const go = (id, t, d, ...way) => { // Weg über mehrere Punkte mit gleichmäßigem Tempo
+      const k = P[id].k, s = k[k.length - 1]; k.push([t, s[1], s[2]]);
+      const seg = way.map((q, i) => Math.hypot(q[0] - (i ? way[i - 1][0] : s[1]), q[1] - (i ? way[i - 1][1] : s[2]))), sum = seg.reduce((a, b) => a + b, 0) || 1;
+      let acc = 0; way.forEach((q, i) => { acc += seg[i]; k.push([t + d * acc / sum, q[0], q[1]]); });
+    };
+    const ball = (t, hold, ...way) => balls.push({ t, hold, way }); // way: [x, y, Flugzeit]
+    const cap = (t, title, text) => caps.push([t, title, text]);
+    const top = i => [110 + i * 35, 58], L = [125, 362], M = [180, 384], R = [235, 362], Z = [205, 292], Q = [180, 457];
+    for (let i = 0; i < 5; i++) add('A' + (i + 1), ...top(i));
+    add('B1', ...L); add('B2', ...M); add('B3', ...R); add('B4', ...Z); add('B5', ...Q);
+    zones.push([0, V2, ...Z]);
+
+    cap(0, 'Ace and Replace', 'Zwei Teams: A schlägt auf, B nimmt an.');
+    cap(4, 'Aufbau', '3 Annehmer, 1 Zielspieler in der Zone. Der Rest wartet hinter der Linie.');
+    cap(9, 'Perfekte Annahme', 'Fängt der Zielspieler den Ball in der Zone, gibt es 1 Punkt.');
+    ball(9, 1, [...top(0), 0], [127, 356, 1.3], [...Z, 1.2]); pts.push([12.5, 'B']);
+    cap(14, 'Rotation', 'Wer angenommen hat, wird Zielspieler. Der Nächste rückt nach.');
+    go('B4', 14.3, 2.6, [292, 320], [292, 440], Q); go('B1', 14.6, 1.6, Z); go('B5', 14.9, 1.7, L);
+    cap(19, 'Zone verlassen', 'Muss der Zielspieler raus aus der Zone, gibt es keinen Punkt.');
+    ball(19, 1, [...top(1), 0], [180, 378, 1.3], [128, 282, 1.3]); go('B1', 21.5, 1.1, [132, 288]);
+    cap(24, 'Rotation', 'Trotzdem wird weiter rotiert.');
+    go('B1', 24.2, 2.3, [68, 320], [68, 440], Q); go('B2', 24.3, 1.5, Z); go('B4', 24.6, 1.4, M);
+    cap(27.5, 'Ass!', 'Der Ball landet unberührt im Feld. Das gibt keinen Punkt, aber …');
+    ball(27.5, 1, [...top(2), 0], [152, 412, 1.2]);
+    cap(31.5, 'Seitenwechsel', '… beide Teams sprinten außen herum und tauschen die Rollen.');
+    [L, M, R, Z, Q].forEach((q, i) => go('A' + (i + 1), 31.8 + (4 - i) * .22, 3.4, [305, 62], [305, 452], i === 4 ? [200, 457] : [262, 440], q));
+    ['B5', 'B4', 'B3', 'B2', 'B1'].forEach((id, i) => go(id, 31.8 + i * .22, 3.4, [68, 440], [68, 62], top(4 - i)));
+    cap(36.5, 'Jetzt nimmt A an', 'Nicht trödeln: Der nächste Aufschlag darf sofort kommen.');
+    ball(36.5, .8, [...top(0), 0], [180, 378, 1.3], [...Z, 1.2]); pts.push([39.8, 'A']);
+    go('A4', 40.6, 2, [292, 320], [292, 440], Q); go('A2', 40.7, 1.3, Z); go('A5', 40.9, 1.3, M);
+    cap(43, 'Zählt auch als Ass', 'Die Annahme geht ins Aus und niemand berührt den Ball mehr.');
+    ball(43, .8, [...top(1), 0], [127, 356, 1.3], [48, 300, 1.2]);
+    cap(48, 'Zählt auch als Ass', 'Die Annahme fliegt direkt übers Netz zurück.');
+    ball(48, .8, [...top(3), 0], [233, 356, 1.3], [235, 180, 1.4]);
+
+    // Variante mit vier Gruppen
+    const g = (id, x, y) => add(id, x, y, V2, END + 1);
+    [145, 180, 215].forEach((x, i) => { g('A' + (i + 1) + 'v', x, 58); g('D' + (i + 1) + 'v', x, 457); });
+    g('B1v', 130, 372); g('B2v', 230, 372); g('B3v', ...Z); g('C1v', 230, 140); g('C2v', 130, 140); g('C3v', 155, 220);
+    zones.push([V2, END + 1, ...Z], [V2, END + 1, 155, 220]);
+    cap(V2, 'Ab 12 Spielern', 'Vier Gruppen, zwei Spiele auf einem Feld: A gegen B und D gegen C.');
+    ball(57, .8, [145, 58, 0], [132, 366, 1.3], [...Z, 1.1]); ball(57.6, .8, [215, 457, 0], [228, 146, 1.3], [155, 220, 1.1]);
+    cap(62.5, 'Ende', 'Nach 5 Minuten gewinnt das Team mit den meisten Punkten.');
+
+    const ease = u => u < .5 ? 2 * u * u : 1 - (2 - 2 * u) ** 2 / 2, clamp = u => Math.max(0, Math.min(1, u));
+    const at = (k, t) => { let i = k.length - 1; while (i > 0 && k[i][0] > t) i--; const a = k[i], b = k[i + 1]; if (!b) return [a[1], a[2]]; const u = (t - a[0]) / (b[0] - a[0] || 1), e = k.length > 4 ? u : ease(u); return [a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e]; };
+    const draw = (x, t) => {
+      const F = (s, w = 700) => x.font = `${w} ${s}px -apple-system, system-ui, sans-serif`;
+      const circ = (cx, cy, r) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); };
+      x.fillStyle = '#15181f'; x.fillRect(0, 0, 360, 560);
+      x.fillStyle = '#e9b06c'; x.fillRect(90, 76, 180, 360); x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(90, 76, 180, 360);
+      x.beginPath(); for (const y of [196, 316]) { x.moveTo(90, y); x.lineTo(270, y); } x.stroke();
+      const c = caps.filter(q => q[0] <= t).pop(), v2 = t >= V2;
+      for (const [a, b, zx, zy] of zones) if (t >= a && t < b) { const pul = t > 4 && t < 9 ? Math.sin(t * 5) * 3 : 0; x.fillStyle = 'rgba(255,221,64,.75)'; circ(zx, zy, 25 + pul); x.fill(); x.strokeStyle = '#b98a00'; x.lineWidth = 1.5; x.stroke(); }
+      x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.moveTo(80, 256); x.lineTo(280, 256); x.stroke(); x.strokeStyle = '#333'; x.lineWidth = 1.5; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(80, 256); x.lineTo(280, 256); x.stroke(); x.setLineDash([]);
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      for (const id in P) { const p = P[id]; if (t < p.from || t >= p.to) continue; const [px, py] = at(p.k, t); x.fillStyle = p.col; circ(px, py, 12); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#fff'; F(v2 ? 11 : 12); x.fillText(v2 ? id[0] : id[0] + p.n, px, py + .5); }
+      for (const b of balls) {
+        const w = b.way; let s = b.t + b.hold, fx = w[0][0] + 11, fy = w[0][1] + (w[0][1] < 256 ? 11 : -11), h = 0; const total = s + w.slice(1).reduce((a, q) => a + q[2], 0);
+        if (t < b.t || t > total + 1.3) continue;
+        for (let i = 1; i < w.length && t > s; i++) { const u = clamp((t - s) / w[i][2]), ox = i > 1 ? w[i - 1][0] : fx, oy = i > 1 ? w[i - 1][1] : fy; if (i > 1 || u > 0) { const nx = ox + (w[i][0] - ox) * u, ny = oy + (w[i][1] - oy) * u; h = Math.sin(Math.PI * u); if (i === 1) { var bx = nx, by = ny; } else { bx = nx; by = ny; } } s += w[i][2]; }
+        if (t <= b.t + b.hold) { bx = fx; by = fy; h = 0; }
+        x.fillStyle = 'rgba(0,0,0,.28)'; circ(bx + h * 7, by + h * 12, 6); x.fill();
+        x.fillStyle = '#fff'; circ(bx, by, 7 + h * 3.5); x.fill(); x.strokeStyle = '#222'; x.lineWidth = 1.5; x.stroke();
+      }
+      x.textAlign = 'left'; F(17, 800); x.fillStyle = '#ffd400'; x.fillText(c[1], 16, 24);
+      if (!v2) [['A', 130], ['B', 190]].forEach(([n, y]) => { const s = pts.filter(q => q[1] === n && q[0] <= t).length, hot = pts.some(q => q[1] === n && t >= q[0] && t < q[0] + 1.2); x.fillStyle = C[n]; x.beginPath(); x[x.roundRect ? 'roundRect' : 'rect'](hot ? 12 : 14, y - (hot ? 24 : 22), hot ? 40 : 36, hot ? 48 : 44, 9); x.fill(); x.fillStyle = '#fff'; x.textAlign = 'center'; F(12); x.fillText(n, 32, y - 11); F(20, 800); x.fillText(s, 32, y + 8); if (hot) { F(17, 800); x.fillStyle = '#7CFC9A'; x.fillText('+1', 66, y); } });
+      x.fillStyle = '#232834'; x.fillRect(0, 480, 360, 80); x.fillStyle = '#ffd400'; x.fillRect(0, 480, 4, 80);
+      F(16, 600); x.fillStyle = '#fff'; x.textAlign = 'left'; const lines = ['']; for (const w of c[2].split(' ')) { const l = lines[lines.length - 1], n = l ? l + ' ' + w : w; if (x.measureText(n).width > 326) lines.push(w); else lines[lines.length - 1] = n; }
+      lines.forEach((l, i) => x.fillText(l, 18, 520 + (i - (lines.length - 1) / 2) * 22));
+    };
+    return { dur: END, draw };
+  },
+};
+const animHtml = id => ANIMS[id] ? `<div class="anim" id="anim"><canvas width="1080" height="1680" role="img" aria-label="Animiertes Video zur Übung"></canvas><button class="anim-p" aria-label="Abspielen"><svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button></div><input type="range" class="anim-r" id="anim-r" min="0" max="1000" value="0" aria-label="Stelle im Video">` : '';
+function animStart(id) {
+  const box = $('anim'); if (!box || !ANIMS[id]) return;
+  const an = ANIMS[id](), cv = box.querySelector('canvas'), x = cv.getContext('2d'), btn = box.querySelector('button'), r = $('anim-r');
+  let t = 0, on = false, last = 0; x.scale(3, 3);
+  const paint = () => { an.draw(x, t); r.value = t / an.dur * 1000; r.style.setProperty('--p', t / an.dur * 100 + '%'); };
+  const set = v => { on = v; btn.hidden = v; if (v) { last = performance.now(); requestAnimationFrame(step); } };
+  const step = n => { if (!on || !cv.isConnected) return; t += Math.min(.1, Math.max(0, n - last) / 1000); last = n; if (t >= an.dur) { t = an.dur; paint(); return set(false); } paint(); requestAnimationFrame(step); };
+  box.onclick = () => { if (!on && t >= an.dur) t = 0; set(!on); };
+  r.oninput = () => { t = r.value / 1000 * an.dur; paint(); };
+  paint();
+}
+
 /* ---------- Seite: Übungen ---------- */
 VIEWS.drill = function () {
   if (!data.exercises.length) {
@@ -1576,7 +1674,7 @@ VIEWS.drill = function () {
     html += `<details class="cat" ${q || ui.exCat || ui.openCat === cat ? 'open' : ''} data-cat="${esc(cat)}"><summary>${CAT_EMOJI[cat] || '•'} ${esc(cat)}<span class="n">${list.length}</span></summary><div class="sub">`;
     for (const sub of allSubs) {
       const ls = list.filter(e => e.sub === sub); if (!ls.length) continue;
-      html += `<h4>${esc(sub || 'Allgemein')}</h4>` + ls.map(e => `<button class="ex" data-a="openEx" data-id="${e.id}"><div class="grow"><div class="ell" style="font-weight:600">${esc(e.name)}</div>${e.dur || e.video || e.link || skillTxt(e, 6, 2) ? `<div class="tiny muted ell">${[skillTxt(e, 6, 2), e.dur ? e.dur + ' Min.' : '', e.video ? '🎬 Video' : '', e.link ? '🔗 Link' : ''].filter(Boolean).join(' · ')}</div>` : ''}</div><span class="muted">›</span></button>`).join('');
+      html += `<h4>${esc(sub || 'Allgemein')}</h4>` + ls.map(e => `<button class="ex" data-a="openEx" data-id="${e.id}"><div class="grow"><div class="ell" style="font-weight:600">${esc(e.name)}</div>${e.dur || e.video || e.link || skillTxt(e, 6, 2) ? `<div class="tiny muted ell">${[skillTxt(e, 6, 2), e.dur ? e.dur + ' Min.' : '', e.video || ANIMS[e.id] ? '🎬 Video' : '', e.link ? '🔗 Link' : ''].filter(Boolean).join(' · ')}</div>` : ''}</div><span class="muted">›</span></button>`).join('');
     }
     html += `</div></details>`;
   }
@@ -1594,14 +1692,14 @@ function exSheet(id) {
   sheet(`${sheetHead(e.name)}
     <div class="chips"><span class="chip">${CAT_EMOJI[e.cat] || ''} ${esc(e.cat)}</span><span class="chip">${esc(e.sub)}</span>${e.dur ? `<span class="chip">⏱ ${e.dur} Min.</span>` : ''}${sug ? `<span class="chip">👤 ${sug.join(', ')}</span>` : ''}</div>
     ${skillTxt(e) ? `<p class="small" style="margin:10px 0 0"><b>Trainiert${exRated(e) ? '' : ' (geschätzt)'}:</b> ${esc(skillTxt(e))}</p>` : ''}
+    ${e.video ? `<div id="vidbox"><p class="small muted">Video wird geladen …</p></div>` : animHtml(e.id)}
     <p style="white-space:pre-wrap">${esc(e.desc) || '<span class="muted">Keine Beschreibung.</span>'}</p>
-    ${e.video ? `<div id="vidbox"><p class="small muted">Video wird geladen …</p></div>` : ''}
     ${emb ? `<div style="position:relative;padding-top:56.25%;margin-top:10px"><iframe src="${emb}" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
-      : ins ? `<div class="insta"><iframe src="${ins}" scrolling="no" title="Video zur Übung" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><button class="btn block" data-a="openLink" data-u="${esc(e.link)}" style="margin-top:8px">In Instagram öffnen</button>`
-      : e.link ? `<button class="btn block" data-a="openLink" data-u="${esc(e.link)}">🔗 Link öffnen</button>` : ''}
+      : ins && !e.video && !ANIMS[e.id] ? `<div class="insta"><iframe src="${ins}" scrolling="no" title="Video zur Übung" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><button class="btn block" data-a="openLink" data-u="${esc(e.link)}" style="margin-top:8px">In Instagram öffnen</button>`
+      : e.link ? `<button class="btn block" data-a="openLink" data-u="${esc(e.link)}">${ins ? 'Original auf Instagram' : '🔗 Link öffnen'}</button>` : ''}
     <div style="height:12px"></div>
     <button class="btn block" data-a="editEx" data-id="${e.id}">Bearbeiten</button>`, async () => {
-    if (!e.video) return;
+    if (!e.video) return animStart(e.id);
     const url = await VideoStore.url(e.video).catch(() => null), box = $('vidbox'); if (!box) return;
     box.innerHTML = url ? `<video src="${url}" controls playsinline></video>` : `<p class="small muted">🎬 Das Video „${esc(e.video.name)}“ ist auf dem anderen Gerät gespeichert. Videos werden nicht über iCloud synchronisiert, damit kein iCloud-Speicher verbraucht wird.</p>`;
   });
