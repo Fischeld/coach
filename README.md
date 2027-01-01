@@ -1,8 +1,13 @@
 # Volleyball Coach
 
-Nur der App-Code liegt hier. **Keine Daten.**
+Live: https://fischeld.github.io/coach/
 
-Web-App: https://fischeld.github.io/coach/ – in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
+Trainings, Teams und Anwesenheit für Volleyball. Nur der App-Code liegt hier. **Keine Daten.**
+
+## iPhone
+Adresse in Safari öffnen → Teilen → „Zum Home-Bildschirm“ → Hinzufügen.
+
+## Funktionen
 
 - Daten liegen nur auf dem jeweiligen Gerät.
 - Abgleich zwischen iPhone und iPad über eine Datei in der eigenen iCloud Drive (Termine → 🔄).
@@ -107,3 +112,6 @@ node --test tools/sync.test.mjs
 ```
 
 Node 18 oder neuer, ohne zusätzliche Pakete.
+
+## Deploy
+Push auf `main` → GitHub Pages. Bei jeder Änderung in `sw.js` die Cache-Version (`coach-vNN`) hochzählen.
