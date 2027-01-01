@@ -195,6 +195,8 @@ label.f { display: block; margin: 14px 0 0; font-size: 13px; color: var(--muted)
 .in-f:focus { border-color: var(--accent-fill); }
 textarea.in-f { min-height: 96px; resize: vertical; }
 video { width: 100%; border-radius: 16px; background: #000; margin-top: 10px; max-height: 60dvh; }
+.insta { position: relative; height: 0; padding-top: calc(125% + 54px); margin-top: 10px; border-radius: 16px; overflow: hidden; background: #fff; }
+.insta iframe { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% + 200px); border: 0; }
 .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 92px); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 12px 16px; border-radius: 16px; font-weight: 650; font-size: 14px; z-index: 40; max-width: calc(100% - 32px); text-align: center; box-shadow: var(--shadow); }
 
 .item { background: var(--card); border-radius: 20px; padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow-soft); border: 1px solid var(--line); }
@@ -457,6 +459,55 @@ function emptyData() {
     boards: [defaultBoard('Board 1')], stamps: {}, gone: {},
   };
 }
+// Auf Wunsch des Trainers mitgelieferte Übungen. Jede kommt genau einmal in die Bibliothek und ist dann eine normale,
+// bearbeitbare Übung. Der alte feste Zeitstempel sorgt dafür, dass eigene Änderungen und Löschungen beim Abgleich immer gewinnen.
+const ADDED_EXERCISES = [{
+  at: Date.UTC(2027, 0, 1),
+  ex: {
+    id: 'ace-and-replace', name: 'Ace and Replace (Annahme-Wettkampf)', cat: 'Annahme', sub: 'Wettkampf', dur: 5,
+    link: 'https://www.instagram.com/reel/DhntvXkDsS_/',
+    skills: { ann_b: 9, ser_f: 6, ser_j: 4, fuss: 5, ann_o: 3, komm: 3 },
+    desc: `Kurz: Zwei Teams, 5 Minuten. Punkte gibt es nur für eine perfekte Annahme. Mit einem Ass holt sich das Aufschlagteam das Recht, selbst anzunehmen.
+
+AUFBAU
+• Mannschaft in zwei Hälften teilen: Team A schlägt auf, Team B nimmt an.
+• Annahmeteam: 3 Annehmer, 1 Zielspieler am Netz in der markierten Zone, der Rest wartet hinter der Grundlinie.
+• Aufschlagteam: hinter der anderen Grundlinie, es wird der Reihe nach aufgeschlagen.
+
+ABLAUF
+1. Team A schlägt auf, Team B nimmt an.
+2. Fängt der Zielspieler den Ball in der Zone, bekommt Team B einen Punkt. Muss er die Zone verlassen, gibt es keinen.
+3. Danach wird rotiert: Wer angenommen hat, wird Zielspieler. Der Zielspieler stellt sich hinten an. Der nächste Wartende geht in die Annahme.
+
+ASS = SEITENWECHSEL
+• Ein Ass bringt keinen Punkt, aber die Teams tauschen die Rollen.
+• Beide Teams sprinten außen um das Feld auf die andere Seite.
+• Sobald der nächste Aufschläger einen Ball hat und bereit ist, darf er aufschlagen. Er muss nicht warten, also Tempo!
+
+ALS ASS ZÄHLT
+• Der Aufschlag landet unberührt im Feld.
+• Die Annahme geht ins Aus und niemand berührt den Ball mehr.
+• Die Annahme fliegt direkt übers Netz zurück.
+
+ENDE
+Nach 5 Minuten gewinnt das Team mit den meisten Punkten.
+
+AB 12 SPIELERN
+• Vier Gruppen mit mindestens 3 Spielern, zwei Spiele gleichzeitig auf einem Feld, Aufschlag in entgegengesetzte Richtungen.
+• Bei nur 3 Spielern im Team: Einer der beiden, die nicht angenommen haben, rückt als Zielspieler nach.
+• Wechselt ein Paar nach einem Ass die Seiten, läuft das andere Spiel weiter. Darum immer außen herum laufen.
+• Nach 5 Minuten spielen die Sieger gegeneinander und die beiden anderen Teams gegeneinander.
+
+Quelle: Coach Todd (@coachtoddvolleyball) auf Instagram`,
+  },
+}];
+function addExercises(d) {
+  for (const { at, ex } of ADDED_EXERCISES) {
+    const k = 'x:' + ex.id;
+    if (d.stamps[k] || d.gone[k] || d.exercises.some(e => e.id === ex.id)) continue;
+    d.exercises.push(JSON.parse(JSON.stringify(ex))); d.stamps[k] = at;
+  }
+}
 function normalize(d) {
   const e = emptyData();
   for (const k of Object.keys(e)) if (d[k] == null) d[k] = e[k];
@@ -468,6 +519,7 @@ function normalize(d) {
     for (const t of d.trainings || []) t.items = (t.items || []).filter(i => !seed.has(i.ex));
     d.seedCleared = true;
   }
+  addExercises(d);
   return d;
 }
 let dataGen = 0;
@@ -1349,7 +1401,7 @@ const CAT_EMOJI = { Aufwärmen: '🔥', Annahme: '🙌', Zuspiel: '🎯', Angrif
 function suggestPositions(ex) {
   if (ex.cat === 'Zuspiel') return ['Zuspiel'];
   if (ex.cat === 'Angriff') return ex.sub === 'Mitte' ? ['Mitte'] : ex.sub === 'Außen' ? ['Außen'] : ex.sub === 'Diagonal' ? ['Diagonal'] : ex.sub === 'Hinterfeld / Pipe' ? ['Außen', 'Diagonal'] : null;
-  if (ex.cat === 'Annahme' && ex.sub !== 'Splitstep') return ['Außen', 'Libero'];
+  if (ex.cat === 'Annahme' && ex.sub !== 'Splitstep' && ex.sub !== 'Wettkampf') return ['Außen', 'Libero'];
   if (ex.cat === 'Block' && ex.sub !== 'Technik') return ['Mitte', 'Außen', 'Diagonal'];
   return null;
 }
@@ -1498,6 +1550,11 @@ function embedLink(url) {
   const y = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/.exec(url || '');
   return y ? `https://www.youtube-nocookie.com/embed/${y[1]}?playsinline=1` : null;
 }
+// Instagram-Reels und -Beiträge über den offiziellen Einbett-Player (Hochformat)
+function embedInsta(url) {
+  const m = /^https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/i.exec(url || '');
+  return m ? `https://www.instagram.com/${/^reel/i.test(m[1]) ? 'reel' : m[1].toLowerCase()}/${m[2]}/embed/` : null;
+}
 
 /* ---------- Seite: Übungen ---------- */
 VIEWS.drill = function () {
@@ -1533,13 +1590,14 @@ ACTIONS.exCat = el => { ui.exCat = el.dataset.v || ''; const pos = ($('ex-q') &&
 ACTIONS.openEx = el => exSheet(el.dataset.id);
 function exSheet(id) {
   const e = data.exercises.find(x => x.id === id); if (!e) return closeSheet();
-  const emb = embedLink(e.link), sug = suggestPositions(e);
+  const emb = embedLink(e.link), ins = embedInsta(e.link), sug = suggestPositions(e);
   sheet(`${sheetHead(e.name)}
     <div class="chips"><span class="chip">${CAT_EMOJI[e.cat] || ''} ${esc(e.cat)}</span><span class="chip">${esc(e.sub)}</span>${e.dur ? `<span class="chip">⏱ ${e.dur} Min.</span>` : ''}${sug ? `<span class="chip">👤 ${sug.join(', ')}</span>` : ''}</div>
     ${skillTxt(e) ? `<p class="small" style="margin:10px 0 0"><b>Trainiert${exRated(e) ? '' : ' (geschätzt)'}:</b> ${esc(skillTxt(e))}</p>` : ''}
     <p style="white-space:pre-wrap">${esc(e.desc) || '<span class="muted">Keine Beschreibung.</span>'}</p>
     ${e.video ? `<div id="vidbox"><p class="small muted">Video wird geladen …</p></div>` : ''}
     ${emb ? `<div style="position:relative;padding-top:56.25%;margin-top:10px"><iframe src="${emb}" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:14px" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`
+      : ins ? `<div class="insta"><iframe src="${ins}" scrolling="no" title="Video zur Übung" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><button class="btn block" data-a="openLink" data-u="${esc(e.link)}" style="margin-top:8px">In Instagram öffnen</button>`
       : e.link ? `<button class="btn block" data-a="openLink" data-u="${esc(e.link)}">🔗 Link öffnen</button>` : ''}
     <div style="height:12px"></div>
     <button class="btn block" data-a="editEx" data-id="${e.id}">Bearbeiten</button>`, async () => {
@@ -1563,7 +1621,7 @@ ACTIONS.editEx = el => {
     <label class="f">Dauer in Minuten (optional)<input class="in-f" id="ex-d" type="number" inputmode="numeric" value="${e.dur || ''}"></label>
     <label class="f">Beschreibung<textarea class="in-f" id="ex-t" rows="5" placeholder="Ablauf, worauf achten …">${esc(e.desc)}</textarea></label>
     <details style="margin-top:12px" ${e.link || e.video ? 'open' : ''}><summary class="small" style="font-weight:650;color:var(--accent);padding:6px 0">🎬 Video oder Link hinzufügen (optional)</summary>
-      <label class="f">Link (z. B. YouTube)<input class="in-f" id="ex-l" value="${esc(e.link)}" placeholder="https://…" inputmode="url"></label>
+      <label class="f">Link (z. B. YouTube oder Instagram)<input class="in-f" id="ex-l" value="${esc(e.link)}" placeholder="https://…" inputmode="url"></label>
       <div id="ex-v" class="small" style="margin-top:10px">${e.video ? `🎬 ${esc(e.video.name)} <button class="chip" data-a="exVidDel" data-id="${e.id}">entfernen</button>` : ''}</div>
       <label class="btn block" for="ex-vf" style="margin-top:8px">Eigenes Video wählen</label><input type="file" id="ex-vf" accept="video/*" hidden>
       <p class="tiny muted" style="margin:6px 0 0">Eigene Videos bleiben nur auf diesem Gerät. Ein Link funktioniert auf iPhone und iPad.</p>
